@@ -117,7 +117,7 @@ construction comparisons on native Rust and zero-import WASM. The
 [differential corpus](../fixtures/compatibility/upstream/xtext/README.md)
 identifies the grammars and inputs behind that statement.
 
-The [latest Pilot replay](#unchanged-pilot-replay-on-the-current-text-pair)
+The [latest Pilot replay](#pilot-replay-on-the-local-paired-branches)
 qualifies the current local Text and Model pair for three unchanged grammar
 admission checks, construction on 100 resources, and validation on 76
 controls and 94 library resources. Canonical dependency publication and
@@ -2803,6 +2803,35 @@ Intersect runtime checks made no JVM calls.
 GitHub's commit lookup returned no result for the staged Model SHA.
 Canonical fetchability, Windows execution, and publication qualification
 remain open.
+
+#### Pilot replay on the local paired branches
+
+The Pilot host and all three replay manifests resolve Text
+`67b3ffaf5b6e56b7091bd6450cfdb2cb2a55ad9f` and Model
+`319b9b96886b20870036d2befb8c34983d613c80`. All 104 inputs match their
+manifest hashes. A fresh Xtext 2.38.0 admission run reported zero resource
+or validation errors across the three unchanged grammars. The language
+host rebuilt and self-checked its pack using the declared computed
+settings. The pack SHA-256 is
+`d70a61182fe192d180dc38edc4c10fc8e0e0a034e1d2acb8fcd44c2ce584600b`.
+
+The native and zero-import WASM construction projections are byte-identical.
+Against the retained checksum-verified Pilot observations, the 94 library
+resources match 109,826 object paths and classes, 18,939 authored targets,
+and 1,152,093 effective scalar reads across 35 fields. The six example
+projections match another 2,348 objects, 327 authored targets, and 25,639
+effective scalar reads.
+
+The validation projections are also byte-identical on native Rust and
+zero-import WASM. They match seven syntax rejections and their ranges,
+44 link diagnostics, and 64 semantic diagnostics across 76 controls.
+The 94 library resources all complete with zero validation issues.
+The projection SHA-256 is
+`d534f0c7d3d1a39909fd41dda67bc70a979189b0b569a0622a5dd32202ce2e97`.
+The Intersect runs made no JVM calls. The previously recorded differences
+in raw reads for unset fields and two post-validation lookups remain covered by the
+[Pilot lifecycle comparison](#effective-scalar-reads-on-the-rebuilt-pilot-pack).
+[Pilot fixtures and verification procedure](../fixtures/native-pilot/v1/README.md)
 
 #### Unchanged Pilot replay on the current Text pair
 
