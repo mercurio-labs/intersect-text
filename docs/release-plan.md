@@ -3188,6 +3188,13 @@ nullable members share a backtracking decision. Where lookahead finds neither
 a member nor a competing continuation, the caller reports the expected
 token unless the group has a checked exit.
 
+The [exact grant replay](../fixtures/xtext/unordered/exact-declaration-grant-observations.json)
+compares nine inputs across four generated Xtext grammars. NativeV82 charges
+compact groups with required members for the rules they emit. A grammar with
+42 such groups admits at 127 declarations, within the default grant of 128.
+The all-optional control still needs an extra declaration for its required
+entry during lowering. Unchanged Sitemap still requires a grant of 224.
+
 Java runs only in the comparison harness. Intersect's native and WASM paths
 apply the same grammar rules. Hosts select source-bound providers explicitly
 for language-specific conversion, derived values, and linking. Xbase behavior

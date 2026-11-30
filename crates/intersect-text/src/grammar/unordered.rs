@@ -713,7 +713,9 @@ pub(super) fn lower<'a>(
     // one group cannot exhaust the declaration budget for subsequent groups.
     const WIDE_GROUP_MEMBERS: usize = 7;
     let mut needed = 0usize;
+    let mut reserved = 0usize;
     let mut entries = BTreeMap::new();
+    let mut groups = BTreeMap::new();
     let mut plans = Vec::new();
     if native_v82 {
         later_reserve += pending
@@ -721,7 +723,7 @@ pub(super) fn lower<'a>(
             .map(Pending::compact_declaration_cost)
             .sum::<usize>();
     }
-    for group in pending {
+    for mut group in pending {
         if native_v82 {
             later_reserve -= group.compact_declaration_cost();
         }
@@ -738,7 +740,9 @@ pub(super) fn lower<'a>(
                 // Leave room for the compact forms of later groups when
                 // considering an expanded subset graph for this one.
                 states.saturating_add(group.members.len() + 1)
-                    <= (remaining - needed).saturating_sub(later_reserve)
+                    <= remaining
+                        .saturating_sub(reserved)
+                        .saturating_sub(later_reserve)
             });
         // A compact retry can use distinct starts or mandatory prefixes
         // without changing the decision for a group with overlapping members.
@@ -786,25 +790,12 @@ pub(super) fn lower<'a>(
         } else {
             group.states()?
         };
-        needed = needed
-            .checked_add(states)
-            .and_then(|n| n.checked_add(group.members.len() + 1))
+        let reservation = states
+            .checked_add(group.compact_declaration_cost() - 1)
             .ok_or("Unordered generated declaration budget overflow")?;
-        if needed > remaining {
-            return Err("Unordered generated declaration budget exceeded".into());
-        }
-        let entry = group.entry_name(compact)?;
-        entries.insert(group.provisional_name(), entry.clone());
-        plans.push((group, entry, compact));
-    }
-    resolve_entries(&mut parent.body, &entries);
-    let mut rules = Vec::new();
-    rules
-        .try_reserve(needed)
-        .map_err(|_| "Unordered rule allocation failed")?;
-    let mut groups = BTreeMap::new();
-    let mut expression_budget = remaining.saturating_mul(64);
-    for (mut group, entry, compact) in plans {
+        reserved = reserved
+            .checked_add(reservation)
+            .ok_or("Unordered generated declaration budget overflow")?;
         for member in &mut group.members {
             resolve_entries(member, &entries);
         }
@@ -813,9 +804,32 @@ pub(super) fn lower<'a>(
             .iter()
             .map(|member| nullable(member, &groups))
             .collect();
+        let all_optional = optional.iter().all(|value| *value);
+        // Keep the conservative reservation for choosing the same lowering.
+        // A compact group with required members emits only one entry.
+        let unused_companion = native_v82 && compact.is_some() && !all_optional;
+        needed += reservation - usize::from(unused_companion);
+        if needed > remaining {
+            return Err("Unordered generated declaration budget exceeded".into());
+        }
+        let entry = group.entry_name(compact)?;
+        let required = if compact.is_some() {
+            format!("{entry}-required")
+        } else {
+            format!("{}.required", group.prefix)
+        };
+        groups.insert(entry.clone(), (all_optional, required.clone()));
+        entries.insert(group.provisional_name(), entry.clone());
+        plans.push((group, entry, compact, optional, all_optional, required));
+    }
+    resolve_entries(&mut parent.body, &entries);
+    let mut rules = Vec::new();
+    rules
+        .try_reserve(needed)
+        .map_err(|_| "Unordered rule allocation failed")?;
+    let mut expression_budget = remaining.saturating_mul(64);
+    for (mut group, entry, compact, optional, all_optional, required) in plans {
         if compact.is_some() {
-            let required = format!("{entry}-required");
-            let all_optional = optional.iter().all(|value| *value);
             let mut branches = Vec::new();
             for (index, (member, optional)) in std::mem::take(&mut group.members)
                 .into_iter()
@@ -852,14 +866,12 @@ pub(super) fn lower<'a>(
                 body.cardinality = '*';
             }
             rules.push((entry.clone(), fragment(parent, body)));
-            groups.insert(entry, (all_optional, required));
             continue;
         }
         let full = group
             .states()?
             .checked_sub(1)
             .ok_or("Missing unordered state")?;
-        let required = format!("{}.required", group.prefix);
         for mask in 0..group.states()? {
             let mut branches = Vec::new();
             for index in 0..group.members.len() {
@@ -909,7 +921,6 @@ pub(super) fn lower<'a>(
             }
             rules.push((group.member(index), fragment(parent, member)));
         }
-        groups.insert(group.state(full), (optional.iter().all(|v| *v), required));
     }
     // Prune unused generated states: shared prediction requires actual caller
     // FOLLOW context, including for a nullable nested group's ordinary entry.

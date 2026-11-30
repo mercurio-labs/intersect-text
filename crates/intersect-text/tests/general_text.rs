@@ -3329,6 +3329,12 @@ pub fn native_v82_unordered_member_order_matches_generated_xtext() {
         148,
         true,
     );
+    check_generated_models(
+        include_str!("../../../fixtures/xtext/unordered/exact-declaration-grant-observations.json"),
+        4,
+        9,
+        true,
+    );
     check_unchanged_sitemap();
 }
 
@@ -14555,6 +14561,7 @@ fn check_generated_models_with_unbounded(
         Evaluation,
         document::DocumentServices,
         evaluate_stored_with_linking_context,
+        grammar::SourceLimits,
         linking::{LinkingContext, XtextResourceScope},
     };
     use serde_json::Value;
@@ -14892,6 +14899,11 @@ fn check_generated_models_with_unbounded(
                 .as_u64()
                 .map(|value| u32::try_from(value).unwrap()),
         };
+        let mut source_limits = SourceLimits::default();
+        if let Some(limit) = grammar["declaration_limit"].as_u64() {
+            assert!(inference);
+            source_limits.declarations = usize::try_from(limit).unwrap();
+        }
         let compile = |compilation: BundleCompilation, profile| {
             if inference {
                 let explicit =
@@ -14904,7 +14916,7 @@ fn check_generated_models_with_unbounded(
                 let inferred = if options != Default::default() {
                     assert_eq!(profile, Profile::NativeV82);
                     request.compile_with_generator_options(
-                        Default::default(),
+                        source_limits,
                         options,
                         &[],
                         None,
@@ -14912,7 +14924,7 @@ fn check_generated_models_with_unbounded(
                     )?
                 } else {
                     request.compile_with_selected_profile(
-                        Default::default(),
+                        source_limits,
                         Some(profile),
                         &[],
                         None,
