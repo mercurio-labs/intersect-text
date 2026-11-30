@@ -1329,6 +1329,14 @@ with ANTLR error 211 for the shared recursive alternatives.
 [Scoped parser recursion observations](../fixtures/xtext/recursive-terminals/scoped-parser-recursion-observations.json)
 [Generator refusal](../fixtures/xtext/recursive-terminals/scoped-parser-recursion-generation-observations.json)
 
+Two grammars consume recursive tokens from unordered members. Their 28
+inputs cover member reordering, a competing finite token, a hidden comment
+that becomes visible in a called rule, and recovery after malformed tokens.
+The replay checks 11 accepted models, 17 rejected inputs, and 23 diagnostic
+messages or portable reasons and source ranges. Two missing-member errors
+compare the portable membership reason without generated accessor names.
+[Unordered recursive token observations](../fixtures/xtext/unordered/recursive-token-observations.json)
+
 Fresh pinned Xtext verification and the focused native and zero-import WASM
 replays passed on the maintained dependency pair. Java was unavailable to
 both Intersect runtimes.

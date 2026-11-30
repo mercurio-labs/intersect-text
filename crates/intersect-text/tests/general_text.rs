@@ -3130,6 +3130,12 @@ pub fn native_v82_unordered_predicates_match_generated_xtext() {
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 pub fn native_v82_unordered_member_order_matches_generated_xtext() {
     check_generated_models(
+        include_str!("../../../fixtures/xtext/unordered/recursive-token-observations.json"),
+        2,
+        28,
+        true,
+    );
+    check_generated_models(
         include_str!(
             "../../../fixtures/xtext/unordered/shared-follower-open-gap-observations.json"
         ),
