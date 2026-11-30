@@ -251,7 +251,7 @@ escaped names and the two warnings at the same span on a terminal named
 
 | Area | Status and evidence |
 | --- | --- |
-| Maintained dependency behavior | **Staged fixes.** The maintained Model pin `11c33990a50cb4074d4f97619687a6b33358e560` lacks the staged changes for deferred opaque conversion, typed assignments, reference occurrences, isolated UTF-16 strings, crossed generic containment and links, and generic opposites. Integrate the qualified Model and Text changes together and rerun these reproducers against the resulting pin. [Detailed gap register](#parity-and-release-gap-register), [Candidate identities and replays](#12-hour-handoff) |
+| Maintained dependency behavior | **Staged fixes.** The maintained Model pin `11c33990a50cb4074d4f97619687a6b33358e560` lacks the staged changes for deferred opaque conversion, typed assignments, reference occurrences, isolated UTF-16 strings, crossed generic containment and links, and generic opposites. The [local paired branches](#current-local-paired-branches) retain both revisions and the corresponding Text changes. Canonical Model availability and final integration remain open. [Detailed gap register](#parity-and-release-gap-register) |
 | Grammar admission across validation phases | **Remaining coverage gap.** The first-rule replay covers unresolved return classifiers, clean and rejected parents, and malformed return clauses at EOF. The missing-terminator replay matches 290 diagnostics in fixture order across 32 rejected grammars and models from two repaired grammars. The admission replay matches Xtext emission order across 34 checked grammars, including eight inherited-return and 15 mixed hidden-list grammars. The 80-grammar metamodel replay matches all diagnostic messages and ranges, with 73 exact sequences and seven same-span ties. The linking walk replay covers 573 diagnostics across 89 grammars and closes the identified mixed-link, positional-argument, and missing-dependency ordering differences in that sample. Import and generated-package collisions have dedicated replays. Four mixed-fault controls compare annotation and rule-body validation in authored order. Additional combinations of malformed syntax, unresolved classifiers, and grammar inheritance remain open. [First-rule replay](#first-rule-fragment-diagnostic-range), [Return-clause recovery replay](#return-clause-recovery-at-hidden-clauses-and-end-of-file), [Inherited return recovery](#inherited-return-recovery), [Admission emission order](#admission-diagnostic-emission-order), [Metamodel collision replays](#duplicate-metamodel-imports) |
 | Parser decisions, diagnostics, and constructed models | **Staged diagnostic fix and remaining coverage.** The recursive parser-fragment replay covers 22 previously divergent inputs across compact and document modes. The repeated recursive arm extends coverage with 128 inputs across four grammar configurations. The recursive continuation replay adds 153 comparisons across 11 configurations and fixes the displayed rejection token in bounded backtracking choices. A further 117 comparisons across nine configurations verify the same behavior with case-insensitive keywords. Additional hidden-token, lookahead, recursive parser, and recursive terminal combinations remain unqualified. Forwarded fragment assignments add 64 model comparisons across four generic datatype grammars on the staged pair. The maintained Model pin still drops null members in the nullable applied-list grammar. Other provider and grammar combinations remain unverified. Keep independent non-Pilot grammars in these checks. [Recursive choice reproducers](../fixtures/xtext/parser-lookahead/README.md#recursive-choices-with-hidden-token-scopes), [Detailed gap register](#parity-and-release-gap-register), [Differential corpus](../fixtures/compatibility/upstream/xtext/README.md) |
 | Nullable repetition | **Observed termination difference.** Some Java runs time out or exhaust the heap. Intersect reports a non-consuming repetition and stops. Preserve the recorded limits and outcomes. [Nullable repetition controls](../fixtures/xtext/prediction/scoped-empty-repeat-admission-observations.json) |
@@ -2764,6 +2764,45 @@ It returned the maintained Model pin and the staged revision's base
 therefore remains open. The prepared pin patch has SHA-256
 `1f7b0bdc355b3b552630ba5b00402ee4fe307b57e717b1a41950ddacdc4f32f1`.
 [Model base revision](https://github.com/mercurio-labs/intersect-model/commit/de57edca73ab9302f20516e5171aa4c6c5d13267)
+
+#### Current local paired branches
+
+Text branch `codex/xtext-parity-paired` retains commit
+`67b3ffaf5b6e56b7091bd6450cfdb2cb2a55ad9f` on top of the Web archive fix
+`3b2d1b0b38b5a554e91f9f7e2fc83f636441b21a`. Model branch
+`codex/xtext-parity-model` retains commit
+`319b9b96886b20870036d2befb8c34983d613c80`. Both are local branches. The
+paired Text branch pins Model and build support at the same revision
+through the canonical URL in ten manifests and four lockfiles. The
+workspace lock SHA-256 is
+`874999ac5c93316f70a911775a9a5c65f5778a73d7750d333c4276bea6526e51`.
+
+Twelve offline locked dependency graphs resolved the pair across the
+workspace and three standalone crates for macOS ARM64, WASM, and Windows
+MSVC targets. A fresh Cargo Git cache fetched from the local Model checkout
+using a command-scoped redirect. The resulting metadata kept the canonical
+source identifiers. From a separate checkout of the paired Text branch,
+set `model_repo` to the absolute path of the Model repository containing
+the local branch and fetch the locked dependencies.
+
+```sh
+CARGO_NET_GIT_FETCH_WITH_CLI=true GIT_CONFIG_COUNT=1 \
+  GIT_CONFIG_KEY_0="url.file://${model_repo}.insteadOf" \
+  GIT_CONFIG_VALUE_0=https://github.com/mercurio-labs/intersect-model.git \
+  cargo fetch --locked
+```
+
+The locally restored source pair passes 1,146 native Text tests with two
+ignored and 212 shared zero-import WASM tests. The tested sources differ
+from the paired Text commit only in the dependency URL in the manifests
+and lockfiles. With the canonical URL and locally restored objects,
+the native Load and Web suites pass. The zero-import Web WASM replay
+passes the 244 frozen requests and the durable archive controls. The
+Intersect runtime checks made no JVM calls.
+
+GitHub's commit lookup returned no result for the staged Model SHA.
+Canonical fetchability, Windows execution, and publication qualification
+remain open.
 
 #### Unchanged Pilot replay on the current Text pair
 
