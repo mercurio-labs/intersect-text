@@ -331,6 +331,21 @@ and zero-import WASM. The full 227-case replay passes with installed Ecore
 and with explicit Ecore on the isolated Model patch. The guarded Intersect
 replays made no JVM calls. [Protobuf observations](../fixtures/compatibility/upstream/google-protobuf-dt/observations.json)
 
+### Web archive regression checks
+
+The V60 archive replay again returns the original one-byte location for
+`Grammar requires a rule` in the empty inherited grammar. Recovering
+admission continues to use authored token ranges. The Web replay checks
+the 240 frozen ordinary requests and four inferred requests on zero-import
+WASM. [Frozen V60 fixtures](../fixtures/xtext/contextual-first-rule/native/)
+
+The case-insensitive inferred archive control declares the Ecore import
+needed for its assigned keyword's string type. Xtext 2.38.0 refuses
+generation without that import and constructs `name = "GRAPH"` for input
+`GRAPH` with it. The Web control checks the same value after both import
+routes rebuild the archive and analyze the document.
+[Archive control](../crates/intersect-web/tests/durable_document.rs)
+
 ### Closeout schedule
 
 | Window | Work and exit condition |

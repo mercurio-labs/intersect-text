@@ -301,6 +301,7 @@ pub fn configured_archive_rebuilds_case_insensitive_keywords() {
         "memory:inferred-case-archive.xtext",
         SourceKind::Xtext,
         r#"grammar audit.InferredCaseArchive
+import "http://www.eclipse.org/emf/2002/Ecore" as ecore
 generate model "urn:audit:archive"
 Model: name='graph';"#,
     );
@@ -339,6 +340,10 @@ Model: name='graph';"#,
             json!({"method":"document/analyze","package":rebuilt["package"],"sources":source}),
         );
         assert!(result["valid_model"].is_object());
+        assert_eq!(
+            result["valid_model"]["model"]["elements"][0]["values"]["name"],
+            "GRAPH"
+        );
     }
 }
 

@@ -1992,7 +1992,16 @@ fn parse_source(
         })
     })();
     Ok(AdmissionSyntax {
-        syntax: result.map_err(|message| r.diagnostic(&source.id, message))?,
+        syntax: result.map_err(|message| {
+            if recover_rules {
+                r.diagnostic(&source.id, message)
+            } else {
+                // Strict syntax readers preserve the historical one-byte
+                // location used by existing archive compilation profiles.
+                let start = r.at();
+                Diagnostic::at_source(&source.id, start, start.saturating_add(1), message)
+            }
+        })?,
         diagnostics,
         recovered_headers,
     })
