@@ -24,11 +24,13 @@ membership reason. The malformed decimal uses the portable conversion
 reason. The tree comparison preserves the order of values in each
 containment feature.
 The smallest grant that admits the unchanged grammar is 224. Its compiled
-package retains 215 parser rules, including 177 generated rules for 18
-unordered groups and their members, plus eight terminals and the shadowed
-inherited `ID` terminal. The default grant of 128 still rejects it during
-unordered lowering. Grants from 217 through 223 complete lowering and fail
-the retained declaration check after composition.
+package retains 215 parser rules, eight terminals, and the shadowed inherited
+`ID` terminal. Of the parser rules, 177 represent unordered groups: 18
+branching entries, 141 optional members, and 18 required members. Prediction
+and execution use the member rule identities to track which branches can
+still run. The default grant of 128 rejects the grammar during unordered
+lowering. Grants from 217 through 223 complete lowering and fail the retained
+declaration check after composition.
 
 The expanded replay adds 58 inputs covering empty and partially filled
 required widget options, subsequent widget recovery, nested frames,
