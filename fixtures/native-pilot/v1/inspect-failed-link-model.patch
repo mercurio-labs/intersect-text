@@ -1,0 +1,107 @@
+--- a/crates/intersect-model/src/core/frozen/builder.rs
++++ b/crates/intersect-model/src/core/frozen/builder.rs
+@@ -289,6 +289,20 @@
+     /// A reference that depends on itself is reported as a cycle. All failures
+     /// are reported together; opposites are then completed in one O(E) pass.
+     pub fn link(self, resolver: &impl Resolver) -> Result<LinkedModel, Diagnostics> {
++        self.link_with_failure_view(resolver, |_, _| {})
++    }
++
++    /// Link as in [Self::link]. If reference resolution fails, let the host
++    /// inspect the construction graph after all proxy attempts have finished.
++    /// Successful references are readable and failed references still report
++    /// [LinkError::Unresolved]. This view is available only for the callback
++    /// and before opposite or default completion. The link still returns its
++    /// original diagnostics.
++    pub fn link_with_failure_view(
++        self,
++        resolver: &impl Resolver,
++        on_failure: impl FnOnce(&LinkView<'_>, &[Violation]),
++    ) -> Result<LinkedModel, Diagnostics> {
+         let Self {
+             metamodel,
+             mut data,
+@@ -296,7 +310,7 @@
+             mut layer,
+         } = self;
+         let resolved: Vec<Option<ObjId>> = {
+-            let view = LinkView::new(
++            let mut view = LinkView::new(
+                 &metamodel,
+                 &data,
+                 resolver,
+@@ -306,8 +320,9 @@
+                 // Failures are recorded in the view; keep going to report all.
+                 let _ = view.resolve_proxy(proxy as u32);
+             }
+-            let problems = view.problems.into_inner();
++            let problems = std::mem::take(view.problems.get_mut());
+             if !problems.is_empty() {
++                on_failure(&view, &problems);
+                 return Err(Diagnostics(problems));
+             }
+             view.states
+--- a/crates/intersect-model/tests/frozen_engine.rs
++++ b/crates/intersect-model/tests/frozen_engine.rs
+@@ -344,6 +344,61 @@
+             "frozen must refuse: {label}"
+         );
+     }
++}
++
++#[test]
++fn failed_link_view_retains_successful_and_unresolved_items() {
++    let schema = fixture_schema();
++    let mm = Arc::new(ok(Metamodel::freeze(&schema)));
++    let node = mm.class(&key(&schema, "Node")).unwrap();
++    let links = mm.feature(node, "links").unwrap();
++    let buddy = mm.feature(node, "buddy").unwrap();
++    let mut builder = ModelBuilder::new(mm.clone());
++    let source = ok(builder.create("source", node, R0));
++    let target = ok(builder.create("target", node, R1));
++    ok(builder.add_proxy(source, links, "missing"));
++    ok(builder.add_proxy(source, links, "target"));
++    ok(builder.add_proxy(source, links, "missing"));
++    let attempts = std::cell::Cell::new(0);
++    let resolver = |view: &LinkView<'_>, _: ObjId, _: FeatureId, name: &str| {
++        attempts.set(attempts.get() + 1);
++        Ok(view.lookup(name))
++    };
++    let mut observed = false;
++    let failed = builder.link_with_failure_view(&resolver, |view, problems| {
++        observed = true;
++        assert_eq!(attempts.get(), 3);
++        assert_eq!(problems.len(), 2);
++        assert_eq!(view.resource(source), Some(R0));
++        assert_eq!(view.value(source, links), Ok(Some(LinkValue::Many(3))));
++        assert_eq!(view.item(source, links, 0), Err(LinkError::Unresolved));
++        assert_eq!(
++            view.item(source, links, 1),
++            Ok(Some(LinkValue::Ref(target)))
++        );
++        assert_eq!(view.item(source, links, 2), Err(LinkError::Unresolved));
++        assert_eq!(view.item(source, links, 3), Ok(None));
++        assert!(view.value(source, buddy).is_ok());
++        assert_eq!(attempts.get(), 3);
++    });
++    assert!(observed);
++    let Err(Diagnostics(problems)) = failed else {
++        panic!("failed link must still return diagnostics");
++    };
++    assert_eq!(problems.len(), 2);
++    assert!(problems.iter().all(|problem| matches!(problem,
++        Violation::Unresolved { object, feature, spelling }
++            if object == "source" && feature == "links" && spelling == "missing"
++    )));
++
++    let mut clean = ModelBuilder::new(mm);
++    let source = ok(clean.create("source", node, R0));
++    ok(clean.create("target", node, R1));
++    ok(clean.add_proxy(source, links, "target"));
++    let linked = ok(clean.link_with_failure_view(&ById, |_, _| {
++        panic!("successful links must not invoke the failure observer");
++    }));
++    ok(linked.validate());
+ }
+ 
+ #[test]

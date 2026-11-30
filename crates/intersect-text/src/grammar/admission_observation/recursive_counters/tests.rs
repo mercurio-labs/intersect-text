@@ -69,6 +69,10 @@ fn recursive_counter_unavailable_capture_never_truncates_or_guesses_owner() {
         parser_prediction: None,
         declaration_sources: Default::default(),
         terminal_order: vec![],
+        keyword_aliases: Default::default(),
+        case_insensitive_keywords: false,
+        parser_backtracking: false,
+        parser_lookahead: None,
         shadowed_declarations: Default::default(),
     };
     let source = SourceId {

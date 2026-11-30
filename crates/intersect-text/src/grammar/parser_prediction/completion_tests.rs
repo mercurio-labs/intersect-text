@@ -6,6 +6,7 @@ fn shared_goal_decisions_preserve_original_reads_and_literal_work_stream() {
     let program = ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states: vec![
             State {
                 edges: vec![Edge::Token(PredictionSymbol::Keyword("a".into()), 2)],
@@ -334,6 +335,7 @@ fn completion_static_proof_uses_the_explicit_caller_work_allowance() {
     let program = ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states,
         rules: [("Operand".into(), (0, 6000))].into(),
         decisions: BTreeMap::new(),

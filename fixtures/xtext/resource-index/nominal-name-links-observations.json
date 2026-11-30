@@ -1,0 +1,106 @@
+[
+  {
+    "grammar": "audit.NominalNameLinks.xtext",
+    "source": "grammar audit.NominalNameLinks with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'pkg' name=ID? '{' members+=Element* '}';\nElement returns k::Element: Public | Use | Import | Namespace;\nPublic returns k::Special: 'public' name=NameText;\nUse returns k::Feature: 'use' name=NameText '->' target=[k::Type|QName];\nQName returns ecore::EString: ID ('.' ID)*;\nNameText returns k::NameText: ID ('.' ID)*;\nImport returns k::Import: 'import' importedNamespace=ImportName;\nImportName returns k::NameText: ID ('.' ID)* ('.' '*')?;\nNamespace returns k::Namespace: {k::Namespace} 'namespace' name=NameText? '{' children+=Element* '}';\n",
+    "metamodel": "nominal-names.ecore",
+    "cases": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "pkg { public alpha namespace N { public beta } }",
+          "pkg Q { use a -> P.alpha use b -> P.N.beta }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "beta",
+              "class": "Special",
+              "ordinal": 3
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg A { public alpha namespace N { public beta } }",
+          "pkg Q { import A.* use a -> alpha use b -> N.beta }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "beta",
+              "class": "Special",
+              "ordinal": 3
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg A { public alpha public other }",
+          "pkg Q { import A.alpha use a -> alpha use b -> other }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg { namespace N { public alpha use a -> alpha } }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 2
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

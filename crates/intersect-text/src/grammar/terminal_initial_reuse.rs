@@ -25,7 +25,7 @@ impl<'program> LocalPrediction<'program> for ReusedPrediction<'_, 'program> {
         units: impl Iterator<Item = u16>,
         work: &mut Option<usize>,
         nongreedy: bool,
-    ) -> Result<usize, String> {
+    ) -> Result<LexicalDecision, String> {
         let mut initials = self
             .0
             .initials
@@ -36,7 +36,7 @@ impl<'program> LocalPrediction<'program> for ReusedPrediction<'_, 'program> {
         initials
             .entry(program as *const _ as usize)
             .or_insert_with(|| ReusableLexicalInitial::new(program))
-            .predict(units, work, nongreedy)
+            .predict_units(units, work, nongreedy)
     }
     const RECALLS: bool = true;
     fn recall(self, program: &'program super::super::LexerPrediction, unit: u16) -> Option<usize> {
@@ -294,6 +294,7 @@ mod tests {
             error: None,
             observe_failure: false,
             failure: None,
+            recovered_end: None,
             prediction,
             program: std::marker::PhantomData,
         };

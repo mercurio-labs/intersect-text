@@ -1,0 +1,107 @@
+--- a/crates/intersect-kerml/src/frozen_load.rs
++++ b/crates/intersect-kerml/src/frozen_load.rs
+@@ -117,6 +117,22 @@
+             Some(&self.settings),
+             store,
+             caller,
++        )
++    }
++
++    pub(crate) fn parse_with_assignment_ranges(
++        &self,
++        source: &Source,
++        store: &mut FrozenStore,
++        features: &[&str],
++    ) -> Result<intersect_text::draft::ParsedRuntimeWithRanges, String> {
++        self.language.parse_runtime_into_with_assignment_ranges(
++            source,
++            limits(),
++            Some(&self.settings),
++            features,
++            store,
++            &mut QueryBudget::new(usize::MAX),
+         )
+     }
+ }
+--- a/crates/intersect-kerml/src/sysml_host.rs
++++ b/crates/intersect-kerml/src/sysml_host.rs
+@@ -52,6 +52,7 @@
+ 
+ /// One parse: the evaluation, the reference count and the consumed input.
+ type Parsed = Result<(StoredEvaluation, usize, usize), String>;
++type ParsedWithRanges = Result<intersect_text::draft::ParsedRuntimeWithRanges, String>;
+ 
+ /// Explicit additional project dependencies. Acquisition remains a host concern;
+ /// each resolved identity needs a supplied prepared payload at load admission.
+@@ -75,6 +76,7 @@
+     bindings: &'h str,
+     resolvers: &'h RcoreScopes<'h>,
+     parse: &'h dyn Fn(&Source, &mut FrozenStore) -> Parsed,
++    parse_located: &'h dyn Fn(&Source, &mut FrozenStore) -> ParsedWithRanges,
+ }
+ 
+ impl SysmlHost<'_> {
+@@ -113,12 +115,32 @@
+         sources: &[Source],
+         observe: &dyn Fn(&'static str),
+     ) -> Result<FrozenLoad, String> {
+-        self.load(
++        let mut ranges = BTreeMap::<_, BTreeMap<_, _>>::new();
++        let mut result = self.load(
+             store,
+             sources,
+-            &mut |source, store| self.parse(source, store),
++            &mut |source, store| {
++                let (parsed, found) = (self.parse_located)(source, store)?;
++                for range in found {
++                    ranges
++                        .entry(range.owner)
++                        .or_default()
++                        .insert(range.feature, (range.start, range.end));
++                }
++                Ok(parsed)
++            },
+             observe,
+-        )
++        )?;
++        for diagnostic in &mut result.diagnostics {
++            if diagnostic.code.as_deref() == Some("validateNamespaceDistinguishablity")
++                && let (Some(owner), Some(feature)) = (&diagnostic.object, &diagnostic.feature)
++                && let Some(&(start, end)) = ranges.get(owner).and_then(|row| row.get(feature))
++            {
++                diagnostic.start = Some(start);
++                diagnostic.end = Some(end);
++            }
++        }
++        Ok(result)
+     }
+     /// User files on top of a prepared library: the library's objects count
+     /// as already linked and completed.
+@@ -287,6 +309,19 @@
+                         kerml.parse(source, store)
+                     } else {
+                         sysml.parse(source, store)
++                    }
++                };
++                let parse_located = |source: &Source, store: &mut FrozenStore| {
++                    let features = [
++                        "declaredName",
++                        "declaredShortName",
++                        "memberName",
++                        "memberShortName",
++                    ];
++                    if source.uri.ends_with(".kerml") {
++                        kerml.parse_with_assignment_ranges(source, store, &features)
++                    } else {
++                        sysml.parse_with_assignment_ranges(source, store, &features)
+                     }
+                 };
+                 body(&SysmlHost {
+@@ -294,6 +329,7 @@
+                     bindings: bindings.identity,
+                     resolvers: &resolvers,
+                     parse: &parse,
++                    parse_located: &parse_located,
+                 })
+             })
+         })

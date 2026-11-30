@@ -57,3 +57,42 @@ the command above. Only cached Maven artifacts are used; no download or producti
 Java dependency is introduced. Existing Ecore duplicate-literal-spelling rejection
 is preserved. Equal numeric values and distinct literal spellings remain separate
 from duplicate spelling admission.
+
+## Enum datatype conversion recovery
+
+The [conversion recovery cases](conversion-recovery-observations.json)
+compare 13 inputs for an ordinary parser rule returning an imported enum.
+They check valid literals, invalid and empty spellings, retained defaults,
+and continued conversion of later assignments. An error quotes the spelling
+after hidden tokens are removed, and its UTF-16 range still covers the
+original source, including a comment between two matched tokens. Native and
+WASM compare the exact messages, ranges, and constructed or recovered
+models with Xtext 2.38.0 after restoring the retained grammar sources.
+
+The [UTF-16 cases](conversion-utf16-observations.json) add eight inputs in
+which a terminal consumes either part or all of a supplementary character.
+For a split token, the conversion diagnostic retains the unpaired UTF-16
+unit in its payload and reports the original token range. If an outer rule
+joins the units through a nested rule call, conversion reports the joined
+spelling once. Later assignments still run in both cases.
+
+## Enum keyword overlap
+
+The [keyword overlap cases](keyword-overlap-observations.json) compare two
+admitted grammars across six inputs and two grammar refusals. An implicit
+enum keyword uses the literal's model spelling. An explicit alias can use the
+enumerator name as a distinct spelling. Reusing an effective keyword in the
+same rule causes grammar validation to fail. Xtext reports both occurrences.
+Text's compiler stops at the duplicate and reports the full source range of
+that occurrence.
+
+An alias for a generated literal produces a warning at the repeated
+enumerator name. The equivalent imported-enum alias is silent. The
+[annotation override cases](annotation-overrides-observations.json) compare
+15 inputs across three grammar pairs. They check deprecation warnings on
+calls in both the child and parent sources as the child adds, removes, or
+retains the annotation. Runtime comparisons verify which inherited inputs
+are accepted and what enum value they construct.
+
+Replay these cases with `fixtures/xtext/datatype-fragments/verify.py` using
+`--observations` with the corresponding observations file.

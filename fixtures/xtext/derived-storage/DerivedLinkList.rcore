@@ -1,0 +1,20 @@
+rcore 1;
+package flags version "1";
+metamodel "urn:probe:setting-flags" prefix p {
+  class Doc {
+    attr name: String [0,1];
+    ref nodes: Node [0,*] containment;
+    ref derivedLink: Node [0,1] derived;
+    ref slot: Node [0,1];
+    ref derivedLinks: Node [0,*] nonunique derived;
+    ref slots: Node [0,*] nonunique;
+  }
+  class Node {
+    attr name: String [0,1];
+  }
+}
+behavior {
+  import model "urn:probe:setting-flags" as p;
+  projection p.Doc.derivedLink from slot writable;
+  projection p.Doc.derivedLinks from slots writable;
+}

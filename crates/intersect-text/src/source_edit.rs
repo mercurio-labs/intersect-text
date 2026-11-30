@@ -82,12 +82,42 @@ pub struct SourceEditSession {
 pub struct SourceEditContext<'a, 'providers> {
     pub(crate) owner: Arc<()>,
     pub(crate) services: crate::document::DocumentServices<'a, 'providers>,
+    pub(crate) string_rules: Option<&'a dyn crate::draft::StringRuleConversion>,
 }
 impl<'a, 'providers> SourceEditContext<'a, 'providers> {
     pub fn new(services: crate::document::DocumentServices<'a, 'providers>) -> Self {
         Self {
             owner: Arc::new(()),
             services,
+            string_rules: None,
+        }
+    }
+    /// Select a datatype rule converter for the baseline and every verified
+    /// edit. Supply its inverse spelling policy when planning a change.
+    pub fn new_with_string_rules(
+        services: crate::document::DocumentServices<'a, 'providers>,
+        string_rules: &'a dyn crate::draft::StringRuleConversion,
+    ) -> Self {
+        Self {
+            string_rules: Some(string_rules),
+            ..Self::new(services)
+        }
+    }
+
+    fn analyze(
+        &mut self,
+        language: &DocumentLanguage,
+        sources: &[Source],
+        limits: EvaluationLimits,
+    ) -> Result<DocumentAnalysisSet, String> {
+        match self.string_rules {
+            Some(rules) => language.analyze_sources_with_string_rules(
+                sources,
+                limits,
+                &mut self.services,
+                rules,
+            ),
+            None => language.analyze_sources_with_services(sources, limits, &mut self.services),
         }
     }
     /// Explicit host request boundary; changing the allowance does not replace
@@ -197,9 +227,7 @@ impl SourceEditSession {
     ) -> Result<Self, String> {
         let context_owner = context.as_ref().map(|context| Arc::clone(&context.owner));
         let mut analysis = match context {
-            Some(context) => {
-                language.analyze_sources_with_services(sources, limits, &mut context.services)?
-            }
+            Some(context) => context.analyze(&language, sources, limits)?,
             None => language.analyze_sources(sources, None, limits)?,
         };
         let evaluation = accepted(&mut analysis)?;
@@ -551,11 +579,7 @@ impl SourceEditSession {
     ) -> Result<PreparedSourceEdit, String> {
         self.check_context(context.as_deref())?;
         let mut analysis = match context.as_deref_mut() {
-            Some(context) => self.language.analyze_sources_with_services(
-                &sources,
-                self.limits,
-                &mut context.services,
-            )?,
+            Some(context) => context.analyze(&self.language, &sources, self.limits)?,
             None => self.language.analyze_sources(&sources, None, self.limits)?,
         };
         let mut evaluation = accepted(&mut analysis)?;

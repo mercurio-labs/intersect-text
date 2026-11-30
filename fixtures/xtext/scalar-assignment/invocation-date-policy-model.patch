@@ -1,0 +1,306 @@
+--- a/crates/intersect-model/src/definitions/conversion.rs
++++ b/crates/intersect-model/src/definitions/conversion.rs
+@@ -1,4 +1,5 @@
+ //! Checked custom conversion contracts; algorithms are supplied by language packages.
++use crate::definitions::scalars::date::{DatePolicy, ZoneResolver};
+ use crate::definitions::{datatypes::Datatype, resources::DeclarationId, scalars::Builtin};
+ use serde::{Deserialize, Serialize};
+ use serde_json::Value;
+@@ -348,11 +349,26 @@
+ #[derive(Clone, Default)]
+ pub struct ConversionRegistry<'a> {
+     observation: InvocationContext<'a>,
++    date_policy: Option<(DatePolicy, &'a dyn ZoneResolver)>,
+     constructors: ConstructorRegistry<'a>,
+     constructor_dependencies: BTreeMap<DeclarationId, ConstructorContract>,
+     applied: AppliedConversionRegistry<'a>,
+     compilation_dependencies: std::collections::BTreeSet<DeclarationId>,
+     providers: BTreeMap<DeclarationId, Registration<'a>>,
++}
++/// Convert a built-in lexical value using the date policy, when installed.
++pub fn parse_builtin(
++    codec: Builtin,
++    text: &str,
++    conversions: Option<&ConversionRegistry<'_>>,
++) -> Result<Value, String> {
++    if codec == Builtin::EDate
++        && let Some((policy, zones)) = conversions.and_then(|registry| registry.date_policy)
++    {
++        return serde_json::to_value(policy.parse(text, zones)?.value)
++            .map_err(|error| error.to_string());
++    }
++    codec.parse(text)
+ }
+ /// Counts encoded owned registration metadata before an observed registry clone.
+ /// Provider implementations and the observation context are borrowed/shared, not copied.
+@@ -385,6 +401,11 @@
+     }
+ }
+ impl<'a> ConversionRegistry<'a> {
++    /// Select date parsing and zone resolution for calls using this registry.
++    pub fn with_date_policy(mut self, policy: DatePolicy, zones: &'a dyn ZoneResolver) -> Self {
++        self.date_policy = Some((policy, zones));
++        self
++    }
+     pub fn observation_copy_bytes(
+         &self,
+         max: usize,
+--- a/crates/intersect-model/src/definitions/datatypes.rs
++++ b/crates/intersect-model/src/definitions/datatypes.rs
+@@ -323,8 +323,20 @@
+         }
+     }
+     pub fn parse(&self, text: &str) -> Result<DatatypeValue, String> {
++        self.parse_with_registry(text, None)
++    }
++    /// Decode a scalar-backed nominal datatype with the caller's conversion policy.
++    pub fn parse_with_registry(
++        &self,
++        text: &str,
++        conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
++    ) -> Result<DatatypeValue, String> {
+         self.require_serializable()?;
+-        self.bind_value(self.codec()?.parse(text)?)
++        self.bind_value(crate::definitions::conversion::parse_builtin(
++            self.codec()?,
++            text,
++            conversions,
++        )?)
+     }
+     pub fn format(&self, value: &DatatypeValue) -> Result<String, String> {
+         self.require_serializable()?;
+--- a/crates/intersect-model/src/definitions/scalar_date.rs
++++ b/crates/intersect-model/src/definitions/scalar_date.rs
+@@ -187,6 +187,12 @@
+         local: DateFields,
+         calendar: Calendar,
+     ) -> Result<Option<(i32, usize)>, String>;
++
++    /// Select an offset for local fields without a recognized zone suffix.
++    /// Returning `None` selects the policy's fixed fallback offset.
++    fn resolve_unzoned(&self, _: DateFields, _: Calendar) -> Result<Option<i32>, String> {
++        Ok(None)
++    }
+ }
+ 
+ /// No named-zone database. Numeric offsets remain available.
+@@ -300,7 +306,10 @@
+         }
+         return Some((sign * (hour * 60 + minute), 3 + cursor + 3));
+     }
+-    let bytes = text.as_bytes();
++    // Signed numeric offsets accept horizontal padding. GMT and host-supplied
++    // zone names are still matched at the original suffix boundary.
++    let offset = text.trim_start_matches([' ', '\t']);
++    let bytes = offset.as_bytes();
+     let sign = match bytes.first()? {
+         b'+' => 1,
+         b'-' => -1,
+@@ -315,18 +324,21 @@
+     if hour > 23 || minute > 59 {
+         return None;
+     }
+-    Some((sign * (hour * 60 + minute), 5))
++    Some((sign * (hour * 60 + minute), text.len() - offset.len() + 5))
+ }
+ 
+ impl DatePolicy {
+-    pub fn parse(self, text: &str, zones: &impl ZoneResolver) -> Result<ParsedDate, String> {
++    pub fn parse(
++        self,
++        text: &str,
++        zones: &(impl ZoneResolver + ?Sized),
++    ) -> Result<ParsedDate, String> {
+         offset_millis(self.default_offset_minutes)?;
+         for index in 0..5 {
+             let Some((fields, mut consumed)) = fields_for_format(text, index) else {
+                 continue;
+             };
+-            let mut offset = self.default_offset_minutes;
+-            if index == 0 {
++            let offset = if index == 0 {
+                 let suffix = text.get(consumed..).ok_or("Invalid date cursor")?;
+                 let zone = match numeric_zone(suffix) {
+                     Some(zone) => Some(zone),
+@@ -339,12 +351,20 @@
+                     return Err("Zone resolver returned an invalid consumed span".into());
+                 }
+                 offset_millis(selected)?;
+-                offset = selected;
+                 consumed += count;
+-            }
++                Some(selected)
++            } else {
++                None
++            };
+             if self.require_full_input && consumed != text.len() {
+                 continue;
+             }
++            let offset = match offset {
++                Some(offset) => offset,
++                None => zones
++                    .resolve_unzoned(fields, self.calendar)?
++                    .unwrap_or(self.default_offset_minutes),
++            };
+             return Ok(ParsedDate {
+                 value: DateValue::from_fields(fields, self.calendar, offset)?,
+                 consumed,
+@@ -400,3 +420,33 @@
+         .map_err(|error| format!("Invalid date wire: {error}"))?;
+     ECORE_POLICY.format(instant)
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::{DatePolicy, ECORE_POLICY, NoNamedZones};
++
++    #[test]
++    fn numeric_zone_consumes_horizontal_padding_before_the_sign() {
++        let strict = DatePolicy {
++            require_full_input: true,
++            ..ECORE_POLICY
++        };
++        for (text, milliseconds) in [
++            ("1970-01-01T00:00:00.123 +0100", -3_599_877),
++            ("1970-01-01T00:00:00.123\t-0130", 5_400_123),
++            ("1970-01-01T00:00:00.123 \t+0530", -19_799_877),
++        ] {
++            let parsed = strict.parse(text, &NoNamedZones).unwrap();
++            assert_eq!(parsed.value.milliseconds(), milliseconds);
++            assert_eq!(parsed.consumed, text.len());
++            assert_eq!(parsed.format_index, 0);
++        }
++        for suffix in ["\n+0100", "\u{a0}+0100", " GMT+01:30", " +01:30"] {
++            let text = format!("1970-01-01T00:00:00.123{suffix}");
++            assert!(strict.parse(&text, &NoNamedZones).is_err(), "{suffix:?}");
++            let parsed = ECORE_POLICY.parse(&text, &NoNamedZones).unwrap();
++            assert_eq!(parsed.value.milliseconds(), 123, "{suffix:?}");
++            assert_eq!(parsed.format_index, 1, "{suffix:?}");
++        }
++    }
++}
+--- a/crates/intersect-model/src/definitions/schema.rs
++++ b/crates/intersect-model/src/definitions/schema.rs
+@@ -1431,7 +1431,8 @@
+         self.require_attribute_conversion(&alternative, conversions)?;
+         let value = if let Some(datatype) = self.datatypes.get(target) {
+             if datatype.codec().is_ok() {
+-                serde_json::to_value(datatype.parse(text)?).map_err(|e| e.to_string())?
++                serde_json::to_value(datatype.parse_with_registry(text, conversions)?)
++                    .map_err(|e| e.to_string())?
+             } else {
+                 conversions
+                     .ok_or("Explicit attribute conversion registry required")?
+@@ -1440,9 +1441,9 @@
+         } else if let Some(enumeration) = self.enumerations.get(target) {
+             serde_json::to_value(enumeration.parse(text)?).map_err(|e| e.to_string())?
+         } else {
+-            crate::definitions::scalars::Builtin::named(target)
+-                .ok_or("Unknown attribute lexical codec")?
+-                .parse(text)?
++            let codec = crate::definitions::scalars::Builtin::named(target)
++                .ok_or("Unknown attribute lexical codec")?;
++            crate::definitions::conversion::parse_builtin(codec, text, conversions)?
+         };
+         self.validate_runtime_attribute(receiver, field, &value, conversions)?;
+         Ok(value)
+--- a/crates/intersect-model/src/rcore_behavior_functions_borrowed_session.rs
++++ b/crates/intersect-model/src/rcore_behavior_functions_borrowed_session.rs
+@@ -38,7 +38,7 @@
+         // Admit the actual NEW holder before self_cell/observer allocation.
+         // Six words cover the cell/observer ownership records in logical units;
+         // this remains cumulative logical retention, not total RSS accounting.
+-        let root_bytes = crate::logical_size!((ScopedSources<'_>, ScopedState<'_>), 1288)
++        let root_bytes = crate::logical_size!((ScopedSources<'_>, ScopedState<'_>), 1312)
+             .saturating_add(6 * crate::logical_size::LOGICAL_WORD);
+         observation.retain_storage(root_bytes).map_err(|message| {
+             crate::semantic_bindings::Error::new(
+--- a/crates/intersect-model/tests/model_definition.rs
++++ b/crates/intersect-model/tests/model_definition.rs
+@@ -376,6 +376,75 @@
+         wire.restore_model(&other.prepared_definition(), &[], &[], limits, &observation)
+             .is_err()
+     );
++    Ok(())
++}
++
++#[test]
++fn date_conversion_policy_is_scoped_to_each_model_invocation()
++-> Result<(), Box<dyn std::error::Error>> {
++    use intersect_model::definitions::{
++        conversion::ConversionRegistry,
++        scalars::date::{Calendar, DateFields, ECORE_POLICY, ZoneResolver},
++    };
++    use serde_json::json;
++
++    struct FixedZone(i32);
++
++    impl ZoneResolver for FixedZone {
++        fn resolve(
++            &self,
++            _: &str,
++            _: DateFields,
++            _: Calendar,
++        ) -> Result<Option<(i32, usize)>, String> {
++            Ok(None)
++        }
++
++        fn resolve_unzoned(&self, _: DateFields, _: Calendar) -> Result<Option<i32>, String> {
++            Ok(Some(self.0))
++        }
++    }
++
++    let package = intersect_model::compile_rcore(
++        r#"rcore 1; package dates version "1";
++        metamodel "urn:dates" prefix d {
++            datatype DateAlias instanceClass "java.util.Date" {}
++            class Root {
++                attr builtin: EDate [0,1];
++                attr named: DateAlias [0,1];
++            }
++        }"#,
++    )?;
++    let schema = package.schema();
++    let root = schema.language_class_key("Root")?;
++    let date = "1970-01-01T00:00:00.123";
++    let east = ConversionRegistry::default().with_date_policy(ECORE_POLICY, &FixedZone(60));
++    let west = ConversionRegistry::default().with_date_policy(ECORE_POLICY, &FixedZone(-60));
++    let alias = schema
++        .datatypes
++        .values()
++        .find(|datatype| datatype.name() == "DateAlias")
++        .unwrap();
++    for (policy, expected) in [
++        (None, "123"),
++        (Some(&east), "-3599877"),
++        (Some(&west), "3600123"),
++    ] {
++        let builtin = schema.parse_runtime_attribute(root, "builtin", date, policy)?;
++        let named = schema.parse_runtime_attribute(root, "named", date, policy)?;
++        assert_eq!(builtin["milliseconds"], json!(expected));
++        assert_eq!(
++            alias.validate_value(&serde_json::from_value(named)?)?,
++            &builtin
++        );
++    }
++    let explicit = schema.parse_runtime_attribute(
++        root,
++        "builtin",
++        "1970-01-01T00:00:00.123 +0000",
++        Some(&east),
++    )?;
++    assert_eq!(explicit["milliseconds"], json!("123"));
+     Ok(())
+ }
+ 
+--- a/crates/intersect-model/src/rcore_behavior_functions_session.rs
++++ b/crates/intersect-model/src/rcore_behavior_functions_session.rs
+@@ -2703,7 +2703,7 @@
+         size_of::<EvaluationSession<'static>>()
+             + size_of::<(BorrowedSources<'static>, SessionState<'static>)>()
+             + COPY
+-            <= 712
++            <= 728
+     );
+     assert!(
+         size_of::<EvaluationSession<'static>>()

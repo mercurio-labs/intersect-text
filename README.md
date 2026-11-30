@@ -200,6 +200,20 @@ Registry publication is a separate operation.
 The public Model dependency requires no private read token. Hosted CI results
 remain separate from local release verification.
 
+### Shared Model/Text tests on WASM
+
+Build the test module and run it in Node. The runner matches the exported
+cases to the shared Rust test declarations and checks for zero host imports.
+When adding a shared case in `crates/intersect-text/tests/general_text.rs`,
+register it in `tests/model-text/src/lib.rs`.
+
+```sh
+cargo rustc --locked -p intersect-model-text-tests --target wasm32-unknown-unknown --release \
+  -- -C link-arg=-zstack-size=33554432
+node tools/test_model_text_wasm.mjs \
+  target/wasm32-unknown-unknown/release/intersect_model_text_tests.wasm
+```
+
 ## License
 
 Intersect-authored code uses [MIT](LICENSE). Imported grammars, fixtures and

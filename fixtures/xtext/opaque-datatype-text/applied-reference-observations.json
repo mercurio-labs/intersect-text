@@ -1,0 +1,239 @@
+[
+  {
+    "grammar": "audit.AppliedOpaqueReferences.xtext",
+    "source": "grammar audit.AppliedOpaqueReferences hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' name=Name ('id' label=ID)? ('number' count=INT)?\n    ('link' target=[k::Model|ID] | 'number-link' target=[k::Model|INT])?;\nName returns ecore::EString: WORD | NUM;\nID returns k::Opaque: '^'? WORD;\nINT returns k::Opaque: NUM;\nterminal WORD returns ecore::EString: ('a'..'z')+;\nterminal NUM returns ecore::EString: ('0'..'9')+;\nterminal WS returns ecore::EString: ' '+;\n",
+    "metamodel": "applied-reference.ecore",
+    "standard_ecore_genmodel": true,
+    "cases": [],
+    "generation_error": "The rule 'ID' is not valid for a cross reference since it does not return an EString. You'll have to wrap it in a data type rule.",
+    "generation_error_span": [
+      291,
+      293
+    ]
+  },
+  {
+    "grammar": "audit.AppliedOpaqueWrappedReferences.xtext",
+    "source": "grammar audit.AppliedOpaqueWrappedReferences hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' name=Name ('id' label=ID)? ('number' count=INT)?\n    ('link' target=[k::Model|ReferenceName] | 'number-link' target=[k::Model|ReferenceNumber])?;\nReferenceName returns ecore::EString: ID;\nReferenceNumber returns ecore::EString: INT;\nName returns ecore::EString: WORD | NUM;\nID returns k::Opaque: '^'? WORD;\nINT returns k::Opaque: NUM;\nterminal WORD returns ecore::EString: ('a'..'z')+;\nterminal NUM returns ecore::EString: ('0'..'9')+;\nterminal WS returns ecore::EString: ' '+;\n",
+    "metamodel": "applied-reference.ecore",
+    "standard_ecore_genmodel": true,
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null,
+              "name": "one",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "root one link one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null,
+              "name": "one",
+              "target": {
+                "object": 0,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "root one link ^one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null,
+              "name": "one",
+              "target": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 14,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "root one link ^other",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null,
+              "name": "one",
+              "target": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 14,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "root one id ^one number 42 link ^one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "one",
+              "count": 42,
+              "text": null,
+              "name": "one",
+              "target": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 32,
+            "utf16_end": 36
+          }
+        ]
+      },
+      {
+        "text": "root 42 number-link 0042",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null,
+              "name": "42",
+              "target": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 20,
+            "utf16_end": 24
+          }
+        ]
+      },
+      {
+        "text": "root 42 number-link 999",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null,
+              "name": "42",
+              "target": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "root 42 number-link 2147483648",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null,
+              "name": "42",
+              "target": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 20,
+            "utf16_end": 30
+          }
+        ]
+      },
+      {
+        "text": "root 0042 number-link 0042",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null,
+              "name": "0042",
+              "target": {
+                "object": 0,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      }
+    ]
+  }
+]

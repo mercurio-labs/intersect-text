@@ -1,7 +1,10 @@
 //! Handwritten distribution manifest for the bounded language compiler.
 //! Files are UTF-8; hosts own archive encoding and I/O.
 use crate::package::Package;
-use crate::{compiler, grammar::Profile};
+use crate::{
+    compiler,
+    grammar::{GeneratorOptions, Profile},
+};
 use intersect_model::definitions::PackageId;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -152,6 +155,32 @@ pub trait XtextInferenceFrontend {
         host: crate::package::CompilationSourcePolicy,
     ) -> Result<Package, String>;
 }
+const CONFIGURED_BUNDLE: &str = "configured_bundle";
+const CONFIGURED_BUNDLE_PATH: &str = "definitions/configured-bundle.json";
+
+/// Configured ordinary sources retain their generator options alongside the
+/// original bundle. Cached grammar state never selects those options on import.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ConfiguredBundle<T> {
+    compilation: T,
+    case_insensitive_keywords: bool,
+    #[serde(default, skip_serializing_if = "crate::grammar::is_false")]
+    parser_backtracking: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    parser_lookahead: Option<u32>,
+}
+
+impl<T> ConfiguredBundle<T> {
+    fn options(&self) -> GeneratorOptions {
+        GeneratorOptions {
+            case_insensitive_keywords: self.case_insensitive_keywords,
+            parser_backtracking: self.parser_backtracking,
+            parser_lookahead: self.parser_lookahead,
+        }
+    }
+}
+
 /// Fresh ordinary compilation supplied by an explicitly installed host frontend.
 /// The original bundle stays replay authority; this is never deserialized code.
 pub struct CompiledBundle {
@@ -169,6 +198,43 @@ pub trait BundleCompilationFrontend {
         requested: Option<crate::package::CompilationSourcePolicy>,
         host: crate::package::CompilationSourcePolicy,
     ) -> Result<CompiledBundle, String>;
+
+    /// Compile the configured NativeV82 archive with the installed providers.
+    fn compile_with_case_insensitive_keywords(
+        &self,
+        _inputs: &crate::package::BundleCompilation,
+        _settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        _requested: Option<crate::package::CompilationSourcePolicy>,
+        _host: crate::package::CompilationSourcePolicy,
+    ) -> Result<CompiledBundle, String> {
+        Err("Installed ordinary compiler does not support case-insensitive keyword archives".into())
+    }
+
+    /// Compile a NativeV82 archive with explicit generator options and installed providers.
+    fn compile_with_generator_options(
+        &self,
+        inputs: &crate::package::BundleCompilation,
+        options: GeneratorOptions,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        requested: Option<crate::package::CompilationSourcePolicy>,
+        host: crate::package::CompilationSourcePolicy,
+    ) -> Result<CompiledBundle, String> {
+        if options.parser_lookahead.is_some() {
+            return Err(
+                "Installed ordinary compiler does not support parser lookahead archives".into(),
+            );
+        }
+        if options.parser_backtracking {
+            return Err(
+                "Installed ordinary compiler does not support parser backtracking archives".into(),
+            );
+        }
+        if options.case_insensitive_keywords {
+            self.compile_with_case_insensitive_keywords(inputs, settings, requested, host)
+        } else {
+            self.compile(inputs, Profile::NativeV82, settings, requested, host)
+        }
+    }
 }
 /// Assemble the same ordinary archive after source-authoritative language preparation.
 /// Optional policy preserves legacy ordinary payloads and revision domains exactly.
@@ -181,6 +247,33 @@ pub fn build_bundle_with_frontend(
     host: crate::package::CompilationSourcePolicy,
     frontend: &dyn BundleCompilationFrontend,
 ) -> Result<Distribution, String> {
+    build_bundle_with_options(
+        inputs,
+        metadata,
+        profile,
+        settings,
+        requested,
+        host,
+        frontend,
+        Default::default(),
+    )
+}
+
+#[allow(clippy::too_many_arguments)] // Preserve the established source and provider admission boundary.
+pub(super) fn build_bundle_with_options(
+    inputs: crate::package::BundleCompilation,
+    metadata: PackageMetadata,
+    profile: Profile,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    requested: Option<crate::package::CompilationSourcePolicy>,
+    host: crate::package::CompilationSourcePolicy,
+    frontend: &dyn BundleCompilationFrontend,
+    options: GeneratorOptions,
+) -> Result<Distribution, String> {
+    let configured = options != GeneratorOptions::default();
+    if configured && (profile != Profile::NativeV82 || inputs.xtext.is_none()) {
+        return Err("Generator options require an ordinary NativeV82 Xtext entry".into());
+    }
     metadata.validate()?;
     if !host.admits(requested.unwrap_or_default()) {
         return Err("Requested source policy exceeds host admission limits".into());
@@ -191,7 +284,11 @@ pub fn build_bundle_with_frontend(
         );
     }
     inputs.bundle.validate()?;
-    let compiled = frontend.compile(&inputs, profile, settings, requested, host)?;
+    let compiled = if configured {
+        frontend.compile_with_generator_options(&inputs, options, settings, requested, host)
+    } else {
+        frontend.compile(&inputs, profile, settings, requested, host)
+    }?;
     let package = compiled.package;
     if package.version != 2
         || package.semantics.version != 1
@@ -203,7 +300,8 @@ pub fn build_bundle_with_frontend(
         || package
             .grammar
             .as_ref()
-            .is_some_and(|g| g.profile != profile)
+            .is_some_and(|g| g.profile != profile || g.generator_options() != options)
+        || (configured && compiled.compiler.name != "intersect-text")
         || package
             .grammar
             .as_ref()
@@ -431,8 +529,36 @@ fn assemble_with_compiler(
         .grammar
         .as_ref()
         .map_or(&[][..], |g| g.computed_settings.as_slice());
+    let options = package.grammar.as_ref().map_or_else(
+        GeneratorOptions::default,
+        crate::grammar::Grammar::generator_options,
+    );
     let (revision_input, definitions, mut files) =
         match (&package.compilation, &package.xtext_inference) {
+            (Some(compilation), None) if options != GeneratorOptions::default() => {
+                let recipe = ConfiguredBundle {
+                    compilation,
+                    case_insensitive_keywords: options.case_insensitive_keywords,
+                    parser_backtracking: options.parser_backtracking,
+                    parser_lookahead: options.parser_lookahead,
+                };
+                (
+                    serde_json::to_vec(&(
+                        "intersect.language.configured-bundle.v1",
+                        profile,
+                        &recipe,
+                        package.source_policy,
+                        &package.schema.conversion_contracts,
+                        settings,
+                    ))
+                    .map_err(|e| e.to_string())?,
+                    BTreeMap::from([(CONFIGURED_BUNDLE.into(), CONFIGURED_BUNDLE_PATH.into())]),
+                    BTreeMap::from([(
+                        CONFIGURED_BUNDLE_PATH.into(),
+                        serde_json::to_string_pretty(&recipe).map_err(|e| e.to_string())?,
+                    )]),
+                )
+            }
             (Some(compilation), None) => (
                 serde_json::to_vec(&(
                     "intersect.language.retained-inputs.v1",
@@ -678,6 +804,26 @@ fn import_files_context(
             .source_policy
             .ok_or("Missing inference source policy")?;
         build_inferred_with_frontend(inputs, manifest.metadata.clone(), requested, host, frontend)?
+    } else if manifest.definitions.contains_key(CONFIGURED_BUNDLE) {
+        let frontend = ordinary_frontend
+            .ok_or("Configured Xtext archives require an installed ordinary language frontend")?;
+        let recipe: ConfiguredBundle<crate::package::BundleCompilation> =
+            serde_json::from_str(source(CONFIGURED_BUNDLE)?)
+                .map_err(|e| format!("Invalid configured bundle compilation: {e}"))?;
+        let options = recipe.options();
+        if options == GeneratorOptions::default() {
+            return Err("Configured Xtext bundle requires explicit generator options".into());
+        }
+        build_bundle_with_options(
+            recipe.compilation,
+            manifest.metadata.clone(),
+            profile,
+            settings,
+            manifest.runtime.source_policy,
+            host,
+            frontend,
+            options,
+        )?
     } else {
         let compilation = serde_json::from_str(source("bundle")?)
             .map_err(|e| format!("Invalid retained bundle compilation: {e}"))?;

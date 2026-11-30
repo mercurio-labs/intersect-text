@@ -1,0 +1,1309 @@
+[
+  {
+    "grammar": "audit.UnorderedNullableSuffixOverlap.xtext",
+    "source": "grammar audit.UnorderedNullableSuffixOverlap with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} Options ('type' 'tail')? 'end';\nfragment Options returns k::Model: Head & ('type' members+=Type);\nfragment Head returns k::Model: ('open' name=ID)?;\nType returns k::Type: name=ID;\n",
+    "cases": [
+      {
+        "text": "type b end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "open a type b end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "type b open a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'open' expecting 'end'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "rule ruleOptions failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getOptionsAccess().getUnorderedGroup())}?",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "open a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "rule ruleOptions failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getOptionsAccess().getUnorderedGroup())}?",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "type b type c end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'c' expecting 'tail'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "type b /*gap*/ end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "type b open a open c end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'open' expecting 'end'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "open a type b",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "type b type tail end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "open a type b type tail end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "type tail end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'tail' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "type b type b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'b' expecting 'tail'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "open a /*gap*/ type b type tail end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "open /*gap*/ a type b end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "parser_lookahead": 2
+  },
+  {
+    "grammar": "audit.UnorderedNullableMemberPrefixOverlap.xtext",
+    "source": "grammar audit.UnorderedNullableMemberPrefixOverlap with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} Options 'end';\nfragment Options returns k::Model: Head & ('open' 'type' members+=Type);\nfragment Head returns k::Model: ('open' name=ID)?;\nType returns k::Type: name=ID;\n",
+    "cases": [
+      {
+        "text": "open type b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "rule ruleOptions failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getOptionsAccess().getUnorderedGroup())}?",
+            "utf16_start": 12,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "open a open type b end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "open type b open a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "a",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "missing 'type' at 'a'",
+            "utf16_start": 17,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "rule ruleOptions failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getOptionsAccess().getUnorderedGroup())}?",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "open a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "rule ruleOptions failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getOptionsAccess().getUnorderedGroup())}?",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "open type b open type c end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "c",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "open type b /*gap*/ end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "rule ruleOptions failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getOptionsAccess().getUnorderedGroup())}?",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "open a open type b",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 17,
+            "utf16_end": 18
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 2
+  },
+  {
+    "grammar": "audit.UnorderedNullableSharedCaller.xtext",
+    "source": "grammar audit.UnorderedNullableSharedCaller with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} (Options 'end' | 'plain' Head 'open' 'type');\nfragment Options returns k::Model: Head & ('open' 'type' members+=Type);\nfragment Head returns k::Model: ('open' name=ID)?;\nType returns k::Type: name=ID;\n",
+    "cases": [
+      {
+        "text": "open type b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "rule ruleOptions failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getOptionsAccess().getUnorderedGroup())}?",
+            "utf16_start": 12,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "open a open type b end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "open type b open a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "a",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "missing 'type' at 'a'",
+            "utf16_start": 17,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "rule ruleOptions failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getOptionsAccess().getUnorderedGroup())}?",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "open a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "rule ruleOptions failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getOptionsAccess().getUnorderedGroup())}?",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "open type b open type c end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "c",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "open type b /*gap*/ end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "rule ruleOptions failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getOptionsAccess().getUnorderedGroup())}?",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "open a open type b",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 17,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "plain open type",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'type' expecting RULE_ID",
+            "utf16_start": 11,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "plain open a open type",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain open a type",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'open' at 'type'",
+            "utf16_start": 13,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "plain open open type",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at 'open'",
+            "utf16_start": 11,
+            "utf16_end": 15
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 2
+  },
+  {
+    "grammar": "audit.UnorderedNullableThreePrefix.xtext",
+    "source": "grammar audit.UnorderedNullableThreePrefix with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} Options 'end';\nfragment Options returns k::Model: Head & ('open' 'type' members+=Type) & ('open' 'tagged' name=ID);\nfragment Head returns k::Model: ('open' name=ID)?;\nType returns k::Type: name=ID;\n",
+    "cases": [
+      {
+        "text": "open type b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 12,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "open a open type b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "open type b open a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "a",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "missing 'type' at 'a'",
+            "utf16_start": 17,
+            "utf16_end": 18
+          },
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "open a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "open type b open type c end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "c",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 24,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "open type b /*gap*/ end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "open a open type b",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 17,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "open wrong open type b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "wrong",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 23,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "open tagged a open type b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'tagged' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 26,
+            "utf16_end": 29
+          }
+        ]
+      },
+      {
+        "text": "open type b open tagged a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "b",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'type' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "mismatched input 'tagged' expecting 'type'",
+            "utf16_start": 17,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "open tagged a open a open type b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "a",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'tagged' expecting RULE_ID",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "missing 'type' at 'a'",
+            "utf16_start": 19,
+            "utf16_end": 20
+          },
+          {
+            "message": "mismatched input 'type' expecting 'tagged'",
+            "utf16_start": 26,
+            "utf16_end": 30
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 2
+  }
+]

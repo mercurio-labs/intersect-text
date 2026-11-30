@@ -1,0 +1,8 @@
+grammar audit.TrailingClosure with org.eclipse.xtext.common.Terminals
+generate closures "urn:trailing-closure"
+
+Model: entries+=Argument+;
+Argument: Constructor | Closure | Name;
+Constructor returns Argument: {Constructor} 'new' name=ID ('(' ')')? arguments+=Closure?;
+Closure returns Argument: =>({Closure} '[') (body+=Argument ';'?)* ']';
+Name returns Argument: {Name} name=ID;

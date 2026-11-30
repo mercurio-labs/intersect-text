@@ -1,0 +1,902 @@
+[
+  {
+    "grammar": "audit.SharedDelimiter.xtext",
+    "source": "grammar audit.SharedDelimiter with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:shared-delimiter:1\" as d\nModel returns d::Model: 'match' (exact=Name | pattern=Pattern) | 'literal' exact=Name | 'finite' (exact=Finite | pattern=FinitePattern) | 'series' (exact=Red | pattern=Blue) | 'multi' (exact=Red | pattern=Blue | exact=Green) | 'mixed' ('solo' exact=ID | exact=Red | pattern=Blue) | 'inline' ('tock'+ exact='up' | 'tock'+ pattern='down') | 'hybrid' ('tick'+ exact='up' | pattern=Blue) | 'disjoint' ('uno'+ exact='up' | 'dos'+ pattern='down');\nName: ID (=>':' ID)*;\nPattern: Name ':' '?';\nFinite: 'head' ID? 'left';\nFinitePattern: 'head' ID? 'right';\nRed: 'tick'+ 'red';\nBlue: 'tick'+ 'blue';\nGreen: 'tick'+ 'green';\n",
+    "cases": [
+      {
+        "text": "match a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "a",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "match a:b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "a:b",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "match a:?",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "a:?"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "match a:b:?",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "a:b:?"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "match a : /* comment */ ?",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "a : ?"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "literal a:b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "a:b",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "literal a:b:?",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "a:b",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at ':'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "match a:",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "literal a:",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "a",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ':' expecting EOF",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "match a:b:c:?",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "a:b:c:?"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "match",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "match ?",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '?'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a ?",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '?'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a: literal",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'literal'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a:b:",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a::",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ':'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a : // done",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a:b: literal",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'literal'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a:b:c: /* tail */",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a::?",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ':'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a? b",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '?'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a:b literal",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'literal'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a:b?",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '?'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "match a:?:?",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "a:?"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at ':'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "finite head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "finite head a",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "finite head a head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "finite head left",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "head left",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "finite head a right",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "head a right"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "series tick red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "tick red",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "series tick tick blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "tick tick blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "series tick tick",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "series tick red blue",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "tick red",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'blue' expecting EOF",
+            "utf16_start": 16,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "series tick tick head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "multi tick red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "tick red",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "multi tick tick blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "tick tick blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "multi tick tick tick green",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "tick tick tick green",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "multi tick tick",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "multi tick tick head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "multi tick head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "multi head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "multi tick tick green red",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "tick tick green",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'red' expecting EOF",
+            "utf16_start": 22,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "mixed solo a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "a",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "mixed tick red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "tick red",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "mixed tick tick blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "tick tick blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "mixed tick tick",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "mixed tick tick head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "mixed tick head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "mixed head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "mixed solo",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "inline tock up",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "up",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "inline tock tock down",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "down"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "inline tock",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "inline tock tock",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "inline tock head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "inline tock tock head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "inline head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "inline tock /* note */ tock head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "hybrid tick tick up",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "up",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "hybrid tick tick blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "tick tick blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "hybrid tick",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "hybrid tick tick head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "disjoint uno uno up",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": "up",
+              "pattern": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "disjoint dos dos down",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shared-delimiter:1#//Model",
+            "values": {
+              "exact": null,
+              "pattern": "down"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "disjoint uno uno",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'up'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "disjoint uno uno head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'head' expecting 'up'",
+            "utf16_start": 17,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "disjoint head",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'head'",
+            "utf16_start": 9,
+            "utf16_end": 13
+          }
+        ]
+      }
+    ],
+    "namespace": "urn:intersect:xtext:shared-delimiter:1",
+    "metamodel": "SharedDelimiter.ecore",
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true
+  }
+]

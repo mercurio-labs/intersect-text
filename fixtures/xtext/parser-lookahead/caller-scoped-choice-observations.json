@@ -1,0 +1,1292 @@
+[
+  {
+    "grammar": "audit.CallerScopedLongFirst.xtext",
+    "source": "grammar audit.CallerScopedLongFirst with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CallerScopedLongFirst\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'b' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Long} =>Word) | ({Short} \"a\");\nWord hidden(WS): 'a' 'b';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "root take a b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedLongFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedLongFirst#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedLongFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedLongFirst#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a/* gap */b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedLongFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedLongFirst#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a/* gap */b b ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b/* after */b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedLongFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedLongFirst#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedLongFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedLongFirst#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedLongFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedLongFirst#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a /* gap */ b k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'spare'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "root spare a b /* after */k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedLongFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedLongFirst#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right x other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedLongFirst#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Right",
+            "values": {
+              "name": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedLongFirst#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.CallerScopedShortFirst.xtext",
+    "source": "grammar audit.CallerScopedShortFirst with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CallerScopedShortFirst\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'b' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} \"a\") | ({Long} =>Word);\nWord hidden(WS): 'a' 'b';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "root take a b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedShortFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedShortFirst#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedShortFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedShortFirst#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a/* gap */b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedShortFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedShortFirst#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a/* gap */b b ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b/* after */b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedShortFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedShortFirst#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedShortFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedShortFirst#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedShortFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedShortFirst#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a /* gap */ b k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'spare'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "root spare a b /* after */k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedShortFirst#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedShortFirst#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right x other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedShortFirst#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Right",
+            "values": {
+              "name": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedShortFirst#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.CallerScopedUnscoped.xtext",
+    "source": "grammar audit.CallerScopedUnscoped with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CallerScopedUnscoped\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'b' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Long} =>Word) | ({Short} \"a\");\nWord : 'a' 'b';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "root take a b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedUnscoped#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedUnscoped#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedUnscoped#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedUnscoped#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a/* gap */b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedUnscoped#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedUnscoped#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a/* gap */b b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedUnscoped#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedUnscoped#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b/* after */b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedUnscoped#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedUnscoped#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedUnscoped#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedUnscoped#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedUnscoped#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedUnscoped#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a /* gap */ b k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedUnscoped#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedUnscoped#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b /* after */k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedUnscoped#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedUnscoped#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right x other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedUnscoped#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Right",
+            "values": {
+              "name": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedUnscoped#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.CallerScopedPlainCall.xtext",
+    "source": "grammar audit.CallerScopedPlainCall with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CallerScopedPlainCall\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'b' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Long} Word) | ({Short} \"a\");\nWord hidden(WS): 'a' 'b';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "root take a b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedPlainCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedPlainCall#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedPlainCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedPlainCall#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a/* gap */b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedPlainCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedPlainCall#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a/* gap */b b ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b/* after */b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedPlainCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedPlainCall#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedPlainCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedPlainCall#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedPlainCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedPlainCall#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a /* gap */ b k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'spare'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "root spare a b /* after */k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedPlainCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:CallerScopedPlainCall#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right x other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:CallerScopedPlainCall#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Right",
+            "values": {
+              "name": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CallerScopedPlainCall#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true
+  }
+]

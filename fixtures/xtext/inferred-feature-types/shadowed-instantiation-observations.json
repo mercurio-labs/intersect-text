@@ -1,0 +1,226 @@
+[
+  {
+    "grammar": "audit.InstantiationParentRule.xtext",
+    "source": "grammar audit.InstantiationParentRule with audit.InstantiationBaseRule\nimport \"urn:audit:authored-eobject\" as local\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nRoot returns local::Leaf: 'child' Leaf;\n@Override Leaf returns local::Leaf: 'new' name=ID;\n",
+    "parents": [
+      {
+        "grammar": "audit.InstantiationBaseRule.xtext",
+        "source": "grammar audit.InstantiationBaseRule with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:authored-eobject\" as original\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nRoot returns original::Leaf: 'parent' Leaf;\nLeaf returns original::Leaf: 'raw' | 'built' name=ID;\n"
+      }
+    ],
+    "metamodel": "entry-classes.ecore",
+    "namespace": "urn:audit:authored-eobject",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "grammar_warning_codes": [
+      "ValidEntryRuleInspector.noInstantiation",
+      "RuleWithoutInstantiationInspector.noInstantiation"
+    ],
+    "grammar_warnings": [
+      {
+        "severity": "WARNING",
+        "code": "RuleWithoutInstantiationInspector.noInstantiation",
+        "start": 224,
+        "length": 4,
+        "message": "The rule 'Leaf' may be consumed without object instantiation. Add an action to ensure object creation, e.g. '{original::Leaf}'.",
+        "source": "audit.InstantiationBaseRule"
+      }
+    ],
+    "cases": [
+      {
+        "text": "child new ada",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "ada"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child raw",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "raw"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'new' at 'raw'",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.InstantiationParentEntry.xtext",
+    "source": "grammar audit.InstantiationParentEntry with audit.InstantiationBaseEntry\nimport \"urn:audit:authored-eobject\" as local\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n@Override Root returns local::Leaf: 'new' name=ID;\n",
+    "parents": [
+      {
+        "grammar": "audit.InstantiationBaseEntry.xtext",
+        "source": "grammar audit.InstantiationBaseEntry with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:authored-eobject\" as original\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nRoot returns original::Leaf: 'raw' | 'built' name=ID;\n"
+      }
+    ],
+    "metamodel": "entry-classes.ecore",
+    "namespace": "urn:audit:authored-eobject",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "grammar_warning_codes": [
+      "ValidEntryRuleInspector.noInstantiation",
+      "RuleWithoutInstantiationInspector.noInstantiation"
+    ],
+    "grammar_warnings": [
+      {
+        "severity": "WARNING",
+        "code": "ValidEntryRuleInspector.noInstantiation",
+        "start": 181,
+        "length": 4,
+        "message": "The entry rule 'Root' may consume non empty input without object instantiation. Add an action to ensure object creation, e.g. '{original::Leaf}'.",
+        "source": "audit.InstantiationBaseEntry"
+      }
+    ],
+    "cases": [
+      {
+        "text": "new ada",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "ada"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "raw",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "raw"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'new' at 'raw'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.InstantiationParentDatatype.xtext",
+    "source": "grammar audit.InstantiationParentDatatype with audit.InstantiationBaseDatatype\nimport \"urn:audit:authored-eobject\" as local\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nRoot returns local::Leaf: 'child' name=Part;\n@Override Part returns ecore::EString: 'new' | 'other';\n",
+    "parents": [
+      {
+        "grammar": "audit.InstantiationBaseDatatype.xtext",
+        "source": "grammar audit.InstantiationBaseDatatype with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:authored-eobject\" as original\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nRoot returns original::Leaf: 'parent' name=Part;\nPart returns ecore::EString: 'raw' | 'built';\n"
+      }
+    ],
+    "metamodel": "entry-classes.ecore",
+    "namespace": "urn:audit:authored-eobject",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "grammar_warning_codes": [
+      "ValidEntryRuleInspector.noInstantiation",
+      "RuleWithoutInstantiationInspector.noInstantiation"
+    ],
+    "grammar_warnings": [],
+    "cases": [
+      {
+        "text": "child new",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "new"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child other",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "other"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.InstantiationParentParentCall.xtext",
+    "source": "grammar audit.InstantiationParentParentCall with audit.InstantiationBaseParentCall\nimport \"urn:audit:authored-eobject\" as local\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nRoot returns local::Leaf: 'child' super::Leaf;\n@Override Leaf returns local::Leaf: 'new' name=ID;\n",
+    "parents": [
+      {
+        "grammar": "audit.InstantiationBaseParentCall.xtext",
+        "source": "grammar audit.InstantiationBaseParentCall with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:authored-eobject\" as original\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nRoot returns original::Leaf: 'parent' Leaf;\nLeaf returns original::Leaf: 'raw' | 'built' name=ID;\n"
+      }
+    ],
+    "metamodel": "entry-classes.ecore",
+    "namespace": "urn:audit:authored-eobject",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "grammar_warning_codes": [
+      "ValidEntryRuleInspector.noInstantiation",
+      "RuleWithoutInstantiationInspector.noInstantiation"
+    ],
+    "grammar_warnings": [
+      {
+        "severity": "WARNING",
+        "code": "RuleWithoutInstantiationInspector.noInstantiation",
+        "start": 230,
+        "length": 4,
+        "message": "The rule 'Leaf' may be consumed without object instantiation. Add an action to ensure object creation, e.g. '{original::Leaf}'.",
+        "source": "audit.InstantiationBaseParentCall"
+      }
+    ],
+    "cases": [
+      {
+        "text": "child raw",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child built ada",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "ada"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "replay_retained_sources": true
+  }
+]

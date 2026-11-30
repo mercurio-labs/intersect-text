@@ -198,7 +198,11 @@ fn composed_component_some_does_not_hide_source_order_cycle_dangling_or_effect_p
             path: "real".into(),
             target: 0,
         },
-        Edge::Full { target: 0, stop: 0 },
+        Edge::Full {
+            target: 0,
+            stop: 0,
+            scope: None,
+        },
     ] {
         let roots = vec![node(vec![effect])];
         let mut scoped = ComponentSummaries::new(&roots);
@@ -315,6 +319,7 @@ fn composed_component_canonical_full_keys_call_return_follow_and_witness_result_
         let p = ParserPrediction {
             call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
             allow_empty_choices: false,
+            ordered_guard_choices: false,
             states: g,
             rules: BTreeMap::new(),
             decisions: BTreeMap::new(),
@@ -351,6 +356,7 @@ fn composed_component_canonical_full_keys_call_return_follow_and_witness_result_
         let p = ParserPrediction {
             call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
             allow_empty_choices: false,
+            ordered_guard_choices: false,
             states,
             rules: BTreeMap::new(),
             decisions: BTreeMap::new(),

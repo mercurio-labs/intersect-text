@@ -1,0 +1,597 @@
+[
+  {
+    "grammar": "audit.RecursiveOverlayChild.xtext",
+    "source": "grammar audit.RecursiveOverlayChild with audit.RecursiveOverlayBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' name=TOKEN;\n@Override terminal fragment INNER: '[' (INNER|'y')* ']';\n",
+    "parents": [
+      {
+        "grammar": "audit.RecursiveOverlayBase.xtext",
+        "source": "grammar audit.RecursiveOverlayBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'base' name=TOKEN;\nterminal TOKEN: '#' INNER;\nterminal fragment INNER: '(' (INNER|'x')* ')';\n"
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root #[y]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#[y]",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root #[[y]]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#[[y]]",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root #(x)",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '#' expecting RULE_TOKEN",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root #[x]",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character 'x' expecting ']'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          },
+          {
+            "message": "mismatched input ']' expecting RULE_TOKEN",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ],
+        "compare_compact_syntax_messages": true,
+        "compare_compact_syntax_ranges": true
+      },
+      {
+        "text": "root #[[y]",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting ']'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root #[y] extra",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#[y]",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'extra' expecting EOF",
+            "utf16_start": 10,
+            "utf16_end": 15
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root #[ ]",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character ' ' expecting ']'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          },
+          {
+            "message": "mismatched input ']' expecting RULE_TOKEN",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ],
+        "compare_compact_syntax_messages": true,
+        "compare_compact_syntax_ranges": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.RecursiveOverlayQualified.xtext",
+    "source": "grammar audit.RecursiveOverlayQualified with audit.RecursiveOverlayBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' name=(TOKEN | OLD);\n@Override terminal fragment INNER: '[' (INNER|'y')* ']';\nterminal OLD: '^' super::INNER;\n",
+    "parents": [
+      {
+        "grammar": "audit.RecursiveOverlayBase.xtext",
+        "source": "grammar audit.RecursiveOverlayBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'base' name=TOKEN;\nterminal TOKEN: '#' INNER;\nterminal fragment INNER: '(' (INNER|'x')* ')';\n"
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root #[y]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#[y]",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root ^(x)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "^(x)",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root ^((x))",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '(' expecting ')'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          },
+          {
+            "message": "no viable alternative at input 'x'",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ],
+        "compare_compact_syntax_messages": true,
+        "compare_compact_syntax_ranges": true
+      },
+      {
+        "text": "root ^([y])",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "^([y])",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root ^(x[y])",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "^(x[y])",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root ^(x[y]",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting ')'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root ^([x])",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character 'x' expecting ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ],
+        "compare_compact_syntax_messages": true,
+        "compare_compact_syntax_ranges": true
+      },
+      {
+        "text": "root ^[y]",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '^'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.RecursiveOverlayTransitive.xtext",
+    "source": "grammar audit.RecursiveOverlayTransitive with audit.RecursiveOverlayMid\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' name=(TOKEN | OLD | MID);\n@Override terminal fragment INNER: '{' (INNER|'z')* '}';\nterminal OLD: '^' audit::RecursiveOverlayBase::INNER;\nterminal MID: '&' super::INNER;\n",
+    "parents": [
+      {
+        "grammar": "audit.RecursiveOverlayBase.xtext",
+        "source": "grammar audit.RecursiveOverlayBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'base' name=TOKEN;\nterminal TOKEN: '#' INNER;\nterminal fragment INNER: '(' (INNER|'x')* ')';\n"
+      },
+      {
+        "grammar": "audit.RecursiveOverlayMid.xtext",
+        "source": "grammar audit.RecursiveOverlayMid with audit.RecursiveOverlayBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'middle' name=TOKEN;\n@Override terminal fragment INNER: '[' (INNER|'y')* ']';\n"
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root #{z}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#{z}",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root #{ {z} }",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character ' ' expecting '}'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          },
+          {
+            "message": "no viable alternative at input '{'",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ],
+        "compare_compact_syntax_messages": true,
+        "compare_compact_syntax_ranges": true
+      },
+      {
+        "text": "root ^(x)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "^(x)",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root ^({z})",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "^({z})",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root ^((x))",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '(' expecting ')'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          },
+          {
+            "message": "no viable alternative at input 'x'",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ],
+        "compare_compact_syntax_messages": true,
+        "compare_compact_syntax_ranges": true
+      },
+      {
+        "text": "root &[y]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "&[y]",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root &[{z}]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "&[{z}]",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root &[[y]]",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '[' expecting ']'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          },
+          {
+            "message": "no viable alternative at input 'y'",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ],
+        "compare_compact_syntax_messages": true,
+        "compare_compact_syntax_ranges": true
+      },
+      {
+        "text": "root ^(x{z}",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting ')'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root &[{z]",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character ']' expecting '}'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.RecursiveOverlayHidden.xtext",
+    "source": "grammar audit.RecursiveOverlayHidden with audit.RecursiveOverlayBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' name=TOKEN;\n@Override terminal WS: '~'+;\n",
+    "parents": [
+      {
+        "grammar": "audit.RecursiveOverlayBase.xtext",
+        "source": "grammar audit.RecursiveOverlayBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'base' name=TOKEN;\nterminal TOKEN: '#' INNER;\nterminal fragment INNER: '(' (INNER|'x')* ')';\n"
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root~#(x)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#(x)",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root~~#(x)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#(x)",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root~#((x))~",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#((x))",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root~#(x~)",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '~' expecting ')'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "mismatched input ')' expecting RULE_TOKEN",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ],
+        "compare_compact_syntax_messages": true,
+        "compare_compact_syntax_ranges": true
+      },
+      {
+        "text": "root~#(x)~extra",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#(x)",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'extra' expecting EOF",
+            "utf16_start": 10,
+            "utf16_end": 15
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root~##(x)",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#(x)",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '#' expecting RULE_TOKEN",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root~~#(x",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting ')'",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root~~#(x)~~",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#(x)",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      }
+    ]
+  }
+]

@@ -23,19 +23,42 @@ pub fn recompile_with_context(
     host: CompilationSourcePolicy,
 ) -> Result<Package, Vec<Diagnostic>> {
     let Some(inputs) = &package.xtext_inference else {
+        let options = package
+            .grammar
+            .as_ref()
+            .map_or_else(Default::default, crate::grammar::Grammar::generator_options);
         return compiler::recompile_with_frontend(
             package,
             settings,
             host,
             |compilation, profile, requested, settings| {
-                let mut rebuilt = crate::ordinary::compile_with_context(
-                    compilation,
-                    profile,
-                    settings,
-                    conversions,
-                    requested.unwrap_or_default(),
-                    host,
-                )?;
+                let mut rebuilt = if options != crate::grammar::GeneratorOptions::default() {
+                    if profile != crate::grammar::Profile::NativeV82 {
+                        return Err(vec![Diagnostic::new(
+                            "bundle",
+                            0,
+                            0,
+                            "Generator options require NativeV82",
+                        )]);
+                    }
+                    crate::ordinary::compile_with_generator_options(
+                        compilation,
+                        options,
+                        settings,
+                        conversions,
+                        requested.unwrap_or_default(),
+                        host,
+                    )
+                } else {
+                    crate::ordinary::compile_with_context(
+                        compilation,
+                        profile,
+                        settings,
+                        conversions,
+                        requested.unwrap_or_default(),
+                        host,
+                    )
+                }?;
                 rebuilt.source_policy = requested;
                 Ok(rebuilt)
             },
@@ -98,12 +121,13 @@ pub fn compile_inputs_with_context(
         bundle: inputs.bundle.clone(),
         grammar: inputs.grammar.clone(),
     }
-    .compile_with_selected_profile(
+    .compile_with_options(
         SourceLimits {
             source_bytes: requested.xtext_bytes,
             declarations: requested.xtext_declarations,
         },
         inputs.profile,
+        inputs.generator_options(),
         settings,
         conversions,
         inputs.behavior.as_ref(),

@@ -1,0 +1,3985 @@
+[
+  {
+    "grammar": "org.eclipse.xtext.example.arithmetics.Arithmetics.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2015, 2017 itemis AG (http://www.itemis.eu) and others.\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *******************************************************************************/\ngrammar org.eclipse.xtext.example.arithmetics.Arithmetics with org.eclipse.xtext.common.Terminals\n\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate arithmetics \"http://www.eclipse.org/Xtext/example/Arithmetics\"\n\nModule:\n\t'module' name=ID\n\t(imports+=Import)*\n\t(statements+=Statement)*;\n\nImport:\n\t'import' module=[Module];\n\nStatement:\n\tDefinition | Evaluation;\n\nDefinition:\n\t'def' name=ID ('(' args+=DeclaredParameter (',' args+=DeclaredParameter)* ')')?\n\t':' expr=Expression ';';\n\nDeclaredParameter:\n\tname=ID;\n\nAbstractDefinition:\n\tDefinition | DeclaredParameter;\n\nEvaluation:\n\texpression=Expression ';';\n\nExpression:\n\tAddition;\n\nAddition returns Expression:\n\tMultiplication (({Plus.left=current} '+' | {Minus.left=current} '-') right=Multiplication)*;\n\nMultiplication returns Expression:\n\tPrimaryExpression (({Multi.left=current} '*' | {Div.left=current} '/') right=PrimaryExpression)*;\n\nPrimaryExpression returns Expression:\n\t'(' Expression ')' |\n\t{NumberLiteral} value=NUMBER |\n\t{FunctionCall} func=[AbstractDefinition] ('(' args+=Expression (',' args+=Expression)* ')')?;\n\nterminal NUMBER returns ecore::EBigDecimal:\n\t('0'..'9')* ('.' ('0'..'9')+)?;\n\n@Override\nterminal INT returns ecore::EInt:\n\t'this one has been deactivated';\n",
+    "inference": true,
+    "first_parser_rule": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "module Calc",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1+2*3;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi",
+            "values": {
+              "left": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 6,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "3",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "1",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "+",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": "2",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": "*",
+            "hidden": false,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "3",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc (1+2)*3;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              },
+              "right": {
+                "object": 6,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "3",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "1",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": "+",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": "2",
+            "hidden": false,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": "*",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": "3",
+            "hidden": false,
+            "utf16_start": 18,
+            "utf16_end": 19,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 19,
+            "utf16_end": 20,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc .5 + 2.25;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "5",
+                "scale": 1
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "225",
+                "scale": 2
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": ".5",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": "+",
+            "hidden": false,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": "2.25",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc def square(x): x*x; square(3);",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Definition"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Definition",
+            "values": {
+              "name": "square",
+              "args": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//DeclaredParameter"
+                }
+              ],
+              "expr": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//DeclaredParameter",
+            "values": {
+              "name": "x"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi",
+            "values": {
+              "left": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//FunctionCall"
+              },
+              "right": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//FunctionCall"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//FunctionCall",
+            "values": {
+              "func": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//DeclaredParameter"
+              },
+              "args": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//FunctionCall",
+            "values": {
+              "func": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//DeclaredParameter"
+              },
+              "args": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 7,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//FunctionCall"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//FunctionCall",
+            "values": {
+              "func": {
+                "object": 1,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Definition"
+              },
+              "args": [
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "3",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "def",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "square",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 23,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 23,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": ":",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 26,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 26,
+            "utf16_end": 27,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 27,
+            "utf16_end": 28,
+            "syntax_error": null
+          },
+          {
+            "text": "*",
+            "hidden": false,
+            "utf16_start": 28,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 29,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 30,
+            "utf16_end": 31,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 31,
+            "utf16_end": 32,
+            "syntax_error": null
+          },
+          {
+            "text": "square",
+            "hidden": false,
+            "utf16_start": 32,
+            "utf16_end": 38,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 38,
+            "utf16_end": 39,
+            "syntax_error": null
+          },
+          {
+            "text": "3",
+            "hidden": false,
+            "utf16_start": 39,
+            "utf16_end": 40,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 40,
+            "utf16_end": 41,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 41,
+            "utf16_end": 42,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1+;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "1",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "+",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": "no viable alternative at input ';'"
+          }
+        ]
+      },
+      {
+        "text": "module Calc 9999999999999999999999999999999999.2500/1.00;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "99999999999999999999999999999999992500",
+                "scale": 4
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "100",
+                "scale": 2
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "9999999999999999999999999999999999.2500",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 51,
+            "syntax_error": null
+          },
+          {
+            "text": "/",
+            "hidden": false,
+            "utf16_start": 51,
+            "utf16_end": 52,
+            "syntax_error": null
+          },
+          {
+            "text": "1.00",
+            "hidden": false,
+            "utf16_start": 52,
+            "utf16_end": 56,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 56,
+            "utf16_end": 57,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc 9-3-2;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus"
+              },
+              "right": {
+                "object": 6,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus",
+            "values": {
+              "left": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "9",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "3",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "9",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "-",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": "3",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": "-",
+            "hidden": false,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "2",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc 5; 6+;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "5",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "6",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 17,
+            "utf16_end": 18
+          }
+        ],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "5",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": "6",
+            "hidden": false,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "+",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": "no viable alternative at input ';'"
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1/* gap */+2;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "1",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "/* gap */",
+            "hidden": true,
+            "utf16_start": 13,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "+",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 23,
+            "syntax_error": null
+          },
+          {
+            "text": "2",
+            "hidden": false,
+            "utf16_start": 23,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1.;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "required (...)+ loop did not match anything at character ';'",
+            "utf16_start": 12,
+            "utf16_end": 14
+          },
+          {
+            "message": "extraneous input ';' expecting EOF",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "1.",
+            "hidden": true,
+            "utf16_start": 12,
+            "utf16_end": 14,
+            "syntax_error": "required (...)+ loop did not match anything at character ';'"
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": "extraneous input ';' expecting EOF"
+          }
+        ]
+      },
+      {
+        "text": "module Calc .;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at '.'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": ".",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": "missing EOF at '.'"
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc 2..5;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "5",
+                "scale": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "required (...)+ loop did not match anything at character '.'",
+            "utf16_start": 12,
+            "utf16_end": 14
+          }
+        ],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "2.",
+            "hidden": true,
+            "utf16_start": 12,
+            "utf16_end": 14,
+            "syntax_error": "required (...)+ loop did not match anything at character '.'"
+          },
+          {
+            "text": ".5",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1. + 2;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "required (...)+ loop did not match anything at character ' '",
+            "utf16_start": 12,
+            "utf16_end": 14
+          },
+          {
+            "message": "missing EOF at '+'",
+            "utf16_start": 15,
+            "utf16_end": 16
+          }
+        ],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "1.",
+            "hidden": true,
+            "utf16_start": 12,
+            "utf16_end": 14,
+            "syntax_error": "required (...)+ loop did not match anything at character ' '"
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": "+",
+            "hidden": false,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": "missing EOF at '+'"
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": "2",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 18,
+            "utf16_end": 19,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc 2 + (3*);",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi",
+            "values": {
+              "left": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "3",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ')'",
+            "utf16_start": 19,
+            "utf16_end": 20
+          }
+        ],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "2",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": "+",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": "3",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": "*",
+            "hidden": false,
+            "utf16_start": 18,
+            "utf16_end": 19,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 19,
+            "utf16_end": 20,
+            "syntax_error": "no viable alternative at input ')'"
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 20,
+            "utf16_end": 21,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "module Calc (1 + 2;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ')' at ';'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          }
+        ],
+        "leaves": [
+          {
+            "text": "module",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "Calc",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "1",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": "+",
+            "hidden": false,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": "2",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 18,
+            "utf16_end": 19,
+            "syntax_error": "missing ')' at ';'"
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1+2+3+4;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              },
+              "right": {
+                "object": 8,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              },
+              "right": {
+                "object": 7,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 6,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "3",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "4",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "module Calc ((1+2)*(3-4))/5;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi"
+              },
+              "right": {
+                "object": 10,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi",
+            "values": {
+              "left": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              },
+              "right": {
+                "object": 7,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 6,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus",
+            "values": {
+              "left": {
+                "object": 8,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 9,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "3",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "4",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "5",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "module Calc 1/*x*/+/*y*/2;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "module Calc 1.00 / .40 * 000.050;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div"
+              },
+              "right": {
+                "object": 6,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div",
+            "values": {
+              "left": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "100",
+                "scale": 2
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "40",
+                "scale": 2
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "50",
+                "scale": 3
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "module Calc 1*-2;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi"
+              },
+              "right": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi",
+            "values": {
+              "left": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '-'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1--2;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus"
+              },
+              "right": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus",
+            "values": {
+              "left": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '-'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1 - -2;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus"
+              },
+              "right": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Minus",
+            "values": {
+              "left": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '-'",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1/.;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '.'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1..2;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "required (...)+ loop did not match anything at character '.'",
+            "utf16_start": 12,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1 + .;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '.'",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1 + * 2;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Multi",
+            "values": {
+              "left": null,
+              "right": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '*'",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1 + / 2;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div",
+            "values": {
+              "left": null,
+              "right": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '/'",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "module Calc ((((1))));",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "module Calc ();",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ')'",
+            "utf16_start": 13,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1+(2+);",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ')'",
+            "utf16_start": 17,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "module Calc ((1+2;);",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting ')'",
+            "utf16_start": 17,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1+2;;3*4;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at ';'",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1;;;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at ';'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1 2;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '2' expecting ';'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1 (2);",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ';' at '('",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1e3;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'e3' expecting ';'",
+            "utf16_start": 13,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1.́;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "required (...)+ loop did not match anything at character '́'",
+            "utf16_start": 12,
+            "utf16_end": 14
+          },
+          {
+            "message": "missing EOF at '́'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "module Calc 0.0.0;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "0",
+                "scale": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '.0' expecting ';'",
+            "utf16_start": 15,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "module Calc 000000000000000000000000119.000;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "119000",
+                "scale": 3
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "module Calc 1/* unclosed;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting '*'",
+            "utf16_start": 13,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1 + (2 ; 3 + 4;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 6,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 7,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 8,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "3",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "4",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ')' at ';'",
+            "utf16_start": 19,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "module Calc (1 + 2));",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ')' expecting ';'",
+            "utf16_start": 19,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "module Calc 1 / / 2;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div"
+              },
+              "right": {
+                "object": 5,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Div",
+            "values": {
+              "left": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '/'",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "module Calc (1// gap\n+ 2);",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Module",
+            "values": {
+              "name": "Calc",
+              "imports": [],
+              "statements": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Evaluation",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//Plus",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              },
+              "right": {
+                "object": 4,
+                "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/Xtext/example/Arithmetics#//NumberLiteral",
+            "values": {
+              "value": {
+                "kind": "decimal",
+                "coefficient": "2",
+                "scale": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "decimal_projection": true,
+    "replay_retained_sources": true
+  }
+]

@@ -66,6 +66,7 @@ fn nullable_full_original_three_cases_preserve_genuine_recovered_graphs_and_inva
         Profile::NativeV78,
         Profile::NativeV79,
         Profile::NativeV80,
+        Profile::NativeV82,
     ] {
         println!(
             "COMBINED_NULLABLE_PROFILE {}",
@@ -73,6 +74,20 @@ fn nullable_full_original_three_cases_preserve_genuine_recovered_graphs_and_inva
         );
         run_nullable_full_original_three_cases_preserve_genuine_recovered_graphs_and_invalid_model(
             combined_profile_value,
+        );
+    }
+    let package =
+        ordinary::compile(input("IterationNullable", NULLABLE), Profile::NativeV82).unwrap();
+    for text in ["", "x", "x x"] {
+        let sources = [Source {
+            uri: "memory:unbounded-iteration.model".into(),
+            text: text.into(),
+        }];
+        let bounded = evaluate_with_limits(&package, &sources, EvaluationLimits::workbench());
+        assert_eq!(
+            json!(intersect_text::evaluate(&package, &sources)),
+            json!(bounded),
+            "{text:?}"
         );
     }
 }
@@ -145,9 +160,18 @@ fn run_nullable_full_original_three_cases_preserve_genuine_recovered_graphs_and_
     for (row, source, ordinary, document_result) in captured {
         let index = row["case"]["index"].as_u64().unwrap();
         let raw = &row["raw_complete_dto"];
+        let (start, message) = if combined_profile_value == Profile::NativeV82 {
+            let diagnostic = &row["offset_comparison_only"]["diagnostics"][0];
+            (
+                diagnostic["span"]["utf8_bytes"][0].as_u64().unwrap(),
+                diagnostic["raw"]["message"].as_str().unwrap(),
+            )
+        } else {
+            (source.text.len() as u64, "Expected 'x'")
+        };
         assert_eq!(
             serde_json::to_value(&ordinary.diagnostics).unwrap(),
-            json!([{"source":source.uri,"start":source.text.len(),"end":source.text.len(),"message":"Expected 'x'"}])
+            json!([{"source":source.uri,"start":start,"end":source.text.len(),"message":message}])
         );
         assert!(
             ordinary.model.elements.is_empty(),

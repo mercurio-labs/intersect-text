@@ -446,6 +446,7 @@ impl ParserPrediction {
                 CompletionVerification::GuardOverapproximation => 1,
                 CompletionVerification::BoundedGuardOverapproximation => 2,
                 CompletionVerification::InputCheckedCompletion => 3,
+                CompletionVerification::GuardedKeywordAlternatives => 4,
             };
             let mut access = SourceAccess::<_, BORROWED> {
                 sources,
@@ -463,6 +464,7 @@ impl ParserPrediction {
                         decision,
                         recursive_first,
                         boundary: None,
+                        scoped_predicate: None,
                     },
                     input,
                     remaining,
@@ -477,6 +479,7 @@ impl ParserPrediction {
                         decision,
                         recursive_first,
                         boundary: None,
+                        scoped_predicate: None,
                     },
                     input,
                     remaining,
@@ -513,6 +516,9 @@ pub(super) trait InitialSource<'program, R = Vec<usize>> {
     // Only the private observed neutral preparer and its opaque live access opt in.
     const CALLER_NEUTRAL: bool = false;
     const PREPARE_ONLY: bool = false;
+    fn ordinary_scopes(&self) -> Option<&super::ScopeCache<'program>> {
+        None
+    }
     fn charge(&mut self, remaining: &mut Option<usize>) -> Result<(), String> {
         charge(remaining)
     }
@@ -533,16 +539,20 @@ pub(super) trait InitialSource<'program, R = Vec<usize>> {
     const PORTS: bool = false;
     fn replay(
         &mut self,
-        frontier: &mut Frontier<'program, R>,
-        accepting: &mut BTreeMap<usize, bool>,
-        remaining: &mut Option<usize>,
-    ) -> Result<bool, String>;
+        _: &mut Frontier<'program, R>,
+        _: &mut BTreeMap<usize, bool>,
+        _: &mut Option<usize>,
+    ) -> Result<bool, String> {
+        Ok(false)
+    }
     fn remember(
         &mut self,
-        frontier: &[(&'program PredictionSymbol, PredictionConfiguration<R>)],
-        accepting: &BTreeMap<usize, bool>,
-        remaining: &mut Option<usize>,
-    ) -> Result<(), String>;
+        _: &[(&'program PredictionSymbol, PredictionConfiguration<R>)],
+        _: &BTreeMap<usize, bool>,
+        _: &mut Option<usize>,
+    ) -> Result<(), String> {
+        Ok(())
+    }
     fn expand_ports(
         &mut self,
         _: &PredictionConfiguration<R>,
@@ -563,21 +573,14 @@ pub(super) trait InitialSource<'program, R = Vec<usize>> {
 pub(super) struct NoInitialSource;
 impl<'program, R> InitialSource<'program, R> for NoInitialSource {
     const ENABLED: bool = false;
-    fn replay(
-        &mut self,
-        _: &mut Frontier<'program, R>,
-        _: &mut BTreeMap<usize, bool>,
-        _: &mut Option<usize>,
-    ) -> Result<bool, String> {
-        Ok(false)
-    }
-    fn remember(
-        &mut self,
-        _: &[(&'program PredictionSymbol, PredictionConfiguration<R>)],
-        _: &BTreeMap<usize, bool>,
-        _: &mut Option<usize>,
-    ) -> Result<(), String> {
-        Ok(())
+}
+
+pub(super) struct OrdinaryScopes<'call, 'program>(pub(super) &'call super::ScopeCache<'program>);
+impl<'program, R> InitialSource<'program, R> for OrdinaryScopes<'_, 'program> {
+    const ENABLED: bool = false;
+
+    fn ordinary_scopes(&self) -> Option<&super::ScopeCache<'program>> {
+        Some(self.0)
     }
 }
 

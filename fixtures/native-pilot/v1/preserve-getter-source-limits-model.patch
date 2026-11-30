@@ -1,0 +1,160 @@
+--- a/crates/intersect-model/src/definitions/rcore_runtime_schema_preparation.rs
++++ b/crates/intersect-model/src/definitions/rcore_runtime_schema_preparation.rs
+@@ -534,6 +534,7 @@
+ // retained here, outside the pure AST future and without executable providers.
+ pub(crate) struct ModelFeaturePreparation<'bundle> {
+     bundle: &'bundle DefinitionBundle,
++    source_limits: crate::definitions::ecore::ParseLimits,
+     sources: Option<Box<ResourceSetPreparation<'bundle>>>,
+     models: Option<ModelTypes<'bundle>>,
+     expression: ModelType,
+@@ -552,6 +553,7 @@
+         bundle: &'bundle DefinitionBundle,
+         expression: ModelType,
+         name: String,
++        source_limits: crate::definitions::ecore::ParseLimits,
+         context: &InvocationContext<'_>,
+     ) -> Result<Self> {
+         context
+@@ -560,13 +562,11 @@
+         context
+             .retain_storage(FEATURE_BYTES)
+             .map_err(ModelPreparationError::Observation)?;
+-        let sources = ResourceSetPreparation::begin_with_retained_bundle(
+-            bundle,
+-            Default::default(),
+-            context,
+-        )?;
++        let sources =
++            ResourceSetPreparation::begin_with_retained_bundle(bundle, source_limits, context)?;
+         Ok(Self {
+             bundle,
++            source_limits,
+             sources: Some(Box::new(sources)),
+             models: None,
+             expression,
+@@ -605,7 +605,7 @@
+                 self.models = Some(ModelTypes::with_source_resources(
+                     self.bundle,
+                     None,
+-                    Default::default(),
++                    self.source_limits,
+                     sources,
+                 ));
+             }
+--- a/crates/intersect-model/src/definitions/rcore_behavior_binding_metadata.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_binding_metadata.rs
+@@ -364,7 +364,6 @@
+     }
+ }
+ // Source-dependent queries retain no observer or executable registry lease.
+-// Model-feature sources keep the original independent default source policy.
+ pub(super) struct MetadataDriver<'a> {
+     bundle: &'a DefinitionBundle,
+     resources: ResourceSet,
+@@ -482,6 +481,7 @@
+                     self.bundle,
+                     expression,
+                     name,
++                    self.limits,
+                     context,
+                 ) {
+                     Ok(preparation) => {
+--- a/crates/intersect-model/src/definitions/rcore_runtime_schema_preparation_tests.rs
++++ b/crates/intersect-model/src/definitions/rcore_runtime_schema_preparation_tests.rs
+@@ -128,6 +128,7 @@
+                 &bundle,
+                 requested[0].clone(),
+                 name.into(),
++                Default::default(),
+                 &InvocationContext::default(),
+             )
+             .unwrap();
+@@ -265,6 +266,7 @@
+         &bundle,
+         requested[0].clone(),
+         name.into(),
++        Default::default(),
+         &InvocationContext::default(),
+     )
+     .unwrap();
+@@ -282,6 +284,7 @@
+         &bundle,
+         requested[0].clone(),
+         name.into(),
++        Default::default(),
+         &InvocationContext::default(),
+     )
+     .unwrap();
+--- a/crates/intersect-model/src/rcore_getter_tests.rs
++++ b/crates/intersect-model/src/rcore_getter_tests.rs
+@@ -43,6 +43,34 @@
+         .map_err(|e| format!("{e:?}"))?;
+     Ok((bundle, getter, schema))
+ }
++#[test]
++fn getter_metadata_uses_the_callers_source_limit() -> Result<(), String> {
++    use crate::definitions::ecore::ParseLimits;
++
++    let default = ParseLimits::default();
++    let text = format!("{SOURCE}{}", " ".repeat(default.source_bytes + 1));
++    let source = DefinitionSource::new("memory:large-getter.rcore", SourceKind::Rcore, &text);
++    let entry = source.id.clone();
++    let bundle = DefinitionBundle {
++        version: 1,
++        sources: vec![source],
++        namespaces: vec![],
++    };
++    let limits = Limits::default();
++    assert!(compile_getter(&bundle, &entry, 1, &limits, default).is_err());
++    compile_getter(
++        &bundle,
++        &entry,
++        1,
++        &limits,
++        ParseLimits {
++            source_bytes: text.len(),
++        },
++    )
++    .map_err(|errors| format!("{errors:?}"))?;
++    Ok(())
++}
++
+ struct Read<'a> {
+     schema: &'a Schema,
+     input: Value,
+--- a/crates/intersect-model/src/definitions/rcore_behavior_binding_metadata_tests.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_binding_metadata_tests.rs
+@@ -533,7 +533,7 @@
+                 &requested[0],
+                 name,
+                 resources.clone(),
+-                ParseLimits { source_bytes: 1 },
++                ParseLimits::default(),
+                 quantum,
+             );
+             assert_eq!(outcome.unwrap(), expected, "case {case}");
+@@ -579,21 +579,14 @@
+             expression: expression.clone(),
+             name: name.into(),
+         }
+-        .resolve(
+-            &invalid,
+-            ParseLimits {
+-                source_bytes: 400_000,
+-            },
+-        );
++        .resolve(&invalid, ParseLimits::default());
+         assert!(expected.is_err());
+         let (observed, _, _) = model_drive(
+             &invalid,
+             &expression,
+             name,
+             resources.clone(),
+-            ParseLimits {
+-                source_bytes: 400_000,
+-            },
++            ParseLimits::default(),
+             3,
+         );
+         assert_eq!(observed.unwrap(), expected);

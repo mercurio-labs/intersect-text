@@ -1,0 +1,30 @@
+--- a/crates/intersect-kerml/src/frozen_load.rs
++++ b/crates/intersect-kerml/src/frozen_load.rs
+@@ -706,11 +706,25 @@
+                 .filter(|feature| {
+                     matches!(
+                         metamodel.feature_name(*feature),
+-                        "typedFeature" | "subsettingFeature" | "isEnd"
++                        "typedFeature"
++                            | "subsettingFeature"
++                            | "subclassifier"
++                            | "redefiningFeature"
++                            | "isEnd"
++                            | "isAbstract"
+                     )
+                 })
+                 .collect();
+-            let feature = metamodel.class("https://www.omg.org/spec/SysML/20250201#//Feature");
++            let feature = metamodel
++                .schema()
++                .declarations
++                .iter()
++                .find(|(_, declaration)| {
++                    declaration.name == "Feature"
++                        && declaration.namespace == "https://www.omg.org/spec/SysML/20250201"
++                        && declaration.source.sha256 == crate::PILOT_RCORE_SCHEMA_SHA256
++                })
++                .and_then(|(key, _)| metamodel.class(key));
+             let proxy_defaults: Vec<_> =
+                 ["isUnique", "isConstant", "isVariable", "isEnd", "direction"]
+                     .into_iter()

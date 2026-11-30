@@ -1,0 +1,692 @@
+[
+  {
+    "grammar": "audit.DerivedScalar.xtext",
+    "source": "grammar audit.DerivedScalar with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:setting-flags\" as p\nModel returns p::Doc: 'doc' name=ID ('set' derivedValue=STRING)?;\n",
+    "metamodel": "DerivedScalar.ecore",
+    "namespace": "urn:probe:setting-flags",
+    "cases": [
+      {
+        "text": "doc x",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "derivedValue": "seed"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc x set \"seed\"",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "derivedValue": "seed"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc x set \"value\"",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "derivedValue",
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "derivedValue": "value"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "antlr_errors": [],
+    "portable_settings": [
+      {
+        "feature": "derivedValue",
+        "operation": "set"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DerivedTransient.xtext",
+    "source": "grammar audit.DerivedTransient with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:setting-flags\" as p\nModel returns p::Doc: 'doc' name=ID transientValue=STRING;\n",
+    "metamodel": "DerivedTransient.ecore",
+    "namespace": "urn:probe:setting-flags",
+    "cases": [
+      {
+        "text": "doc x \"value\"",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "name",
+            "transientValue"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "transientValue": "value"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "antlr_errors": [],
+    "portable_settings": [
+      {
+        "feature": "transientValue",
+        "operation": "set"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DerivedReadonly.xtext",
+    "source": "grammar audit.DerivedReadonly with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:setting-flags\" as p\nModel returns p::Doc: 'doc' name=ID readonlyValue=STRING;\n",
+    "metamodel": "DerivedReadonly.ecore",
+    "namespace": "urn:probe:setting-flags",
+    "cases": [],
+    "antlr_errors": [],
+    "generation_error": "Cannot find compatible feature readonlyValue in sealed EClass Doc from imported package urn:probe:setting-flags: The existing feature 'readonlyValue' is not changeable.",
+    "generation_error_span": [
+      144,
+      164
+    ]
+  },
+  {
+    "grammar": "audit.DerivedFlagsAndLists.xtext",
+    "source": "grammar audit.DerivedFlagsAndLists with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:setting-flags\" as p\nModel returns p::Doc: 'doc' name=ID (derivedFlag?='yes')? ('tag' derivedList+=STRING)*;\n",
+    "metamodel": "DerivedFlagsAndLists.ecore",
+    "namespace": "urn:probe:setting-flags",
+    "cases": [
+      {
+        "text": "doc x",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "derivedFlag": false,
+              "derivedList": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc x yes tag \"one\" tag \"one\"",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "derivedFlag",
+            "derivedList",
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "derivedFlag": true,
+              "derivedList": [
+                "one",
+                "one"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "antlr_errors": [],
+    "portable_settings": [
+      {
+        "feature": "derivedFlag",
+        "operation": "set"
+      },
+      {
+        "feature": "derivedList",
+        "operation": "append"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DerivedChildren.xtext",
+    "source": "grammar audit.DerivedChildren with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:setting-flags\" as p\nModel returns p::Doc: 'doc' name=ID derivedChild=Node;\nNode returns p::Node: 'node' name=ID;\n",
+    "metamodel": "DerivedChildren.ecore",
+    "namespace": "urn:probe:setting-flags",
+    "cases": [
+      {
+        "text": "doc x node a",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "derivedChild",
+            "name"
+          ],
+          [
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "derivedChild": {
+                "object": 1,
+                "class": "urn:probe:setting-flags#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "antlr_errors": []
+  },
+  {
+    "grammar": "audit.DerivedLink.xtext",
+    "source": "grammar audit.DerivedLink with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:setting-flags\" as p\nModel returns p::Doc: 'doc' name=ID nodes+=Node* 'link' derivedLink=[p::Node|ID];\nNode returns p::Node: 'node' name=ID;\n",
+    "metamodel": "DerivedLink.ecore",
+    "namespace": "urn:probe:setting-flags",
+    "cases": [
+      {
+        "text": "doc x node t link t",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "derivedLink",
+            "name",
+            "nodes"
+          ],
+          [
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Node"
+                }
+              ],
+              "derivedLink": {
+                "object": 1,
+                "class": "urn:probe:setting-flags#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "t"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc x node t link missing",
+        "link_diagnostics": [
+          {
+            "utf16_start": 18,
+            "utf16_end": 25
+          }
+        ],
+        "set_state": [
+          [
+            "derivedLink",
+            "name",
+            "nodes"
+          ],
+          [
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Node"
+                }
+              ],
+              "derivedLink": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:probe:setting-flags#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "t"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "antlr_errors": [],
+    "portable_settings": [
+      {
+        "feature": "derivedLink",
+        "operation": "set"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DerivedLinkList.xtext",
+    "source": "grammar audit.DerivedLinkList with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:setting-flags\" as p\nModel returns p::Doc: 'doc' name=ID nodes+=Node* ('link' derivedLink=[p::Node|ID] | 'add' derivedLinks+=[p::Node|ID])*;\nNode returns p::Node: 'node' name=ID;\n",
+    "metamodel": "DerivedLinkList.ecore",
+    "namespace": "urn:probe:setting-flags",
+    "cases": [
+      {
+        "text": "doc x node a node b add b add a add b link a link b",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "derivedLink",
+            "derivedLinks",
+            "name",
+            "nodes"
+          ],
+          [
+            "name"
+          ],
+          [
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Node"
+                }
+              ],
+              "derivedLink": {
+                "object": 2,
+                "class": "urn:probe:setting-flags#//Node"
+              },
+              "derivedLinks": [
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Node"
+                },
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc x node a node b link missing link b",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "derivedLink",
+            "name",
+            "nodes"
+          ],
+          [
+            "name"
+          ],
+          [
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Node"
+                }
+              ],
+              "derivedLink": {
+                "object": 2,
+                "class": "urn:probe:setting-flags#//Node"
+              },
+              "derivedLinks": []
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc x node a node b add b add missing add a",
+        "link_diagnostics": [
+          {
+            "utf16_start": 30,
+            "utf16_end": 37
+          }
+        ],
+        "set_state": [
+          [
+            "derivedLinks",
+            "name",
+            "nodes"
+          ],
+          [
+            "name"
+          ],
+          [
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Node"
+                }
+              ],
+              "derivedLink": null,
+              "derivedLinks": [
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Node"
+                },
+                {
+                  "external": "memory:/model.lexicaltest#|1",
+                  "class": "urn:probe:setting-flags#//Node"
+                },
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "antlr_errors": [],
+    "portable_settings": [
+      {
+        "feature": "derivedLink",
+        "operation": "set"
+      },
+      {
+        "feature": "derivedLinks",
+        "operation": "append"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DerivedAction.xtext",
+    "source": "grammar audit.DerivedAction with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:setting-flags\" as p\nModel returns p::Expr: Atom ({p::Operator.operand+=current} '+' operand+=Atom)*;\nAtom returns p::Atom: value=INT;\n",
+    "metamodel": "DerivedAction.ecore",
+    "namespace": "urn:probe:setting-flags",
+    "cases": [
+      {
+        "text": "1",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "value"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Atom",
+            "values": {
+              "value": 1
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "1 + 2",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "operand"
+          ],
+          [
+            "value"
+          ],
+          [
+            "value"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Operator",
+            "values": {
+              "operand": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Atom"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Atom"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Atom",
+            "values": {
+              "value": 1
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Atom",
+            "values": {
+              "value": 2
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "1 + 2 + 3",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "operand"
+          ],
+          [
+            "operand"
+          ],
+          [
+            "value"
+          ],
+          [
+            "value"
+          ],
+          [
+            "value"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Operator",
+            "values": {
+              "operand": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Operator"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:probe:setting-flags#//Atom"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Operator",
+            "values": {
+              "operand": [
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Atom"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:probe:setting-flags#//Atom"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Atom",
+            "values": {
+              "value": 1
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Atom",
+            "values": {
+              "value": 2
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Atom",
+            "values": {
+              "value": 3
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "antlr_errors": []
+  }
+]

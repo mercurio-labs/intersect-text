@@ -1,0 +1,767 @@
+[
+  {
+    "grammar": "audit.AuthoredEObjectExact.xtext",
+    "source": "grammar audit.AuthoredEObjectExact with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:authored-eobject\" as top\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns top::Model: {top::Model} parts+=Any* ('select' selected=[ecore::EObject|ID])?;\nAny returns ecore::EObject: Leaf | Other;\nLeaf returns top::Leaf: 'leaf' name=ID;\nOther returns top::Other: 'other' name=ID;\n",
+    "metamodel": "authored-eobject.ecore",
+    "namespace": "urn:audit:authored-eobject",
+    "inference": true,
+    "cases": [
+      {
+        "text": "",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [],
+              "selected": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak other apple",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:authored-eobject#//Other"
+                }
+              ],
+              "selected": null
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak other apple select oak",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:authored-eobject#//Other"
+                }
+              ],
+              "selected": {
+                "object": 1,
+                "class": "urn:audit:authored-eobject#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak other apple select apple",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:authored-eobject#//Other"
+                }
+              ],
+              "selected": {
+                "object": 2,
+                "class": "urn:audit:authored-eobject#//Other"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak select missing",
+        "link_diagnostics": [
+          {
+            "utf16_start": 16,
+            "utf16_end": 23
+          }
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                }
+              ],
+              "selected": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "http://www.eclipse.org/emf/2002/Ecore#//EObject"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak select",
+        "link_diagnostics": [],
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                }
+              ],
+              "selected": null
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 9,
+            "utf16_end": 15
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "xtext_resource_scope": true
+  },
+  {
+    "grammar": "audit.AuthoredEObjectNarrowReference.xtext",
+    "source": "grammar audit.AuthoredEObjectNarrowReference with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:authored-eobject\" as top\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns top::Model: {top::Model} parts+=Any* ('select' selected=[top::Leaf|ID])?;\nAny returns ecore::EObject: Leaf | Other;\nLeaf returns top::Leaf: 'leaf' name=ID;\nOther returns top::Other: 'other' name=ID;\n",
+    "metamodel": "authored-eobject.ecore",
+    "namespace": "urn:audit:authored-eobject",
+    "inference": true,
+    "cases": [
+      {
+        "text": "leaf oak other apple select oak",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:authored-eobject#//Other"
+                }
+              ],
+              "selected": {
+                "object": 1,
+                "class": "urn:audit:authored-eobject#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak other apple select apple",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:authored-eobject#//Other"
+                }
+              ],
+              "selected": {
+                "object": 2,
+                "class": "urn:audit:authored-eobject#//Other"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "compare_syntax_messages": true,
+    "xtext_resource_scope": true
+  },
+  {
+    "grammar": "audit.AuthoredEObjectInferredChoice.xtext",
+    "source": "grammar audit.AuthoredEObjectInferredChoice with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:authored-eobject\" as top\nModel returns top::Model: {top::Model} parts+=(Leaf | Other)*;\nLeaf returns top::Leaf: 'leaf' name=ID;\nOther returns top::Other: 'other' name=ID;\n",
+    "metamodel": "authored-eobject.ecore",
+    "namespace": "urn:audit:authored-eobject",
+    "inference": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [],
+              "selected": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak other apple",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:authored-eobject#//Other"
+                }
+              ],
+              "selected": null
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "other apple leaf oak",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Other"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                }
+              ],
+              "selected": null
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "select oak",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [],
+              "selected": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at 'select'",
+            "utf16_start": 0,
+            "utf16_end": 6
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.AuthoredEObjectNarrowContainment.xtext",
+    "source": "grammar audit.AuthoredEObjectNarrowContainment with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:authored-eobject\" as top\nModel returns top::Model: {top::Model} parts+=Leaf*;\nLeaf returns top::Leaf: 'leaf' name=ID;\nOther returns top::Other: 'other' name=ID;\n",
+    "metamodel": "authored-eobject.ecore",
+    "namespace": "urn:audit:authored-eobject",
+    "inference": true,
+    "cases": [
+      {
+        "text": "leaf oak",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                }
+              ],
+              "selected": null
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "other apple",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [],
+              "selected": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at 'other'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.AuthoredEObjectMixedChoice.xtext",
+    "source": "grammar audit.AuthoredEObjectMixedChoice with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:authored-eobject\" as top\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns top::Model: {top::Model} parts+=(Any | Leaf)*;\nAny returns ecore::EObject: Other;\nLeaf returns top::Leaf: 'leaf' name=ID;\nOther returns top::Other: 'other' name=ID;\n",
+    "metamodel": "authored-eobject.ecore",
+    "namespace": "urn:audit:authored-eobject",
+    "inference": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [],
+              "selected": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak other apple",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:authored-eobject#//Other"
+                }
+              ],
+              "selected": null
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "other apple leaf oak",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:authored-eobject#//Other"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:authored-eobject#//Leaf"
+                }
+              ],
+              "selected": null
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          },
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.GeneratedEObject.xtext",
+    "source": "grammar audit.GeneratedEObject with org.eclipse.xtext.common.Terminals\ngenerate top \"urn:audit:generated-eobject\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: {Model} parts+=Any* ('select' selected=[ecore::EObject|ID])?;\nAny returns ecore::EObject: Leaf | Other;\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\n",
+    "inference": true,
+    "generated_namespace": "urn:audit:generated-eobject",
+    "cases": [
+      {
+        "text": "",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:generated-eobject#//Model",
+            "values": {
+              "parts": [],
+              "selected": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak other apple",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:generated-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:generated-eobject#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:generated-eobject#//Other"
+                }
+              ],
+              "selected": null
+            }
+          },
+          {
+            "class": "urn:audit:generated-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          },
+          {
+            "class": "urn:audit:generated-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "other apple leaf oak select oak",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:generated-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:generated-eobject#//Other"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:generated-eobject#//Leaf"
+                }
+              ],
+              "selected": {
+                "object": 2,
+                "class": "urn:audit:generated-eobject#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:generated-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          },
+          {
+            "class": "urn:audit:generated-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak other apple select apple",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:generated-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:generated-eobject#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:generated-eobject#//Other"
+                }
+              ],
+              "selected": {
+                "object": 2,
+                "class": "urn:audit:generated-eobject#//Other"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:generated-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          },
+          {
+            "class": "urn:audit:generated-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf oak select missing",
+        "link_diagnostics": [
+          {
+            "utf16_start": 16,
+            "utf16_end": 23
+          }
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:generated-eobject#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:generated-eobject#//Leaf"
+                }
+              ],
+              "selected": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "http://www.eclipse.org/emf/2002/Ecore#//EObject"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:generated-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "generated_feature_order": {
+      "Model": [
+        "parts",
+        "selected"
+      ],
+      "Leaf": [
+        "name"
+      ],
+      "Other": [
+        "name"
+      ]
+    },
+    "generated_features": [
+      {
+        "owner": "Model",
+        "name": "parts",
+        "type": "http://www.eclipse.org/emf/2002/Ecore#//EObject",
+        "reference": true,
+        "containment": true,
+        "lower": 0,
+        "upper": -1,
+        "unique": true
+      },
+      {
+        "owner": "Model",
+        "name": "selected",
+        "type": "http://www.eclipse.org/emf/2002/Ecore#//EObject",
+        "reference": true,
+        "containment": false,
+        "lower": 0,
+        "upper": 1,
+        "unique": true
+      }
+    ],
+    "compare_syntax_messages": true,
+    "xtext_resource_scope": true
+  }
+]

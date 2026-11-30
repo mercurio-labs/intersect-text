@@ -1,0 +1,8 @@
+grammar audit.OperatorCompletion with org.eclipse.xtext.common.Terminals
+generate operators "urn:operator-completion"
+
+Root: {Root} '{' values+=Expression* '}';
+Expression:
+    Atom (=>({Binary.left=current} operator=Operator) right=Atom)*;
+Atom returns Expression: {Atom} name=ID;
+Operator: '<' (=>('<' '<') | '<' | '=>') | '>' (=>('>' '>') | '>') | '+';

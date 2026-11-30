@@ -1,0 +1,131 @@
+diff --git a/crates/intersect-model/src/core/storage.rs b/crates/intersect-model/src/core/storage.rs
+index 15291f6..39ce811 100644
+--- a/crates/intersect-model/src/core/storage.rs
++++ b/crates/intersect-model/src/core/storage.rs
+@@ -1152,6 +1152,23 @@ enum WriteMode {
+     Collection,
+     Initialize,
+ }
++
++/// Check an incoming attribute member before writing it. Structural validation
++/// separately checks collections already present in a constructed model.
++fn validate_written_attribute_member(
++    schema: &Schema,
++    field: &crate::definitions::schema::Feature,
++    value: &Value,
++) -> StorageResult<()> {
++    if !field.reference
++        && field.upper != 1
++        && value.is_null()
++        && !schema.allows_deferred_opaque_null_member(field, &InvocationContext::default())?
++    {
++        return Err("Null is absence, not a present attribute value".into());
++    }
++    Ok(())
++}
+ /// Feature maps of `schema`, from `index` (a lookup over the same schema) when given.
+ fn feature_map(
+     schema: &Schema,
+@@ -1193,6 +1210,11 @@ fn write_inner(
+             validate_assignment_state(schema, object, fields.fields())
+         })?;
+     }
++    if matches!(mode, WriteMode::Replace) && !field.reference && field.upper != 1 {
++        for atom in values(&value, field.upper)? {
++            validate_written_attribute_member(schema, field, atom)?;
++        }
++    }
+     if !field.reference
+         && (field.datatype.is_some() || !schema.feature_domains(&class, name).is_empty())
+     {
+diff --git a/crates/intersect-model/src/core/storage/assignment.rs b/crates/intersect-model/src/core/storage/assignment.rs
+index 8ce0a8f..fb0fbd7 100644
+--- a/crates/intersect-model/src/core/storage/assignment.rs
++++ b/crates/intersect-model/src/core/storage/assignment.rs
+@@ -408,6 +408,7 @@ fn validate_computed_atoms(
+                 return Err(format!("Missing computed reference target {target}"));
+             }
+         } else {
++            validate_written_attribute_member(schema, field, atom)?;
+             schema.validate_runtime_attribute(class, field, atom, conversions)?;
+         }
+     }
+diff --git a/crates/intersect-model/src/core/storage/collection.rs b/crates/intersect-model/src/core/storage/collection.rs
+index e640a2e..7b93cb7 100644
+--- a/crates/intersect-model/src/core/storage/collection.rs
++++ b/crates/intersect-model/src/core/storage/collection.rs
+@@ -84,6 +84,7 @@ fn edit_context(
+                 if feature.unique && list.contains(&item) {
+                     return Ok(false);
+                 }
++                validate_written_attribute_member(schema, feature, &item)?;
+                 list.push(item);
+                 true
+             }
+@@ -101,6 +102,7 @@ fn edit_context(
+                 if feature.unique && list.contains(&value) {
+                     return Err("Duplicate value in unique collection".into());
+                 }
++                validate_written_attribute_member(schema, feature, &value)?;
+                 list.insert(index, value);
+                 true
+             }
+@@ -114,6 +116,7 @@ fn edit_context(
+                 if feature.unique && list.contains(&value) {
+                     return Err("Duplicate value in unique collection".into());
+                 }
++                validate_written_attribute_member(schema, feature, &value)?;
+                 list[index] = value;
+                 true
+             }
+diff --git a/crates/intersect-model/src/core/storage/construction_shapes.rs b/crates/intersect-model/src/core/storage/construction_shapes.rs
+index 71009bb..080c5f4 100644
+--- a/crates/intersect-model/src/core/storage/construction_shapes.rs
++++ b/crates/intersect-model/src/core/storage/construction_shapes.rs
+@@ -149,6 +149,7 @@ mod tests {
+                 datatype TextAlias instanceClass "java.lang.String" {}
+                 datatype IntAlias instanceClass "int" {}
+                 class Node {
++                    attr note: EString [0,1];
+                     attr names: EString [1,2];
+                     attr numbers: EInt [0,*];
+                     attr labels: TextAlias [0,*];
+@@ -174,6 +175,38 @@ mod tests {
+             .values
+             .insert("labels".into(), json!([null]));
+         validate(&ModelView::new(&model)?, schema)?;
++        model.edit(schema, &[("owner".into(), "note".into(), json!("kept"))])?;
++        let before = model.clone();
++        assert!(
++            model
++                .edit(schema, &[("owner".into(), "names".into(), json!([null]))])
++                .is_err()
++        );
++        assert_eq!(model, before);
++        let conversions = ConversionRegistry::default();
++        assert!(model.edit_collection_with_conversions(
++            schema,
++            "owner",
++            "names",
++            CollectionEdit::Replace {
++                index: 1,
++                value: json!("added"),
++            },
++            &conversions,
++        )?);
++        let error = model
++            .edit_collection_with_conversions(
++                schema,
++                "owner",
++                "names",
++                CollectionEdit::Replace {
++                    index: 1,
++                    value: Value::Null,
++                },
++                &conversions,
++            )
++            .unwrap_err();
++        assert!(error.contains("Null is absence"), "{error}");
+         for (field, invalid, message) in [
+             ("names", json!([null, null]), "Duplicate value"),
+             ("numbers", json!([null]), "Null is absence"),

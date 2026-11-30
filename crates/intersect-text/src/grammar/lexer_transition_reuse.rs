@@ -136,15 +136,23 @@ impl<'program> Transitions<'program> {
         }
         // Short budgets and misses follow the SAME worker, preserving partial
         // debits and error ordering. Failed work never publishes a frontier.
-        let targets = program.advance(current, unit, work)?;
-        let states = if targets.is_empty() {
-            targets
+        let build = |work: &mut Option<usize>| {
+            let targets = program.advance(current, unit, work)?;
+            if targets.is_empty() {
+                Ok(targets)
+            } else {
+                program.closure(targets, work)
+            }
+        };
+        let (states, measured) = if program.has_shared_continuation() {
+            let (states, cost) = LexerPrediction::measure_work(work, build)?;
+            (states, Some(cost))
         } else {
-            program.closure(targets, work)?
+            (build(work)?, None)
         };
         if let Some(source) = source
             && self.rows.len() < MAX_ENTRIES
-            && let Some(cost) = self.cost(current, &states)
+            && let Some(cost) = measured.or_else(|| self.cost(current, &states))
         {
             let (states, frontier) = match self.intern(states) {
                 Ok(frontier) => frontier,
@@ -313,6 +321,16 @@ mod tests {
                 .map(|index| State {
                     owner: 0,
                     accepting: index == MAX_STATES + 1,
+                    recursive_boundary: false,
+                    projects_eof: false,
+                    token_lookahead: None,
+                    keyword_case: None,
+                    recovered_set: None,
+                    shared_continuation: None,
+                    prefer_scan_exit: false,
+                    optional_choice: false,
+                    cardinality_recovery: None,
+                    rewinds_on_failure: false,
                     epsilon: if index > 0 && index < MAX_STATES + 1 {
                         vec![index + 1]
                     } else {
@@ -488,6 +506,16 @@ mod tests {
                 .map(|index| State {
                     owner: index / 2,
                     accepting: index % 2 == 1,
+                    recursive_boundary: false,
+                    projects_eof: false,
+                    token_lookahead: None,
+                    keyword_case: None,
+                    recovered_set: None,
+                    shared_continuation: None,
+                    prefer_scan_exit: false,
+                    optional_choice: false,
+                    cardinality_recovery: None,
+                    rewinds_on_failure: false,
                     epsilon: vec![],
                     eof: vec![],
                     edges: if index % 2 == 0 {

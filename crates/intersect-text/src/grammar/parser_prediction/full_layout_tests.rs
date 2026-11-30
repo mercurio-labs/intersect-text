@@ -222,7 +222,8 @@ struct LegacyGrammar {
 
     pub terminal_order: Vec<String>,
 
-    pub shadowed_declarations: BTreeMap<String, Vec<intersect_model::definitions::bundle::SourceSpan>>,
+    pub shadowed_declarations:
+        BTreeMap<String, Vec<intersect_model::definitions::bundle::SourceSpan>>,
 }
 #[allow(dead_code)]
 enum LegacyEdge {
@@ -276,18 +277,20 @@ const fn layout_pairs() -> [(usize, usize); 10] {
             size_of::<Grammar>()
                 - size_of::<Option<Box<runtime_guarded::Requirement>>>()
                 - size_of::<Option<usize>>()
-                - size_of::<crate::grammar::GrammarAnalysisWorkBudget>(),
+                - size_of::<crate::grammar::GrammarAnalysisWorkBudget>()
+                - size_of::<BTreeMap<String, String>>() - size_of::<Option<u32>>(),
             size_of::<LegacyGrammar>(),
         ),
         (
-            // NativeV82 source-only lowering adds one explicit optional owner.
-            // Keep the frozen declaration unchanged and account for this growth.
+            // Account for the NativeV82 source-only unordered state and the
+            // exact code units used by terminal literal lowering.
             size_of::<crate::grammar::Parser<'static>>()
-                - size_of::<Option<Box<crate::grammar::unordered::ParserState>>>(),
+                - size_of::<Option<Box<crate::grammar::unordered::ParserState>>>()
+                - size_of::<BTreeMap<usize, Vec<u16>>>(),
             size_of::<LegacyParser<'static>>(),
         ),
         (size_of::<Configuration>(), size_of::<LegacyConfiguration>()),
-        (size_of::<State>(), size_of::<LegacyState>()),
+        (size_of::<State>() - size_of::<Option<LookaheadLimit>>(), size_of::<LegacyState>()),
         (size_of::<Decision>(), size_of::<LegacyDecision>()),
     ]
 }
@@ -303,15 +306,15 @@ const _: () = {
     );
     // Grammar embeds Option<ParserPrediction>; account for its transitive
     // holder growth too, rather than reusing the new program in an old type.
-    // Grammar's own new field is the prediction call depth its analysis
-    // compiles for (`Grammar::call_depth`, not serialized), plus the explicit
-    // grammar-analysis work grant (`Grammar::analysis_work_budget`, not serialized).
+    // Include the transient call depth and analysis work grant, and the
+    // source-derived keyword bindings carried by the executable grammar.
     assert!(
         size_of::<Grammar>()
             == size_of::<LegacyGrammar>()
                 + size_of::<Option<Box<runtime_guarded::Requirement>>>()
                 + size_of::<Option<usize>>()
                 + size_of::<crate::grammar::GrammarAnalysisWorkBudget>()
+                + size_of::<BTreeMap<String, String>>() + size_of::<Option<u32>>()
     );
     let pairs = layout_pairs();
     let mut i = 0;

@@ -1,0 +1,143 @@
+--- a/crates/intersect-kerml/src/frozen_load.rs
++++ b/crates/intersect-kerml/src/frozen_load.rs
+@@ -29,13 +29,13 @@
+ use intersect_model::core::frozen::FeatureId;
+ use intersect_model::core::frozen::FrozenError;
+ use intersect_model::core::frozen::FrozenStore;
+-use intersect_model::core::frozen::LinkView;
+ use intersect_model::core::frozen::Metamodel;
+ use intersect_model::core::frozen::Model as FrozenModel;
+ use intersect_model::core::frozen::ObjId;
+-use intersect_model::core::frozen::Severity;
+ use intersect_model::core::frozen::Validators;
+ use intersect_model::core::frozen::Violation;
++use intersect_model::core::frozen::{LinkOccurrence, LinkView};
++use intersect_model::core::frozen::{Resolver, Severity};
+ use intersect_model::core::model::Model;
+ use intersect_model::core::query::QueryBudget;
+ use intersect_model::core::storage;
+@@ -50,7 +50,7 @@
+ use intersect_text::preparation::PreparedLanguageDefinition;
+ use intersect_text::setting::CheckedDraftTextSettings;
+ use intersect_text::{
+-    EvaluationLimits, Source, StoredEvaluation,
++    EvaluationLimits, Source, StoredEvaluation, UnresolvedReference,
+     document::AnalysisLimits,
+     draft::{DraftCapability, DraftLanguage, OpenDraftCapability},
+ };
+@@ -543,9 +543,25 @@
+ ) -> Result<FrozenLoad, String> {
+     let metamodel = store.metamodel().clone();
+     let mut diagnostics = Vec::new();
++    let mut authored = BTreeMap::new();
+     for source in sources {
+         match parse(source, &mut store) {
+             Ok((evaluation, _, _)) => {
++                for reference in evaluation.unresolved_references {
++                    if reference.computed.is_some() || reference.conversion_error.is_some() {
++                        continue;
++                    }
++                    let key = (
++                        reference.owner.clone(),
++                        reference.feature.clone(),
++                        reference.index,
++                    );
++                    // A colliding record cannot identify an individual proxy.
++                    authored
++                        .entry(key)
++                        .and_modify(|place| *place = None)
++                        .or_insert(Some(reference));
++                }
+                 diagnostics.extend(evaluation.diagnostics.into_iter().map(|d| LoadDiagnostic {
+                     resource: Some(source.uri.clone()),
+                     start: Some(d.start),
+@@ -578,7 +594,8 @@
+     let resolve = |view: &LinkView<'_>,
+                    owner: ObjId,
+                    feature: FeatureId,
+-                   spelling: &str|
++                   spelling: &str,
++                   occurrence: Option<&LinkOccurrence<'_, '_>>|
+      -> Result<Option<ObjId>, FrozenError> {
+         let found = resolvers.candidates(view, owner, feature, spelling);
+         let mut counts = counts.borrow_mut();
+@@ -597,12 +614,22 @@
+                 Ok(_) => format!("{owner}.{feature}: no element named '{spelling}'"),
+                 Err(error) => format!("{owner}.{feature}: '{spelling}': {error}"),
+             };
+-            // Located at the referencing element: its resource and span.
+             let mut diagnostic = unlocated(LoadPhase::Link, Some(owner), message);
+-            diagnostic.resource = view.resource(owner_id).map(str::to_owned);
+-            if let Some((start, end)) = view.span(owner_id).filter(|(s, e)| s < e) {
+-                diagnostic.start = Some(start);
+-                diagnostic.end = Some(end);
++            let reference: Option<&UnresolvedReference> = occurrence
++                .and_then(|proxy| proxy.index().ok())
++                .and_then(|index| authored.get(&(owner.to_owned(), feature.to_owned(), index)))
++                .and_then(Option::as_ref)
++                .filter(|reference| reference.spelling == spelling);
++            if let Some(reference) = reference {
++                diagnostic.resource = Some(reference.uri.clone());
++                diagnostic.start = Some(reference.start);
++                diagnostic.end = Some(reference.end);
++            } else {
++                diagnostic.resource = view.resource(owner_id).map(str::to_owned);
++                if let Some((start, end)) = view.span(owner_id).filter(|(s, e)| s < e) {
++                    diagnostic.start = Some(start);
++                    diagnostic.end = Some(end);
++                }
+             }
+             outcomes.borrow_mut().push(diagnostic);
+         }
+@@ -628,7 +655,7 @@
+             });
+         }
+     };
+-    let linked = builder.link(&resolve);
++    let linked = builder.link(&SourceLocatedResolver(resolve));
+     observe("link_end");
+     diagnostics.extend(outcomes.into_inner());
+     let (references, resolved) = counts.into_inner();
+@@ -677,6 +704,42 @@
+     Ok(result(Some(model), diagnostics))
+ }
+ 
++struct SourceLocatedResolver<F>(F);
++
++impl<F> Resolver for SourceLocatedResolver<F>
++where
++    F: Fn(
++        &LinkView<'_>,
++        ObjId,
++        FeatureId,
++        &str,
++        Option<&LinkOccurrence<'_, '_>>,
++    ) -> Result<Option<ObjId>, FrozenError>,
++{
++    fn resolve(
++        &self,
++        view: &LinkView<'_>,
++        owner: ObjId,
++        feature: FeatureId,
++        spelling: &str,
++    ) -> Result<Option<ObjId>, FrozenError> {
++        (self.0)(view, owner, feature, spelling, None)
++    }
++
++    fn resolve_occurrence(
++        &self,
++        occurrence: LinkOccurrence<'_, '_>,
++    ) -> Result<Option<ObjId>, FrozenError> {
++        (self.0)(
++            occurrence.view(),
++            occurrence.owner,
++            occurrence.feature,
++            occurrence.spelling,
++            Some(&occurrence),
++        )
++    }
++}
++
+ /// Run the language's validation rules (`bind validate`) over the objects of
+ /// `model` that its load added (`Model::check`) and locate each issue at its
+ /// object: resource and source span. The model is not changed.

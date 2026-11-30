@@ -1,0 +1,106 @@
+--- a/crates/intersect-kerml/src/frozen_load.rs
++++ b/crates/intersect-kerml/src/frozen_load.rs
+@@ -699,32 +699,57 @@
+                 view.resource(*object)
+                     .is_some_and(|uri| resources.contains(uri))
+             });
+-            partial = Some(
+-                resolvers
+-                    .check_with_declared_proxy_types(view, objects)
+-                    .map(|issues| {
+-                        issues
+-                            .into_iter()
+-                            .map(|found| {
+-                                let object = found.object;
+-                                let span = view.span(object).filter(|(start, end)| start < end);
+-                                LoadDiagnostic {
+-                                    phase: LoadPhase::Check,
+-                                    severity: found.issue.severity,
+-                                    code: Some(found.issue.code),
+-                                    rule: found.issue.rule,
+-                                    feature: found.issue.feature,
+-                                    message: found.issue.message,
+-                                    resource: view.resource(object).map(str::to_owned),
+-                                    object: view.identity(object).map(str::to_owned),
+-                                    start: span.map(|(start, _)| start),
+-                                    end: span.map(|(_, end)| end),
+-                                }
++            let mut complete = true;
++            let mut checked = Vec::new();
++            let outcome =
++                resolvers.visit_declared_proxy_checks(view, objects, |object, binding, result| {
++                    let span = view.span(object).filter(|(start, end)| start < end);
++                    let locate = |diagnostic| LoadDiagnostic {
++                        resource: view.resource(object).map(str::to_owned),
++                        object: view.identity(object).map(str::to_owned),
++                        start: span.map(|(start, _)| start),
++                        end: span.map(|(_, end)| end),
++                        ..diagnostic
++                    };
++                    match result {
++                        Ok(issues) => checked.extend(issues.into_iter().map(|issue| {
++                            locate(LoadDiagnostic {
++                                phase: LoadPhase::Check,
++                                severity: issue.severity,
++                                code: Some(issue.code),
++                                rule: issue.rule,
++                                feature: issue.feature,
++                                message: issue.message,
++                                resource: None,
++                                object: None,
++                                start: None,
++                                end: None,
+                             })
+-                            .collect::<Vec<_>>()
+-                    }),
+-            );
++                        })),
++                        Err(error) => {
++                            complete = false;
++                            let source = &binding.implementation_span;
++                            checked.push(locate(LoadDiagnostic {
++                                code: Some("internal.partial_validation".into()),
++                                rule: Some(format!(
++                                    "{}:{}..{}",
++                                    source.source.uri, source.start, source.end
++                                )),
++                                ..LoadDiagnostic::error(LoadPhase::Check, error.to_string())
++                            }));
++                        }
++                    }
++                });
++            if let Err(error) = outcome {
++                complete = false;
++                checked.push(LoadDiagnostic {
++                    code: Some("internal.partial_validation".into()),
++                    ..LoadDiagnostic::error(LoadPhase::Check, error.to_string())
++                });
++            }
++            partial = Some((checked, complete));
+         });
++
+     observe("link_end");
+     let mut reported = BTreeMap::new();
+     for (key, diagnostic) in outcomes.into_inner() {
+@@ -761,18 +786,11 @@
+                 false
+             });
+             diagnostics.extend(violations(LoadPhase::Link, &found.0));
+-            match partial {
+-                Some(Ok(issues)) => {
+-                    diagnostics.extend(issues);
++            if let Some((issues, complete)) = partial {
++                diagnostics.extend(issues);
++                if complete {
+                     observe("check_end");
+                 }
+-                Some(Err(error)) => {
+-                    diagnostics.push(LoadDiagnostic {
+-                        code: Some("internal.partial_validation".into()),
+-                        ..LoadDiagnostic::error(LoadPhase::Check, error.to_string())
+-                    });
+-                }
+-                None => {}
+             }
+             return Ok(result(None, diagnostics));
+         }

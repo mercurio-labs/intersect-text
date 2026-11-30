@@ -1,0 +1,669 @@
+[
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.DotHtmlLabel.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2017 itemis AG and others.\n *\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Matthias Wienand (itemis AG) - initial API and implementation\n *     Tamas Miklossy   (itemis AG) - initial API and implementation\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotHtmlLabel hidden(HTML_COMMENT)\n\ngenerate htmllabel \"http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\n/*\n * This grammar comes with a custom lexer to scan HTML-like labels. Such a label is surrounded\n * by angle brackets ('<' and '>') in the host Dot language. However, this grammar is used to\n * analyze the contents of such strings. This grammar definition is based on the following tutorial:\n * https://theantlrguy.atlassian.net/wiki/spaces/ANTLR3/pages/2687107/Parsing+XML\n */\n\nHtmlLabel: (parts+=HtmlContent)*;\nHtmlContent: tag=HtmlTag | text=TEXT;\n\n/*\n * FIXME: 'HtmlTag' should not support the 'closeName' feature. The closeName is only needed for\n * validation to check if the tag is opened and closed with the same name.\n */\nHtmlTag hidden(WS, HTML_COMMENT): TAG_START name=ID (attributes+=HtmlAttr)*\n\t( selfClosing?=TAG_END_CLOSE\n\t| TAG_END (children+=HtmlContent)* TAG_START_CLOSE closeName=ID TAG_END\n\t);\n\nHtmlAttr: name=ID WS? ASSIGN WS? value=ATTR_VALUE;\n\nterminal HTML_COMMENT: '<!--' (!('-') | '-' !('-') | '-' '-' !('>'))* '-->'; // if not tag-mode\n\nterminal TAG_START_CLOSE: '</'; // if not tag-mode: tag-mode=true\nterminal TAG_START      :  '<'; // if not tag-mode: tag-mode=true\nterminal TAG_END        :  '>'; // if tag-mode: tag-mode=false\nterminal TAG_END_CLOSE  : '/>'; // if tag-mode: tag-mode=false\n\nterminal ASSIGN: '='; // if tag-mode\nterminal ATTR_VALUE: ('\"' (!'\"')* '\"') | ('\\'' (!'\\'')* '\\'' ); // if tag-mode\nterminal ID: ('_'|'a'..'z'|'A'..'Z') ('_'|'-'|'a'..'z'|'A'..'Z'|'0'..'9')*; // if tag-mode\nterminal WS: (' '|'\\t'|'\\n'|'\\r'|'\\f')+; // if tag-mode\n\nterminal TEXT: (!'<')+; // if not tag-mode",
+    "inference": true,
+    "first_parser_rule": true,
+    "case_insensitive_keywords": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "word",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'word' expecting EOF",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": " words ",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": " words "
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "word with spaces",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": "word with spaces"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "\u00e9clair \ud83d\ude80",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": "\u00e9clair \ud83d\ude80"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "<B/>",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": "B/>"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'B/>' expecting RULE_ID",
+            "utf16_start": 1,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "<B>bold</B>",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": "B>bold"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'B>bold' expecting RULE_ID",
+            "utf16_start": 1,
+            "utf16_end": 7
+          },
+          {
+            "message": "missing EOF at '</'",
+            "utf16_start": 7,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "before<B>bold</B>after",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at 'before'",
+            "utf16_start": 0,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "<img src=\"x\"/>",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": "img src=\"x\"/>"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'img src=\"x\"/>' expecting RULE_ID",
+            "utf16_start": 1,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "<!-- hidden -->",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "<!-- hidden -->caption",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'caption' expecting EOF",
+            "utf16_start": 15,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "<",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      },
+      {
+        "text": "</",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '</' expecting EOF",
+            "utf16_start": 0,
+            "utf16_end": 2
+          }
+        ]
+      },
+      {
+        "text": "<a>",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": "a>"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'a>' expecting RULE_ID",
+            "utf16_start": 1,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "x<",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at 'x'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      },
+      {
+        "text": "< a = \"b\" >x</a>",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": " a = \"b\" >x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input ' a = \"b\" >x' expecting RULE_ID",
+            "utf16_start": 1,
+            "utf16_end": 12
+          },
+          {
+            "message": "missing EOF at '</'",
+            "utf16_start": 12,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "<a><b/></a>",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": "a>"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": "b/>"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'a>' expecting RULE_ID",
+            "utf16_start": 1,
+            "utf16_end": 3
+          },
+          {
+            "message": "mismatched input 'b/>' expecting RULE_ID",
+            "utf16_start": 4,
+            "utf16_end": 7
+          },
+          {
+            "message": "missing EOF at '</'",
+            "utf16_start": 7,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "line\nnext",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": "line\nnext"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "< _ >",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": " _ >"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input ' _ >' expecting RULE_ID",
+            "utf16_start": 1,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "a<b>tail",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at 'a'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      },
+      {
+        "text": ">",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '>' expecting EOF",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      },
+      {
+        "text": "\"literal\"",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '\"literal\"' expecting EOF",
+            "utf16_start": 0,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "<!--oops",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting '-'",
+            "utf16_start": 0,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "<B text=\"a < b\"/>",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlLabel",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                },
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": "B text=\"a "
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotHtmlLabel#//HtmlContent",
+            "values": {
+              "tag": null,
+              "text": " b\"/>"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'B text=\"a ' expecting RULE_ID",
+            "utf16_start": 1,
+            "utf16_end": 11
+          },
+          {
+            "message": "mismatched input ' b\"/>' expecting RULE_ID",
+            "utf16_start": 12,
+            "utf16_end": 17
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true
+  }
+]

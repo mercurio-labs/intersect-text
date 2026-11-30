@@ -1,0 +1,952 @@
+[
+  {
+    "grammar": "audit.OperatorArguments.xtext",
+    "source": "grammar audit.OperatorArguments with org.eclipse.xtext.common.Terminals\ngenerate checked \"urn:checked-OperatorArguments\"\n\nModel: {Model} '(' values+=Expr (',' values+=Expr)* ')';\nExpr: Primary (=>({Binary.left=current} operator=Operator) right=Primary)*;\nPrimary returns Expr: Name | Unary;\nName returns Expr: {Name} value=ID;\nUnary returns Expr: {Unary} operator=Operator value=Primary;\nOperator: '+' | '-';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "(a+b,c-d)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:checked-OperatorArguments#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorArguments#//Binary"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:checked-OperatorArguments#//Binary"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Binary",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:checked-OperatorArguments#//Name"
+              },
+              "operator": "+",
+              "right": {
+                "object": 3,
+                "class": "urn:checked-OperatorArguments#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "b"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Binary",
+            "values": {
+              "left": {
+                "object": 5,
+                "class": "urn:checked-OperatorArguments#//Name"
+              },
+              "operator": "-",
+              "right": {
+                "object": 6,
+                "class": "urn:checked-OperatorArguments#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "c"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "d"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "(a - -b)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:checked-OperatorArguments#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorArguments#//Binary"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Binary",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:checked-OperatorArguments#//Name"
+              },
+              "operator": "-",
+              "right": {
+                "object": 3,
+                "class": "urn:checked-OperatorArguments#//Unary"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Unary",
+            "values": {
+              "operator": "-",
+              "value": {
+                "object": 4,
+                "class": "urn:checked-OperatorArguments#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "(a b)",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:checked-OperatorArguments#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorArguments#//Name"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'b' expecting ')'",
+            "utf16_start": 3,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "(a+)",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:checked-OperatorArguments#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorArguments#//Binary"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Binary",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:checked-OperatorArguments#//Name"
+              },
+              "operator": "+",
+              "right": null
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ')'",
+            "utf16_start": 3,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "(a+,b)",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:checked-OperatorArguments#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorArguments#//Binary"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:checked-OperatorArguments#//Name"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Binary",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:checked-OperatorArguments#//Name"
+              },
+              "operator": "+",
+              "right": null
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ','",
+            "utf16_start": 3,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "(a- c, +d)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:checked-OperatorArguments#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorArguments#//Binary"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:checked-OperatorArguments#//Unary"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Binary",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:checked-OperatorArguments#//Name"
+              },
+              "operator": "-",
+              "right": {
+                "object": 3,
+                "class": "urn:checked-OperatorArguments#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "c"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Unary",
+            "values": {
+              "operator": "+",
+              "value": {
+                "object": 5,
+                "class": "urn:checked-OperatorArguments#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorArguments#//Name",
+            "values": {
+              "value": "d"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.OperatorFollower.xtext",
+    "source": "grammar audit.OperatorFollower with org.eclipse.xtext.common.Terminals\ngenerate checked \"urn:checked-OperatorFollower\"\n\nModel: {Model} expr=Expr tail=Operator 'end';\nExpr: Primary (=>({Binary.left=current} operator=Operator) right=Primary)*;\nPrimary returns Expr: Name | Unary;\nName returns Expr: {Name} value=ID;\nUnary returns Expr: {Unary} operator=Operator value=Primary;\nOperator: '+' | '-';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "a + b - end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:checked-OperatorFollower#//Model",
+            "values": {
+              "expr": {
+                "object": 1,
+                "class": "urn:checked-OperatorFollower#//Binary"
+              },
+              "tail": "-"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorFollower#//Binary",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:checked-OperatorFollower#//Name"
+              },
+              "operator": "+",
+              "right": {
+                "object": 3,
+                "class": "urn:checked-OperatorFollower#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorFollower#//Name",
+            "values": {
+              "value": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorFollower#//Name",
+            "values": {
+              "value": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "a + end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:checked-OperatorFollower#//Model",
+            "values": {
+              "expr": {
+                "object": 1,
+                "class": "urn:checked-OperatorFollower#//Name"
+              },
+              "tail": "+"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorFollower#//Name",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "a - end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:checked-OperatorFollower#//Model",
+            "values": {
+              "expr": {
+                "object": 1,
+                "class": "urn:checked-OperatorFollower#//Name"
+              },
+              "tail": "-"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorFollower#//Name",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "a + - end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:checked-OperatorFollower#//Model",
+            "values": {
+              "expr": {
+                "object": 1,
+                "class": "urn:checked-OperatorFollower#//Binary"
+              },
+              "tail": null
+            }
+          },
+          {
+            "class": "urn:checked-OperatorFollower#//Binary",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:checked-OperatorFollower#//Name"
+              },
+              "operator": "+",
+              "right": {
+                "object": 3,
+                "class": "urn:checked-OperatorFollower#//Unary"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorFollower#//Name",
+            "values": {
+              "value": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorFollower#//Unary",
+            "values": {
+              "operator": "-",
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.OperatorCallerContexts.xtext",
+    "source": "grammar audit.OperatorCallerContexts with org.eclipse.xtext.common.Terminals\ngenerate checked \"urn:checked-OperatorCallerContexts\"\n\nModel: entries+=Site+;\nSite: Independent | Shared;\nIndependent returns Site: {Independent} 'value' '(' value=Expr ')';\nShared returns Site: {Shared} 'tail' '(' value=Expr tail=Operator 'end' ')';\nExpr: Primary (=>({Binary.left=current} operator=Operator) right=Primary)*;\nPrimary returns Expr: Name | Unary;\nName returns Expr: {Name} name=ID;\nUnary returns Expr: {Unary} operator=Operator value=Primary;\nOperator: '+' | '-';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "value(a+b) tail(a+end)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorCallerContexts#//Independent"
+                },
+                {
+                  "object": 5,
+                  "class": "urn:checked-OperatorCallerContexts#//Shared"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Independent",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:checked-OperatorCallerContexts#//Binary"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Binary",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "operator": "+",
+              "right": {
+                "object": 4,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "b"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Shared",
+            "values": {
+              "value": {
+                "object": 6,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "tail": "+"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "tail(a+end) value(a+b)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorCallerContexts#//Shared"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:checked-OperatorCallerContexts#//Independent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Shared",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "tail": "+"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Independent",
+            "values": {
+              "value": {
+                "object": 4,
+                "class": "urn:checked-OperatorCallerContexts#//Binary"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Binary",
+            "values": {
+              "left": {
+                "object": 5,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "operator": "+",
+              "right": {
+                "object": 6,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "tail(a+b-end) value(a-b) tail(x+end)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorCallerContexts#//Shared"
+                },
+                {
+                  "object": 5,
+                  "class": "urn:checked-OperatorCallerContexts#//Independent"
+                },
+                {
+                  "object": 9,
+                  "class": "urn:checked-OperatorCallerContexts#//Shared"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Shared",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:checked-OperatorCallerContexts#//Binary"
+              },
+              "tail": "-"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Binary",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "operator": "+",
+              "right": {
+                "object": 4,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "b"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Independent",
+            "values": {
+              "value": {
+                "object": 6,
+                "class": "urn:checked-OperatorCallerContexts#//Binary"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Binary",
+            "values": {
+              "left": {
+                "object": 7,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "operator": "-",
+              "right": {
+                "object": 8,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "b"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Shared",
+            "values": {
+              "value": {
+                "object": 10,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "tail": "+"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "tail(a+-end) value(a-b)",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorCallerContexts#//Shared"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Shared",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:checked-OperatorCallerContexts#//Binary"
+              },
+              "tail": null
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Binary",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "operator": "+",
+              "right": {
+                "object": 4,
+                "class": "urn:checked-OperatorCallerContexts#//Unary"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Unary",
+            "values": {
+              "operator": "-",
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          },
+          {
+            "message": "no viable alternative at input 'value'",
+            "utf16_start": 13,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "value(a+) tail(a+end)",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorCallerContexts#//Independent"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:checked-OperatorCallerContexts#//Shared"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Independent",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Shared",
+            "values": {
+              "value": {
+                "object": 4,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "tail": "+"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '+' expecting ')'",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "value(a+b) value(a-b)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:checked-OperatorCallerContexts#//Independent"
+                },
+                {
+                  "object": 5,
+                  "class": "urn:checked-OperatorCallerContexts#//Independent"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Independent",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:checked-OperatorCallerContexts#//Binary"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Binary",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "operator": "+",
+              "right": {
+                "object": 4,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "b"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Independent",
+            "values": {
+              "value": {
+                "object": 6,
+                "class": "urn:checked-OperatorCallerContexts#//Binary"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Binary",
+            "values": {
+              "left": {
+                "object": 7,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              },
+              "operator": "-",
+              "right": {
+                "object": 8,
+                "class": "urn:checked-OperatorCallerContexts#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:checked-OperatorCallerContexts#//Name",
+            "values": {
+              "name": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

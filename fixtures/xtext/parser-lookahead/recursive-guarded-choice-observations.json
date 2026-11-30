@@ -1,0 +1,2619 @@
+[
+  {
+    "grammar": "audit.GuardedCommonNested.xtext",
+    "source": "grammar audit.GuardedCommonNested with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.GuardedCommonNested\"\nModel: {Model} 'send' (Body | (=> (argument=Expression Receiver? | 'to' addressed=Expression)) Body) 'end';\nfragment Receiver returns Model: 'via' addressed=Expression;\nfragment Body returns Model: ';' | '{' ('item' values+=Expression ';')* '}';\nExpression: {Expression} ('{' ('item' nested+=Expression ';')* '}' | atom=ID);\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "send ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send { } via box ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'via' expecting 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "send { item box ; } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNested#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item box ; } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNested#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send { item { item { } ; } ; } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNested#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedCommonNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item { item { } ; } ; } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNested#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedCommonNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 31,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "send { body { item { } ; } ; } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'body' expecting '}'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send box ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedCommonNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send to box ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": {
+                "object": 1,
+                "class": "urn:audit.GuardedCommonNested#//Expression"
+              },
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item { } ; } bad",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNested#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'bad' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "send { item ; } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNested#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "send { item { } ; } to box end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNested#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'to' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "send { item { } ; } ; bogus",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNested#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input ';' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.GuardedDistinctNested.xtext",
+    "source": "grammar audit.GuardedDistinctNested with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.GuardedDistinctNested\"\nModel: {Model} 'send' (Body | (=> (argument=Expression Receiver? | 'to' addressed=Expression)) Body) 'end';\nfragment Receiver returns Model: 'via' addressed=Expression;\nfragment Body returns Model: ';' | '{' ('body' values+=Expression ';')* '}';\nExpression: {Expression} ('{' ('item' nested+=Expression ';')* '}' | atom=ID);\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "send ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } via box ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": {
+                "object": 2,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item box ; } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "send { item box ; } ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item { item { } ; } ; } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 31,
+            "utf16_end": 34
+          }
+        ]
+      },
+      {
+        "text": "send { item { item { } ; } ; } ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { body { item { } ; } ; } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send box ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send to box ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item { } ; } bad",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'bad'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "send { item ; } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'item'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send { item { } ; } to box end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'to'",
+            "utf16_start": 20,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "send { item { } ; } ; bogus",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'bogus' expecting 'end'",
+            "utf16_start": 22,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "send { item { item ; } ; } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'item'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send { item { } ; } ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedDistinctNested#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedDistinctNested#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedDistinctNested#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.GuardedCommonNestedK4.xtext",
+    "source": "grammar audit.GuardedCommonNestedK4 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.GuardedCommonNestedK4\"\nModel: {Model} 'send' (Body | (=> (argument=Expression Receiver? | 'to' addressed=Expression)) Body) 'end';\nfragment Receiver returns Model: 'via' addressed=Expression;\nfragment Body returns Model: ';' | '{' ('item' values+=Expression ';')* '}';\nExpression: {Expression} ('{' ('item' nested+=Expression ';')* '}' | atom=ID);\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "send ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } via box ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+              },
+              "addressed": {
+                "object": 2,
+                "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+              },
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item box ; } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item box ; } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send { item { item { } ; } ; } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item { item { } ; } ; } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 31,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "send { body { item { } ; } ; } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'body'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send box ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send to box ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": {
+                "object": 1,
+                "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+              },
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item { } ; } bad",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'bad' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "send { item ; } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send { item { } ; } to box end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'to' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "send { item { } ; } ; bogus",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonNestedK4#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonNestedK4#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input ';' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 4
+  },
+  {
+    "grammar": "audit.GuardedCommonFirst.xtext",
+    "source": "grammar audit.GuardedCommonFirst with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.GuardedCommonFirst\"\nModel: {Model} 'send' (Body | (-> (argument=Expression Receiver? | 'to' addressed=Expression)) Body) 'end';\nfragment Receiver returns Model: 'via' addressed=Expression;\nfragment Body returns Model: ';' | '{' ('item' values+=Expression ';')* '}';\nExpression: {Expression} ('{' ('item' nested+=Expression ';')* '}' | atom=ID);\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "send ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send { } via box ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'via' expecting 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "send { item box ; } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonFirst#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item box ; } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonFirst#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send { item { item { } ; } ; } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonFirst#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedCommonFirst#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item { item { } ; } ; } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonFirst#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.GuardedCommonFirst#//Expression"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 31,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "send { body { item { } ; } ; } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'body' expecting '}'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send box ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.GuardedCommonFirst#//Expression"
+              },
+              "addressed": null,
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send to box ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": {
+                "object": 1,
+                "class": "urn:audit.GuardedCommonFirst#//Expression"
+              },
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [],
+              "atom": "box"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { item { } ; } bad",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonFirst#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'bad' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "send { item ; } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonFirst#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "send { item { } ; } to box end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonFirst#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'to' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "send { item { } ; } ; bogus",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Model",
+            "values": {
+              "argument": null,
+              "addressed": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.GuardedCommonFirst#//Expression"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.GuardedCommonFirst#//Expression",
+            "values": {
+              "nested": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input ';' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.CommonRecursiveMinimal.xtext",
+    "source": "grammar audit.CommonRecursiveMinimal with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.CommonRecursiveMinimal\"\nModel: {Model} 'send' (Body | =>argument=Expr Body) 'end';\nfragment Body returns Model: '{' values+=Expr* '}' | ';';\nExpr: {Expr} ('{' children+=Expr* '}' | atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Model",
+            "values": {
+              "argument": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Model",
+            "values": {
+              "argument": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Model",
+            "values": {
+              "argument": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send { a } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Model",
+            "values": {
+              "argument": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveMinimal#//Expr"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { a } { b } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Model",
+            "values": {
+              "argument": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveMinimal#//Expr"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '{' expecting 'end'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "send { { a } } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Model",
+            "values": {
+              "argument": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveMinimal#//Expr"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Expr",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.CommonRecursiveMinimal#//Expr"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { { a } } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Model",
+            "values": {
+              "argument": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveMinimal#//Expr"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Expr",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.CommonRecursiveMinimal#//Expr"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 15,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "send { { a } } name",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Model",
+            "values": {
+              "argument": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveMinimal#//Expr"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Expr",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.CommonRecursiveMinimal#//Expr"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'name' expecting 'end'",
+            "utf16_start": 15,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "send a ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.CommonRecursiveMinimal#//Expr"
+              },
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveMinimal#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.CommonRecursiveInline.xtext",
+    "source": "grammar audit.CommonRecursiveInline with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.CommonRecursiveInline\"\nModel: {Model} 'send' ('{' values+=Expr* '}' | ';' | =>argument=Expr Body) 'end';\nfragment Body returns Model: '{' values+=Expr* '}' | ';';\nExpr: {Expr} ('{' children+=Expr* '}' | atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Model",
+            "values": {
+              "values": [],
+              "argument": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Model",
+            "values": {
+              "values": [],
+              "argument": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Model",
+            "values": {
+              "values": [],
+              "argument": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send { a } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveInline#//Expr"
+                }
+              ],
+              "argument": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { a } { b } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveInline#//Expr"
+                }
+              ],
+              "argument": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '{' expecting 'end'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "send { { a } } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveInline#//Expr"
+                }
+              ],
+              "argument": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Expr",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.CommonRecursiveInline#//Expr"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { { a } } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveInline#//Expr"
+                }
+              ],
+              "argument": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Expr",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.CommonRecursiveInline#//Expr"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ';' expecting 'end'",
+            "utf16_start": 15,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "send { { a } } name",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveInline#//Expr"
+                }
+              ],
+              "argument": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Expr",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.CommonRecursiveInline#//Expr"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'name' expecting 'end'",
+            "utf16_start": 15,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "send a ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Model",
+            "values": {
+              "values": [],
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.CommonRecursiveInline#//Expr"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveInline#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.CommonRecursiveFinite.xtext",
+    "source": "grammar audit.CommonRecursiveFinite with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.CommonRecursiveFinite\"\nModel: {Model} 'send' (Body | =>argument=Expr Body) 'end';\nfragment Body returns Model: '{' values+=Leaf* '}' | ';';\nExpr: {Expr} ('{' children+=Leaf* '}' | atom=ID);\nLeaf: word=ID;\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Model",
+            "values": {
+              "argument": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Model",
+            "values": {
+              "argument": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { } ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.CommonRecursiveFinite#//Expr"
+              },
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Expr",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { a } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Model",
+            "values": {
+              "argument": null,
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.CommonRecursiveFinite#//Leaf"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Leaf",
+            "values": {
+              "word": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { a } { b } end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.CommonRecursiveFinite#//Expr"
+              },
+              "values": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.CommonRecursiveFinite#//Leaf"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Expr",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.CommonRecursiveFinite#//Leaf"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Leaf",
+            "values": {
+              "word": "a"
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Leaf",
+            "values": {
+              "word": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { { a } } end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Model",
+            "values": {
+              "argument": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '{'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send { { a } } ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Model",
+            "values": {
+              "argument": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '{'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send { { a } } name",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Model",
+            "values": {
+              "argument": null,
+              "values": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '{'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send a ; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Model",
+            "values": {
+              "argument": {
+                "object": 1,
+                "class": "urn:audit.CommonRecursiveFinite#//Expr"
+              },
+              "values": []
+            }
+          },
+          {
+            "class": "urn:audit.CommonRecursiveFinite#//Expr",
+            "values": {
+              "children": [],
+              "atom": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

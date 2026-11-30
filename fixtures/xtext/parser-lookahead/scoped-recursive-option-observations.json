@@ -1,0 +1,930 @@
+[
+  {
+    "grammar": "audit.RecursiveScopedOptionDefault.xtext",
+    "source": "grammar audit.RecursiveScopedOptionDefault with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' (members+=Left | members+=Right | members+=Short) 'end';\nLeft returns k::Type: Shared 'then' ('!' | '?')? 'red' name=ID;\nRight returns k::Type: Shared 'then' ('!' | '?')? 'blue' name=ID;\nShared returns k::Type hidden(WS): 'pick' 'tag' ('next' name=ID | '[' Step ('+' Step)* ']');\nfragment Step returns k::Type hidden(WS, ML_COMMENT): ('[' Step ('+' Step)* ']' | 'next' ('!' | '?')? name=ID);\nShort returns k::Type: 'pick' name=ID;\n",
+    "cases": [
+      {
+        "text": "ROOT PICK Ada END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "Ada",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG NEXT ! Ada THEN ? RED RedName END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'TAG' expecting RULE_ID",
+            "utf16_start": 10,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT ? Ada ] THEN ! BLUE BlueName END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "BlueName",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG [ /* inner */ [ NEXT ! Ada ] + NEXT Bea ] THEN BLUE BlueName END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "BlueName",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG NEXT Ada THEN /* caller */ RED RedName END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "RedName",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ? GREEN Ada END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'TAG' expecting RULE_ID",
+            "utf16_start": 10,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ?",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'TAG' expecting RULE_ID",
+            "utf16_start": 10,
+            "utf16_end": 13
+          },
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 32,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ? /* caller */ GREEN Ada END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'TAG' expecting RULE_ID",
+            "utf16_start": 10,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN + RED Ada END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'TAG' expecting RULE_ID",
+            "utf16_start": 10,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT ? ] THEN ! RED Ada END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'TAG' expecting RULE_ID",
+            "utf16_start": 10,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG /* outer */ [ NEXT Ada ] THEN RED Ada END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'TAG' expecting RULE_ID",
+            "utf16_start": 10,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ /* inner */ NEXT + Ada ] THEN RED Ada END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'TAG' expecting RULE_ID",
+            "utf16_start": 10,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ! RED END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'TAG' expecting RULE_ID",
+            "utf16_start": 10,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ! RED Ada + END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "Ada",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '+' expecting 'end'",
+            "utf16_start": 42,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] /* caller */ THEN ! RED Ada END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "Ada",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "parser_backtracking": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "compare_syntax_messages": true,
+    "grammar_validation_clean": true,
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true
+  },
+  {
+    "grammar": "audit.RecursiveScopedOption3.xtext",
+    "source": "grammar audit.RecursiveScopedOption3 with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' (members+=Left | members+=Right | members+=Short) 'end';\nLeft returns k::Type: Shared 'then' ('!' | '?')? 'red' name=ID;\nRight returns k::Type: Shared 'then' ('!' | '?')? 'blue' name=ID;\nShared returns k::Type hidden(WS): 'pick' 'tag' ('next' name=ID | '[' Step ('+' Step)* ']');\nfragment Step returns k::Type hidden(WS, ML_COMMENT): ('[' Step ('+' Step)* ']' | 'next' ('!' | '?')? name=ID);\nShort returns k::Type: 'pick' name=ID;\n",
+    "cases": [
+      {
+        "text": "ROOT PICK Ada END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "Ada",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG NEXT ! Ada THEN ? RED RedName END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'PICK'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT ? Ada ] THEN ! BLUE BlueName END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "BlueName",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG [ /* inner */ [ NEXT ! Ada ] + NEXT Bea ] THEN BLUE BlueName END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "BlueName",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG NEXT Ada THEN /* caller */ RED RedName END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "RedName",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ? GREEN Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'PICK'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ?",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'PICK'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ? /* caller */ GREEN Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'PICK'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN + RED Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'PICK'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT ? ] THEN ! RED Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'PICK'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG /* outer */ [ NEXT Ada ] THEN RED Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'PICK'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ /* inner */ NEXT + Ada ] THEN RED Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'PICK'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ! RED END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'PICK'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ! RED Ada + END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "Ada",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '+' expecting 'end'",
+            "utf16_start": 42,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] /* caller */ THEN ! RED Ada END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "Ada",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "parser_backtracking": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "compare_syntax_messages": true,
+    "grammar_validation_clean": true,
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true,
+    "parser_lookahead": 3
+  },
+  {
+    "grammar": "audit.RecursiveScopedOption5.xtext",
+    "source": "grammar audit.RecursiveScopedOption5 with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' (members+=Left | members+=Right | members+=Short) 'end';\nLeft returns k::Type: Shared 'then' ('!' | '?')? 'red' name=ID;\nRight returns k::Type: Shared 'then' ('!' | '?')? 'blue' name=ID;\nShared returns k::Type hidden(WS): 'pick' 'tag' ('next' name=ID | '[' Step ('+' Step)* ']');\nfragment Step returns k::Type hidden(WS, ML_COMMENT): ('[' Step ('+' Step)* ']' | 'next' ('!' | '?')? name=ID);\nShort returns k::Type: 'pick' name=ID;\n",
+    "cases": [
+      {
+        "text": "ROOT PICK Ada END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "Ada",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG NEXT ! Ada THEN ? RED RedName END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '!'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT ? Ada ] THEN ! BLUE BlueName END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "BlueName",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG [ /* inner */ [ NEXT ! Ada ] + NEXT Bea ] THEN BLUE BlueName END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "BlueName",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG NEXT Ada THEN /* caller */ RED RedName END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "RedName",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ? GREEN Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ?",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ? /* caller */ GREEN Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN + RED Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT ? ] THEN ! RED Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG /* outer */ [ NEXT Ada ] THEN RED Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ /* inner */ NEXT + Ada ] THEN RED Ada END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '+'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ! RED END",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] THEN ! RED Ada + END",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "Ada",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '+' expecting 'end'",
+            "utf16_start": 42,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "ROOT PICK TAG [ NEXT Ada ] /* caller */ THEN ! RED Ada END",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "Ada",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "parser_backtracking": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "compare_syntax_messages": true,
+    "grammar_validation_clean": true,
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true,
+    "parser_lookahead": 5
+  }
+]

@@ -8,6 +8,8 @@
 #[cfg(feature = "components")]
 mod component_sessions;
 
+mod assigned_action_current;
+
 #[path = "call_free_relative_v75.rs"]
 pub mod call_free_relative_v75;
 

@@ -1,0 +1,115 @@
+[
+  {
+    "grammar": "audit.GuardedAssignment.xtext",
+    "source": "grammar audit.GuardedAssignment hidden(WS)\nimport \"urn:intersect:oracle:WholeIterationGate\" as gate\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns gate::Root: {gate::Root} (=> children+=Target)* 'x' ('value' data=INT)?;\nTarget returns gate::Target: {gate::Target} tag='x';\nterminal INT returns ecore::EInt: ('0'..'9')+;\nterminal WS: (' ' | '\\t' | '\\r' | '\\n')+;\n",
+    "metamodel": "guarded.ecore",
+    "java_object_projection": true,
+    "cases": [
+      {
+        "text": "x",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:oracle:WholeIterationGate#//Root",
+            "values": {
+              "data": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "x value 7",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:oracle:WholeIterationGate#//Root",
+            "values": {
+              "data": {
+                "value": 7,
+                "instance_class": "java.lang.Integer",
+                "lexical": "ACED0005737200116A6176612E6C616E672E496E746567657212E2A0A4F781873802000149000576616C7565787200106A6176612E6C616E672E4E756D62657286AC951D0B94E08B020000787000000007"
+              },
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "x x x value 17",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:oracle:WholeIterationGate#//Root",
+            "values": {
+              "data": {
+                "value": 17,
+                "instance_class": "java.lang.Integer",
+                "lexical": "ACED0005737200116A6176612E6C616E672E496E746567657212E2A0A4F781873802000149000576616C7565787200106A6176612E6C616E672E4E756D62657286AC951D0B94E08B020000787000000011"
+              },
+              "children": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:oracle:WholeIterationGate#//Target"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:oracle:WholeIterationGate#//Target"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:oracle:WholeIterationGate#//Target",
+            "values": {
+              "tag": "x",
+              "tail": null
+            }
+          },
+          {
+            "class": "urn:intersect:oracle:WholeIterationGate#//Target",
+            "values": {
+              "tag": "x",
+              "tail": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "x x value 2147483648",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:oracle:WholeIterationGate#//Root",
+            "values": {
+              "data": null,
+              "children": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:oracle:WholeIterationGate#//Target"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:oracle:WholeIterationGate#//Target",
+            "values": {
+              "tag": "x",
+              "tail": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 10,
+            "utf16_end": 20
+          }
+        ]
+      }
+    ]
+  }
+]

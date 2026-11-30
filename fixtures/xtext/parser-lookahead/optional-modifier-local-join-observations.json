@@ -1,0 +1,1370 @@
+[
+  {
+    "grammar": "audit.OptionalModifier.xtext",
+    "source": "grammar audit.OptionalModifier with org.eclipse.xtext.common.Terminals\ngenerate local \"urn:audit:OptionalModifier\"\nModel: 'root' fields+=Field* 'end';\nField: (modifier=Modifier)? =>type=Type name=ID '=' number=INT ';';\nenum Modifier: unspecified | optional | required | repeated;\nType: name=Qualified | 'map' '<' left=Type ',' right=Type '>';\nQualified: '.'? Word ('.' Word)*;\nWord: ID | 'optional' | 'required' | 'repeated';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root optional foo = 1; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "unspecified",
+                "literal": "unspecified",
+                "value": 0
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "foo",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "optional",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root optional optional foo = 1; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "optional",
+                "literal": "optional",
+                "value": 1
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "foo",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "optional",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root repeated optional = 1; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "repeated",
+                "literal": "repeated",
+                "value": 3
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": null,
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "optional",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 23,
+            "utf16_end": 24
+          }
+        ]
+      },
+      {
+        "text": "root required optional bar = 1; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "required",
+                "literal": "required",
+                "value": 2
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "bar",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "optional",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root optional .a.b foo = 1; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "optional",
+                "literal": "optional",
+                "value": 1
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "foo",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": ".a.b",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root required map<a,b> field = 2; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "required",
+                "literal": "required",
+                "value": 2
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "field",
+              "number": 2
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": null,
+              "left": {
+                "object": 3,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "right": {
+                "object": 4,
+                "class": "urn:audit:OptionalModifier#//Type"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "a",
+              "left": null,
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "b",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root map<a,b> field = 2; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "unspecified",
+                "literal": "unspecified",
+                "value": 0
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "field",
+              "number": 2
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": null,
+              "left": {
+                "object": 3,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "right": {
+                "object": 4,
+                "class": "urn:audit:OptionalModifier#//Type"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "a",
+              "left": null,
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "b",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root optional .a.b foo = 1; required other = 2; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "optional",
+                "literal": "optional",
+                "value": 1
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "foo",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": ".a.b",
+              "left": null,
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "unspecified",
+                "literal": "unspecified",
+                "value": 0
+              },
+              "type": {
+                "object": 4,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "other",
+              "number": 2
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "required",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root optional = 1; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '='",
+            "utf16_start": 5,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root optional foo = ; a later = 3; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "unspecified",
+                "literal": "unspecified",
+                "value": 0
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "foo",
+              "number": 0
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "optional",
+              "left": null,
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "unspecified",
+                "literal": "unspecified",
+                "value": 0
+              },
+              "type": {
+                "object": 4,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "later",
+              "number": 3
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "a",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_INT at ';'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "root required . foo = 1; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "required",
+                "literal": "required",
+                "value": 2
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": null,
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": ". foo",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "root optional .a .b foo = 1; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "optional",
+                "literal": "optional",
+                "value": 1
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "foo",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": ".a .b",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root optional /* trivia */ = 1; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '='",
+            "utf16_start": 5,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root optional = 1; a next = 2; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifier#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Field",
+            "values": {
+              "modifier": {
+                "name": "unspecified",
+                "literal": "unspecified",
+                "value": 0
+              },
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifier#//Type"
+              },
+              "name": "next",
+              "number": 2
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifier#//Type",
+            "values": {
+              "name": "a",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '='",
+            "utf16_start": 5,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root optional end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root optional",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifier#//Model",
+            "values": {
+              "fields": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 5,
+            "utf16_end": 13
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.OptionalModifierToken.xtext",
+    "source": "grammar audit.OptionalModifierToken with org.eclipse.xtext.common.Terminals\ngenerate local \"urn:audit:OptionalModifierToken\"\nModel: 'root' fields+=Field* 'end';\nField: (modifier=('optional'|'required'|'repeated'))? =>type=Type name=ID '=' number=INT ';';\nType: name=Qualified | 'map' '<' left=Type ',' right=Type '>';\nQualified: '.'? Word ('.' Word)*;\nWord: ID | 'optional' | 'required' | 'repeated';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root optional foo = 1; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": null,
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "foo",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "optional",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root optional optional foo = 1; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": "optional",
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "foo",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "optional",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root repeated optional = 1; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": "repeated",
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": null,
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "optional",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 23,
+            "utf16_end": 24
+          }
+        ]
+      },
+      {
+        "text": "root required optional bar = 1; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": "required",
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "bar",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "optional",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root optional .a.b foo = 1; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": "optional",
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "foo",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": ".a.b",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root required map<a,b> field = 2; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": "required",
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "field",
+              "number": 2
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": null,
+              "left": {
+                "object": 3,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "right": {
+                "object": 4,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "a",
+              "left": null,
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "b",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root map<a,b> field = 2; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": null,
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "field",
+              "number": 2
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": null,
+              "left": {
+                "object": 3,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "right": {
+                "object": 4,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "a",
+              "left": null,
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "b",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root optional .a.b foo = 1; required other = 2; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": "optional",
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "foo",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": ".a.b",
+              "left": null,
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": null,
+              "type": {
+                "object": 4,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "other",
+              "number": 2
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "required",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root optional = 1; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '='",
+            "utf16_start": 5,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root optional foo = ; a later = 3; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": null,
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "foo",
+              "number": 0
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "optional",
+              "left": null,
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": null,
+              "type": {
+                "object": 4,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "later",
+              "number": 3
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "a",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_INT at ';'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "root required . foo = 1; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": "required",
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": null,
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": ". foo",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "root optional .a .b foo = 1; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": "optional",
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "foo",
+              "number": 1
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": ".a .b",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root optional /* trivia */ = 1; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '='",
+            "utf16_start": 5,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root optional = 1; a next = 2; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:OptionalModifierToken#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Field",
+            "values": {
+              "modifier": null,
+              "type": {
+                "object": 2,
+                "class": "urn:audit:OptionalModifierToken#//Type"
+              },
+              "name": "next",
+              "number": 2
+            }
+          },
+          {
+            "class": "urn:audit:OptionalModifierToken#//Type",
+            "values": {
+              "name": "a",
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '='",
+            "utf16_start": 5,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root optional end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root optional",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OptionalModifierToken#//Model",
+            "values": {
+              "fields": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 5,
+            "utf16_end": 13
+          }
+        ]
+      }
+    ]
+  }
+]

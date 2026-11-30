@@ -1,0 +1,63 @@
+--- a/crates/intersect-model/src/core/frozen/store.rs
++++ b/crates/intersect-model/src/core/frozen/store.rs
+@@ -882,6 +882,7 @@
+         let feature = mm
+             .feature(header.class, field)
+             .ok_or_else(|| format!("Unknown feature {}.{field}", mm.class_key(header.class)))?;
++        let feature = mm.write_feature(header.class, feature);
+         let slot = mm
+             .slot(header.class, feature)
+             .ok_or("Derived values cannot be stored")?;
+--- a/crates/intersect-model/tests/frozen_defaults.rs
++++ b/crates/intersect-model/tests/frozen_defaults.rs
+@@ -153,6 +153,40 @@
+ }
+ 
+ #[test]
++fn frozen_store_attribute_writes_use_the_redefining_slots() -> Result<(), String> {
++    use intersect_model::core::{
++        frozen::FrozenStore,
++        storage::{self, ModelRead, ModelStore},
++    };
++    use serde_json::json;
++
++    let (_, schema, mm) = setup()?;
++    let typing = class_key(&schema, "Typing")?;
++    let mut store = FrozenStore::new(mm);
++    storage::atomic(&mut store, |store| {
++        store.create_element(&schema, "t", &typing, "memory:r", 0, 0)?;
++        store.set_value("t", "label", Some(json!("short")))?;
++        store.append_value("t", "labels", json!("first"))?;
++        store.append_value("t", "tags", json!("second"))
++    })?;
++    assert_eq!(store.value("t", "tag")?, Some(json!("short")));
++    assert_eq!(store.value("t", "tags")?, Some(json!(["first", "second"])));
++
++    let transaction = store.begin()?;
++    store.set_value("t", "label", None)?;
++    store.append_value("t", "labels", json!("third"))?;
++    assert_eq!(store.value("t", "tag")?, None);
++    assert_eq!(
++        store.value("t", "tags")?,
++        Some(json!(["first", "second", "third"]))
++    );
++    store.rollback(&transaction)?;
++    assert_eq!(store.value("t", "tag")?, Some(json!("short")));
++    assert_eq!(store.value("t", "tags")?, Some(json!(["first", "second"])));
++    Ok(())
++}
++
++#[test]
+ fn defaults_fill_empty_references_and_redefined_features_read_through() -> Result<(), String> {
+     let (bundle, schema, mm) = setup()?;
+     let entry = bundle.sources[0].id.clone();
+--- a/crates/intersect-model/src/core/frozen/store_append.rs
++++ b/crates/intersect-model/src/core/frozen/store_append.rs
+@@ -58,6 +58,7 @@
+             let feature = mm
+                 .feature(header.class, field)
+                 .ok_or_else(|| format!("Unknown feature {}.{field}", mm.class_key(header.class)))?;
++            let feature = mm.write_feature(header.class, feature);
+             let offset = mm
+                 .slot(header.class, feature)
+                 .ok_or("Derived values cannot be stored")?;

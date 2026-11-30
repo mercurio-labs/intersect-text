@@ -1,12 +1,18 @@
 //! Exact source-bound ancestor programs for explicit parser and terminal calls.
 //! Handwritten composition adapter; recognition remains in the shared terminal engine.
 use super::{
-    Expr, Grammar, Kind, Rule, Terminal,
+    Expr, Grammar, Kind, LexicalAdditions, Rule, Terminal,
+    syntax::{ElementKind, RuleKind, Syntax, SyntaxString},
     terminals::{Expression, Operation},
 };
 use intersect_model::definitions::bundle::SourceSpan;
 use intersect_model::definitions::schema::Diagnostic;
 use std::collections::{BTreeMap, BTreeSet};
+
+pub(crate) fn qualified_grammar_matches(qualifier: &str, grammar: &str) -> bool {
+    grammar.rsplit('.').next() == Some(qualifier) || qualifier.split("::").eq(grammar.split('.'))
+}
+
 #[derive(Default)]
 pub(super) struct Registry {
     contexts: BTreeMap<String, Context>,
@@ -17,6 +23,12 @@ struct Context {
     terminals: BTreeMap<String, Terminal>,
     rules: BTreeMap<String, Rule>,
     spans: BTreeMap<String, SourceSpan>,
+    authored_rules: Vec<AuthoredRule>,
+}
+struct AuthoredRule {
+    name: String,
+    literal: Option<SyntaxString>,
+    explicit_calls: Vec<String>,
 }
 impl Registry {
     pub(super) fn retain(&mut self, grammar: &Grammar, parent: Option<String>) {
@@ -33,9 +45,95 @@ impl Registry {
                 terminals: grammar.terminals.clone(),
                 rules: grammar.rules.clone(),
                 spans: grammar.declaration_sources.clone(),
+                authored_rules: Vec::new(),
             },
         );
     }
+    pub(super) fn retain_authored_rules(&mut self, syntax: &Syntax) {
+        let Some(context) = self.contexts.get_mut(&syntax.name.value) else {
+            return;
+        };
+        context.authored_rules = syntax
+            .rules
+            .iter()
+            .map(|located| {
+                let rule = &located.value;
+                let mut body = &rule.body;
+                while let ElementKind::Group(inner) = &body.value {
+                    body = inner;
+                }
+                let literal = match &body.value {
+                    ElementKind::Keyword(literal) if rule.kind == RuleKind::Terminal => {
+                        Some(literal.clone())
+                    }
+                    _ => None,
+                };
+                let mut pending = vec![&rule.body];
+                let mut explicit_calls = Vec::new();
+                while let Some(element) = pending.pop() {
+                    if let ElementKind::Call { rule, .. } = &element.value
+                        && (rule.value == "super" || rule.value.contains("::"))
+                    {
+                        explicit_calls.push(rule.value.clone());
+                    }
+                    pending.extend(element.children().rev());
+                }
+                AuthoredRule {
+                    name: rule.name.value.clone(),
+                    literal,
+                    explicit_calls,
+                }
+            })
+            .collect();
+    }
+
+    pub(super) fn visible_literal_terminals(&self, root: &str) -> BTreeMap<&[u16], Vec<&str>> {
+        let mut literals = BTreeMap::<_, Vec<_>>::new();
+        let mut included = BTreeSet::new();
+        let mut retained: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        let mut cursor = Some(root);
+        while let Some(owner) = cursor {
+            let Some(context) = self.contexts.get(owner) else {
+                break;
+            };
+            // Authored calls select declarations before guard specialization.
+            // Keep the target of a qualified call even when a nearer rule has
+            // the same name, including a terminal used within a lexer rule.
+            let ordinary_super = self.has_ordinary_super(owner);
+            for rule in &context.authored_rules {
+                if included.contains(rule.name.as_str())
+                    && !retained
+                        .get(owner)
+                        .is_some_and(|names| names.contains(&rule.name))
+                {
+                    continue;
+                }
+                for call in &rule.explicit_calls {
+                    if (call != "super" || !ordinary_super)
+                        && let Ok((grammar, name)) = self.target(owner, &rule.name, call)
+                    {
+                        retained.entry(grammar).or_default().insert(name);
+                    }
+                }
+            }
+            for rule in &context.authored_rules {
+                if (included.insert(rule.name.as_str())
+                    || retained
+                        .get(owner)
+                        .is_some_and(|names| names.contains(&rule.name)))
+                    && let Some(literal) = &rule.literal
+                {
+                    literals
+                        .entry(literal.0.as_slice())
+                        .or_default()
+                        .push(rule.name.as_str());
+                }
+            }
+            cursor = context.parent.as_deref();
+        }
+        literals
+    }
+
     fn has_ordinary_super(&self, context: &str) -> bool {
         let mut cursor = Some(context);
         while let Some(name) = cursor {
@@ -55,12 +153,7 @@ impl Registry {
         current: &str,
         spelling: &str,
     ) -> Result<(String, String), String> {
-        let parts: Vec<_> = spelling.split("::").collect();
-        let (qualifier, rule) = if parts.len() == 1 {
-            ("super".to_owned(), current)
-        } else {
-            (parts[..parts.len() - 1].join("."), parts[parts.len() - 1])
-        };
+        let (qualifier, rule) = spelling.rsplit_once("::").unwrap_or(("super", current));
         let mut cursor = Some(context.to_owned());
         if qualifier == "super" {
             cursor = self.contexts.get(context).and_then(|c| c.parent.clone());
@@ -70,9 +163,7 @@ impl Registry {
                 .contexts
                 .get(&name)
                 .ok_or_else(|| "Missing grammar source context".to_owned())?;
-            let selected = qualifier == "super"
-                || qualifier == name
-                || name.rsplit('.').next() == Some(qualifier.as_str());
+            let selected = qualifier == "super" || qualified_grammar_matches(qualifier, &name);
             if selected && c.names.contains(rule) {
                 return Ok((name, rule.to_owned()));
             }
@@ -82,7 +173,7 @@ impl Registry {
             "Unknown explicit rule call {spelling} in {context}"
         ))
     }
-    fn context_for(&self, name: &str, span: &SourceSpan) -> Option<&str> {
+    pub(super) fn context_for(&self, name: &str, span: &SourceSpan) -> Option<&str> {
         self.contexts.iter().find_map(|(context, c)| {
             c.spans
                 .get(name)
@@ -90,7 +181,11 @@ impl Registry {
                 .map(|_| context.as_str())
         })
     }
-    pub(super) fn prepare(&self, grammar: &mut Grammar) -> Result<(), Diagnostic> {
+    pub(super) fn prepare(
+        &self,
+        grammar: &mut Grammar,
+        authored: &[super::syntax::Syntax],
+    ) -> Result<LexicalAdditions, Diagnostic> {
         let mut aliases = BTreeMap::new();
         let mut spans = BTreeMap::new();
         let mut pending = Vec::new();
@@ -106,6 +201,45 @@ impl Registry {
                 .and_then(|s| self.context_for(name, s))
             {
                 active.insert(format!("{context}::{name}"), name.clone());
+            }
+        }
+        let targets = crate::inference::default_parameter_calls(
+            authored,
+            grammar.analysis_work_budget.units(),
+            |syntax, current, spelling| {
+                let context = &syntax.name.value;
+                if !spelling.contains("::")
+                    && (spelling != "super" || self.has_ordinary_super(context))
+                {
+                    return (grammar.rules.contains_key(spelling)
+                        || grammar.terminals.contains_key(spelling))
+                    .then(|| (None, spelling.to_owned()));
+                }
+                let (context, rule) = self.target(context, current, spelling).ok()?;
+                Some((Some(context), rule))
+            },
+        )?;
+        let mut entry_targets = Vec::new();
+        let mut parser_terminals = BTreeSet::new();
+        for (context, rule) in targets {
+            let (symbol, terminal) = if let Some(context) = context {
+                let terminal = self.contexts[&context].terminals.contains_key(&rule);
+                let identity = format!("{context}::{rule}");
+                let symbol = if let Some(symbol) = active.get(&identity) {
+                    symbol.clone()
+                } else {
+                    pending.push((context, rule, true));
+                    format!("@{identity}")
+                };
+                (symbol, terminal)
+            } else {
+                let terminal = grammar.terminals.contains_key(&rule);
+                (rule, terminal)
+            };
+            if terminal {
+                parser_terminals.insert(symbol);
+            } else {
+                entry_targets.push(symbol);
             }
         }
         if grammar.profile.has_explicit_parser_calls() {
@@ -126,6 +260,7 @@ impl Registry {
                     .map_err(|e| Diagnostic::from_span(span.clone(), e))?;
             }
         }
+        let terminal_symbols = (grammar.profile == super::Profile::NativeV82).then_some(&active);
         for terminal in grammar.terminals.values_mut() {
             let (context, current) = terminal.identity.rsplit_once("::").ok_or_else(|| {
                 Diagnostic::new(
@@ -135,17 +270,23 @@ impl Registry {
                     "Missing terminal declaration identity",
                 )
             })?;
-            self.rewrite(&mut terminal.body, context, current, &mut pending)
-                .map_err(|e| {
-                    let span = self
-                        .contexts
-                        .get(context)
-                        .and_then(|c| c.spans.get(current));
-                    span.map_or_else(
-                        || Diagnostic::new("xtext", terminal.start, terminal.end, &e),
-                        |s| Diagnostic::from_span(s.clone(), &e),
-                    )
-                })?;
+            self.rewrite(
+                &mut terminal.body,
+                context,
+                current,
+                terminal_symbols,
+                &mut pending,
+            )
+            .map_err(|e| {
+                let span = self
+                    .contexts
+                    .get(context)
+                    .and_then(|c| c.spans.get(current));
+                span.map_or_else(
+                    || Diagnostic::new("xtext", terminal.start, terminal.end, &e),
+                    |s| Diagnostic::from_span(s.clone(), &e),
+                )
+            })?;
         }
         let mut visited = BTreeSet::new();
         while let Some((context, current, parser_use)) = pending.pop() {
@@ -166,8 +307,14 @@ impl Registry {
                 let visible =
                     parser_use || aliases.get(&key).is_some_and(|t: &Terminal| !t.fragment);
                 terminal.fragment = original.fragment || !visible;
-                self.rewrite(&mut terminal.body, &context, &current, &mut pending)
-                    .map_err(error)?;
+                self.rewrite(
+                    &mut terminal.body,
+                    &context,
+                    &current,
+                    terminal_symbols,
+                    &mut pending,
+                )
+                .map_err(error)?;
                 if visible && !grammar.terminal_order.contains(&key) {
                     grammar.terminal_order.push(key.clone());
                 }
@@ -190,7 +337,43 @@ impl Registry {
         }
         grammar.terminals.extend(aliases);
         grammar.rules.extend(parser_aliases);
+        for symbol in entry_targets {
+            let rule = grammar.rules.get_mut(&symbol).ok_or_else(|| {
+                Diagnostic::new(
+                    "xtext",
+                    0,
+                    1,
+                    format!("Missing prepared entry rule {symbol}"),
+                )
+            })?;
+            rule.specialized_entry = true;
+        }
         grammar.declaration_sources.extend(spans);
+        let (keywords, unit_keywords) = crate::inference::non_default_call_keywords(
+            authored,
+            grammar.analysis_work_budget.units(),
+            grammar.profile == super::Profile::NativeV82,
+            |syntax, current, spelling| {
+                let context = &syntax.name.value;
+                let (owner, rule) = if spelling.contains("::")
+                    || (spelling == "super" && !self.has_ordinary_super(context))
+                {
+                    self.target(context, current, spelling).ok()?
+                } else {
+                    let span = grammar.declaration_sources.get(spelling)?;
+                    (
+                        self.context_for(spelling, span)?.to_owned(),
+                        spelling.to_owned(),
+                    )
+                };
+                let producer = authored.iter().find(|source| source.name.value == owner)?;
+                let declaration = producer
+                    .rules
+                    .iter()
+                    .find(|row| row.value.name.value == rule)?;
+                Some((producer, &declaration.value))
+            },
+        )?;
         if grammar.profile.has_explicit_parser_calls() {
             // Xtext collects local rules in declaration order, then ancestors.
             // Explicitly retained ancestor tokens keep that position; discovery
@@ -204,7 +387,11 @@ impl Registry {
             let mut ordered: Vec<_> = grammar
                 .terminals
                 .iter()
-                .filter(|(name, t)| !name.starts_with('@') || !t.fragment)
+                .filter(|(name, t)| {
+                    grammar.profile == super::Profile::NativeV82
+                        || !name.starts_with('@')
+                        || !t.fragment
+                })
                 .collect();
             ordered.sort_by_key(|(name, t)| {
                 (
@@ -219,7 +406,11 @@ impl Registry {
             });
             grammar.terminal_order = ordered.into_iter().map(|(name, _)| name.clone()).collect();
         }
-        Ok(())
+        Ok(LexicalAdditions {
+            keywords,
+            unit_keywords,
+            parser_terminals,
+        })
     }
     fn rewrite_parser(
         &self,
@@ -261,6 +452,7 @@ impl Registry {
         expr: &mut Expression,
         context: &str,
         current: &str,
+        active: Option<&BTreeMap<String, String>>,
         pending: &mut Vec<(String, String, bool)>,
     ) -> Result<(), String> {
         match &mut expr.kind {
@@ -274,18 +466,26 @@ impl Registry {
                     {
                         return Err("Terminal call must select a terminal declaration".into());
                     }
-                    *name = format!("@{}::{}", target.0, target.1);
+                    let identity = format!("{}::{}", target.0, target.1);
+                    // An unshadowed ancestor has a single lexer program.
+                    // Keep explicit and ordinary calls to that declaration
+                    // on the same symbol so both see set recovery.
+                    if let Some(symbol) = active.and_then(|symbols| symbols.get(&identity)) {
+                        *name = symbol.clone();
+                    } else {
+                        *name = format!("@{identity}");
+                        pending.push((target.0, target.1, false));
+                    }
                     *body = None;
-                    pending.push((target.0, target.1, false));
                 }
             }
             Operation::Sequence(items) | Operation::Alternative(items) => {
                 for item in items {
-                    self.rewrite(item, context, current, pending)?;
+                    self.rewrite(item, context, current, active, pending)?;
                 }
             }
             Operation::Negated { operand, .. } | Operation::UntilOperand { operand, .. } => {
-                self.rewrite(operand, context, current, pending)?;
+                self.rewrite(operand, context, current, active, pending)?;
             }
             _ => {}
         }

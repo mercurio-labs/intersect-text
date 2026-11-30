@@ -79,3 +79,95 @@ Scope remains standard quoted STRING literals, not all custom rules named
 STRING, arbitrary converter services, ID conversion, upstream partial-value
 recovery, serializer behavior or full X06. No model value representation or
 live browser deployment changes are included.
+
+## Generated model evidence
+
+The [generated assignment observations](assigned-surrogate-observations.json)
+record Xtext 2.38.0 accepting and storing both an isolated high surrogate
+and a string containing separated high and low surrogates. They also cover
+an omitted assignment and a valid surrogate pair. The replay preserves the
+isolated units in observation arrays. With the local Model and Text sources
+paired, NativeV82 stores isolated units in the Model's checked
+`utf16_string` wire representation. Ordinary strings and valid surrogate
+pairs still use JSON strings. Text's locked Model revision uses the earlier
+scalar-only representation.
+
+The [imported alias cases](../nonserializable-scalars/assigned-surrogate-alias-observations.json)
+compare serializable and non-serializable destinations and preserve the
+converted value during malformed-escape recovery. The shared native and
+WASM replay compares ten inputs across the two grammars.
+
+The [split source observations](../nonserializable-scalars/split-estring-observations.json)
+add thirteen cases across four grammars. They cover a terminal that consumes
+part of a supplementary character, direct and nested datatype rules, and a
+terminal whose matched units include ordinary text. The same paired replay
+compares each stored value, including the imported alias declarations.
+
+The [split wildcard case](../feature-set-state/split-wildcard-observations.json)
+adds a token with a consumed high surrogate and a trailing low surrogate.
+The paired replay verifies the exact assigned units and both retained leaves,
+including the parser message on the low surrogate. The maintained Text suite
+also checks the [failed wildcard suffix](../feature-set-state/unclosed-token-observations.json),
+which leaves the attribute unset and retains the lexer and parser diagnostics.
+
+The [quoted reference observations](isolated-quoted-reference-observations.json)
+compare six cases using ordinary name lookup. References compare the exact
+converted units, including forward references and different escape spellings
+for the same unit. A different isolated unit leaves the reference unresolved
+at the same source span as Xtext. Parse-stage metadata retains the authored
+spelling and the exact converted value. `UniqueNames` and
+`XtextResourceScope` accept exact values. Custom scope providers can consume
+them through the resolver interface.
+
+The [raw reference observations](isolated-raw-reference-observations.json)
+cover nine inputs across three generated grammars. Default EString terminals
+and datatype parser rules can use one half of a supplementary character as
+the reference name. The cases cover nested datatype calls, forward links,
+and terminal spellings that include ordinary characters alongside an isolated
+unit. The paired replay checks seven resolved targets and two unresolved
+references. Document feature nodes retain the exact UTF-16 ranges for the
+unresolved references. The byte-based diagnostics cover the enclosing UTF-8
+character at a split boundary.
+
+The [transient reference observations](transient-reference-unit-observations.json)
+compare eight inputs across five grammars using the maintained Model pin.
+Names stored in the model are Unicode scalar strings. An isolated code unit
+in a raw or quoted reference goes to the linker as an exact UTF-16 key.
+An unresolved key produces the Xtext link diagnostic range. The shared replay
+also checks that draft construction hands the same exact key to its caller.
+When a host's UTF-8 converter claims the datatype rule, an isolated-unit
+spelling records a conversion failure on the reference occurrence.
+
+The [named STRING observations](split-named-string-observations.json) add
+18 inputs across a terminal and a datatype parser rule named `STRING`.
+The converter reads the delimiter and body as UTF-16 units. The cases
+include matching surrogate-unit delimiters and missing closing delimiters
+at either side of a split character. Default reference lookup uses the partial
+converted name after a delimiter error. Attribute assignment keeps the same
+partial value and records a conversion issue. The replay compares the exact
+document issue ranges and the enclosing byte ranges in public diagnostics.
+
+Canonical generation emits isolated units as `\uXXXX` escapes in a quoted
+`STRING` spelling. Nine round trips cover built-in EString attributes, a
+serializable imported alias, quoted reference targets, and a mixture of a
+supplementary scalar, an isolated unit, and ordinary escapes. The generated
+text is valid UTF-8 and reparses to the same stored units and target
+identities. Add `--check-canonical-outputs` when running the Java verifier on
+the assignment, alias, or quoted-reference observations to verify the
+recorded canonical text with the pinned parser.
+
+Replay an observation file with `fixtures/xtext/datatype-fragments/verify.py`.
+Stage the EString wire change on the exact Model commit selected by the Text
+lock, then replay the 111 retained cases on native Rust and zero-import WASM.
+
+```sh
+python -B fixtures/compatibility/upstream/xtext/stage_model_candidate.py \
+  --model ../intersect-model --isolated-strings --out /tmp/intersect-utf16-model
+python -B fixtures/xtext/opaque-datatype-text/verify_paired.py \
+  --case isolated-strings --model /tmp/intersect-utf16-model/model
+```
+
+The receipt records the base tree, patch hash, and the single included Model
+file, `definitions/scalars.rs`. Text consumes the same EString wire contract
+on both targets. The Java-object provider in the broader patch is separate
+from this replay.

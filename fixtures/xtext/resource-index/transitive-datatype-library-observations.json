@@ -1,0 +1,500 @@
+[
+  {
+    "grammar": "audit.InheritedDatatypeText.xtext",
+    "source": "grammar audit.InheritedDatatypeText with audit.InheritedDatatypeTextMiddle\ngenerate docs \"urn:probe:InheritedDatatypeText:child\"\nModel: 'doc' name=Wrapper;\n",
+    "parents": [
+      {
+        "grammar": "audit.InheritedDatatypeTextBase.xtext",
+        "source": "grammar audit.InheritedDatatypeTextBase with org.eclipse.xtext.common.Terminals\ngenerate tones \"urn:probe:InheritedDatatypeText:base\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nenum Tone: RED='!red' | BLUE='!blue' | GREEN='!green';\nHue returns Tone: '!red' | '!blue';\n"
+      },
+      {
+        "grammar": "audit.InheritedDatatypeTextMiddle.xtext",
+        "source": "grammar audit.InheritedDatatypeTextMiddle with audit.InheritedDatatypeTextBase\ngenerate types \"urn:probe:InheritedDatatypeText:middle\"\nimport \"urn:probe:InheritedDatatypeText:base\" as b\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nenum Shade: OTHER='!other';\nWrapper returns e::EString: Hue | ShadeText;\nShadeText returns Shade: '!other';\n"
+      }
+    ],
+    "metamodel": "palette.ecore",
+    "library_parents": true,
+    "cases": [
+      {
+        "text": "doc !red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeText:child#//Model",
+            "values": {
+              "name": "!red"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeText:child#//Model",
+            "values": {
+              "name": "!blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !other",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeText:child#//Model",
+            "values": {
+              "name": "!other"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !bad",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeText:child#//Model",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character 'a' expecting 'l'",
+            "utf16_start": 4,
+            "utf16_end": 7
+          },
+          {
+            "message": "no viable alternative at input 'd'",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      }
+    ],
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.InheritedDatatypeSameName.xtext",
+    "source": "grammar audit.InheritedDatatypeSameName with audit.InheritedDatatypeSameNameMiddle\ngenerate docs \"urn:probe:InheritedDatatypeSameName:child\"\nModel: 'doc' base=Hue middle=Shade;\n",
+    "parents": [
+      {
+        "grammar": "audit.InheritedDatatypeSameNameBase.xtext",
+        "source": "grammar audit.InheritedDatatypeSameNameBase with org.eclipse.xtext.common.Terminals\ngenerate tones \"urn:probe:InheritedDatatypeSameName:base\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nenum Tone: RED='!red' | BLUE='!blue' | GREEN='!green';\nHue returns Tone: '!red' | '!blue';\n"
+      },
+      {
+        "grammar": "audit.InheritedDatatypeSameNameMiddle.xtext",
+        "source": "grammar audit.InheritedDatatypeSameNameMiddle with audit.InheritedDatatypeSameNameBase\ngenerate types \"urn:probe:InheritedDatatypeSameName:middle\"\nimport \"urn:probe:InheritedDatatypeSameName:base\" as b\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nenum Tone: DARK='!dark' | PALE='!pale';\nShade returns Tone: '!dark' | '!pale';\n"
+      }
+    ],
+    "metamodel": "palette.ecore",
+    "library_parents": true,
+    "cases": [],
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "generation_error": "Cannot inherit from enum rule and return another type.",
+    "generation_error_span": [
+      259,
+      263
+    ]
+  },
+  {
+    "grammar": "audit.InheritedDatatypeOverride.xtext",
+    "source": "grammar audit.InheritedDatatypeOverride with audit.InheritedDatatypeOverrideMiddle\ngenerate docs \"urn:probe:InheritedDatatypeOverride:child\"\nModel: 'doc' tone=Hue;\n",
+    "parents": [
+      {
+        "grammar": "audit.InheritedDatatypeOverrideBase.xtext",
+        "source": "grammar audit.InheritedDatatypeOverrideBase with org.eclipse.xtext.common.Terminals\ngenerate tones \"urn:probe:InheritedDatatypeOverride:base\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nenum Tone: RED='!red' | BLUE='!blue' | GREEN='!green';\nHue returns Tone: '!red' | '!blue';\n"
+      },
+      {
+        "grammar": "audit.InheritedDatatypeOverrideMiddle.xtext",
+        "source": "grammar audit.InheritedDatatypeOverrideMiddle with audit.InheritedDatatypeOverrideBase\n\nimport \"urn:probe:InheritedDatatypeOverride:base\" as b\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Hue returns b::Tone: '!green' | super;\n"
+      }
+    ],
+    "metamodel": "palette.ecore",
+    "library_parents": true,
+    "cases": [
+      {
+        "text": "doc !green",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeOverride:child#//Model",
+            "values": {
+              "tone": {
+                "name": "GREEN",
+                "literal": "!green",
+                "value": 2
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeOverride:child#//Model",
+            "values": {
+              "tone": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeOverride:child#//Model",
+            "values": {
+              "tone": {
+                "name": "BLUE",
+                "literal": "!blue",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !bad",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeOverride:child#//Model",
+            "values": {
+              "tone": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'null' is not a valid enumerator of 'Tone'",
+            "utf16_start": 7,
+            "utf16_end": 8
+          },
+          {
+            "message": "mismatched character 'a' expecting 'l'",
+            "utf16_start": 4,
+            "utf16_end": 7
+          },
+          {
+            "message": "no viable alternative at input 'd'",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      }
+    ],
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.InheritedDatatypePredicate.xtext",
+    "source": "grammar audit.InheritedDatatypePredicate with audit.InheritedDatatypePredicateMiddle\ngenerate docs \"urn:probe:InheritedDatatypePredicate:child\"\nModel: 'doc' hot=Hot cold=Cold;\n",
+    "parents": [
+      {
+        "grammar": "audit.InheritedDatatypePredicateBase.xtext",
+        "source": "grammar audit.InheritedDatatypePredicateBase with org.eclipse.xtext.common.Terminals\ngenerate tones \"urn:probe:InheritedDatatypePredicate:base\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nenum Tone: RED='!red' | BLUE='!blue';\nHue<Warm> returns Tone: <Warm> '!red' | <!Warm> '!blue';\n"
+      },
+      {
+        "grammar": "audit.InheritedDatatypePredicateMiddle.xtext",
+        "source": "grammar audit.InheritedDatatypePredicateMiddle with audit.InheritedDatatypePredicateBase\n\nimport \"urn:probe:InheritedDatatypePredicate:base\" as b\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nHot returns b::Tone: Hue<true>;\nCold returns b::Tone: Hue<false>;\n"
+      }
+    ],
+    "metamodel": "palette.ecore",
+    "library_parents": true,
+    "cases": [
+      {
+        "text": "doc !red !blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypePredicate:child#//Model",
+            "values": {
+              "hot": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              },
+              "cold": {
+                "name": "BLUE",
+                "literal": "!blue",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !blue !red",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypePredicate:child#//Model",
+            "values": {
+              "hot": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              },
+              "cold": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '!blue' expecting '!red'",
+            "utf16_start": 4,
+            "utf16_end": 9
+          },
+          {
+            "message": "The value 'null' is not a valid enumerator of 'Tone'",
+            "utf16_start": 14,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "doc !red !red",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypePredicate:child#//Model",
+            "values": {
+              "hot": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              },
+              "cold": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'null' is not a valid enumerator of 'Tone'",
+            "utf16_start": 9,
+            "utf16_end": 13
+          },
+          {
+            "message": "mismatched input '!red' expecting '!blue'",
+            "utf16_start": 9,
+            "utf16_end": 13
+          }
+        ]
+      }
+    ],
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.InheritedDatatypeDistinctRules.xtext",
+    "source": "grammar audit.InheritedDatatypeDistinctRules with audit.InheritedDatatypeDistinctRulesMiddle\ngenerate docs \"urn:probe:InheritedDatatypeDistinctRules:child\"\nModel: 'doc' base=Hue middle=Shade;\n",
+    "parents": [
+      {
+        "grammar": "audit.InheritedDatatypeDistinctRulesBase.xtext",
+        "source": "grammar audit.InheritedDatatypeDistinctRulesBase with org.eclipse.xtext.common.Terminals\ngenerate tones \"urn:probe:InheritedDatatypeDistinctRules:base\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nenum Tone: RED='!red' | BLUE='!blue' | GREEN='!green';\nHue returns Tone: '!red' | '!blue';\n"
+      },
+      {
+        "grammar": "audit.InheritedDatatypeDistinctRulesMiddle.xtext",
+        "source": "grammar audit.InheritedDatatypeDistinctRulesMiddle with audit.InheritedDatatypeDistinctRulesBase\ngenerate types \"urn:probe:InheritedDatatypeDistinctRules:middle\"\nimport \"urn:probe:InheritedDatatypeDistinctRules:base\" as b\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nenum ShadeValue returns Tone: DARK='!dark' | PALE='!pale';\nShade returns Tone: '!dark' | '!pale';\n"
+      }
+    ],
+    "metamodel": "palette.ecore",
+    "library_parents": true,
+    "cases": [
+      {
+        "text": "doc !red !dark",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeDistinctRules:child#//Model",
+            "values": {
+              "base": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              },
+              "middle": {
+                "name": "DARK",
+                "literal": "!dark",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !blue !pale",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeDistinctRules:child#//Model",
+            "values": {
+              "base": {
+                "name": "BLUE",
+                "literal": "!blue",
+                "value": 1
+              },
+              "middle": {
+                "name": "PALE",
+                "literal": "!pale",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !dark !red",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeDistinctRules:child#//Model",
+            "values": {
+              "base": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              },
+              "middle": {
+                "name": "DARK",
+                "literal": "!dark",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'null' is not a valid enumerator of 'Tone'",
+            "utf16_start": 3,
+            "utf16_end": 3
+          },
+          {
+            "message": "extraneous input '!red' expecting EOF",
+            "utf16_start": 10,
+            "utf16_end": 14
+          }
+        ]
+      }
+    ],
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.InheritedDatatypeEnumOverride.xtext",
+    "source": "grammar audit.InheritedDatatypeEnumOverride with audit.InheritedDatatypeEnumOverrideMiddle\ngenerate docs \"urn:probe:InheritedDatatypeEnumOverride:child\"\nModel: 'doc' tone=Tone;\n",
+    "parents": [
+      {
+        "grammar": "audit.InheritedDatatypeEnumOverrideBase.xtext",
+        "source": "grammar audit.InheritedDatatypeEnumOverrideBase with org.eclipse.xtext.common.Terminals\ngenerate tones \"urn:probe:InheritedDatatypeEnumOverride:base\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nenum Tone: RED='!red' | BLUE='!blue' | GREEN='!green';\nHue returns Tone: '!red' | '!blue';\n"
+      },
+      {
+        "grammar": "audit.InheritedDatatypeEnumOverrideMiddle.xtext",
+        "source": "grammar audit.InheritedDatatypeEnumOverrideMiddle with audit.InheritedDatatypeEnumOverrideBase\n\nimport \"urn:probe:InheritedDatatypeEnumOverride:base\" as b\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override enum Tone returns b::Tone: RED='!middle' | BLUE='!blue';\nSpelling returns e::EString: '!spelling';\n"
+      }
+    ],
+    "metamodel": "palette.ecore",
+    "library_parents": true,
+    "cases": [
+      {
+        "text": "doc !middle",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeEnumOverride:child#//Model",
+            "values": {
+              "tone": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !red",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeEnumOverride:child#//Model",
+            "values": {
+              "tone": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '!'",
+            "utf16_start": 4,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "doc !blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:InheritedDatatypeEnumOverride:child#//Model",
+            "values": {
+              "tone": {
+                "name": "BLUE",
+                "literal": "!blue",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "replay_retained_sources": true
+  }
+]

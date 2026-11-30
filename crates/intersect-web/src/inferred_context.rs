@@ -235,6 +235,9 @@ pub fn export(request: &Value) -> Result<Value, String> {
         .map_err(|e| format!("Invalid package metadata: {e}"))?;
     let inputs = XtextInferenceInputs {
         profile: None,
+        case_insensitive_keywords: false,
+        parser_backtracking: false,
+        parser_lookahead: None,
         version: input.version,
         bundle: input.bundle,
         grammar: input.grammar,
@@ -262,7 +265,10 @@ impl XtextInferenceFrontend for Frontend<'_> {
         Profile::NativeV56
     }
     fn supports_profile(&self, profile: Profile) -> bool {
-        matches!(profile, Profile::NativeV56 | Profile::NativeV57)
+        matches!(
+            profile,
+            Profile::NativeV56 | Profile::NativeV57 | Profile::NativeV82
+        )
     }
     fn compile(
         &self,

@@ -1,0 +1,301 @@
+[
+  {
+    "grammar": "audit.MixedObjectScalar.xtext",
+    "source": "grammar audit.MixedObjectScalar with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as m\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns m::Model: {m::Model} 'root' (data=('green'|INT|Text|Wide))?;\nText returns ecore::EString: 'label' ID;\nWide returns ecore::ELong: 'long' INT;\n",
+    "metamodel": "object.ecore",
+    "java_object_projection": true,
+    "cases": [],
+    "pinned_intersect_admission_error": "Explicit conversion registry required",
+    "generator_failure": "getCurrentCompatibleType()\" is null"
+  },
+  {
+    "grammar": "audit.MixedEquivalentScalar.xtext",
+    "source": "grammar audit.MixedEquivalentScalar with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as m\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns m::Model: {m::Model} 'root' (data=(INT|Boxed))?;\nBoxed returns ecore::EIntegerObject: 'box' INT;\n",
+    "metamodel": "int.ecore",
+    "java_object_projection": false,
+    "cases": [],
+    "generator_failure": "getCurrentCompatibleType()\" is null"
+  },
+  {
+    "grammar": "audit.MixedIncompatibleScalar.xtext",
+    "source": "grammar audit.MixedIncompatibleScalar with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as m\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns m::Model: {m::Model} 'root' (data=(INT|'green'))?;\n\n",
+    "metamodel": "int.ecore",
+    "java_object_projection": false,
+    "cases": [],
+    "generator_failure": "getCurrentCompatibleType()\" is null"
+  },
+  {
+    "grammar": "audit.SeparateObjectScalar.xtext",
+    "source": "grammar audit.SeparateObjectScalar with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as m\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns m::Model: {m::Model} 'root' ('color' data='green' | 'number' data=INT | 'words' data=Text | 'wide' data=Wide)?;\nText returns ecore::EString: 'label' ID;\nWide returns ecore::ELong: 'long' INT;\n",
+    "metamodel": "object.ecore",
+    "java_object_projection": true,
+    "pinned_intersect_admission_error": "Explicit conversion registry required",
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root color green",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": {
+                "value": "green",
+                "instance_class": "java.lang.String",
+                "lexical": "ACED0005740005677265656E"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number 17",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": {
+                "value": 17,
+                "instance_class": "java.lang.Integer",
+                "lexical": "ACED0005737200116A6176612E6C616E672E496E746567657212E2A0A4F781873802000149000576616C7565787200106A6176612E6C616E672E4E756D62657286AC951D0B94E08B020000787000000011"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root words label item",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": {
+                "value": "label item",
+                "instance_class": "java.lang.String",
+                "lexical": "ACED000574000A6C6162656C206974656D"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root wide long 9007199254740993",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"long 9007199254740993\"",
+            "utf16_start": 10,
+            "utf16_end": 31
+          }
+        ]
+      },
+      {
+        "text": "root wide long 9223372036854775808",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"long 9223372036854775808\"",
+            "utf16_start": 10,
+            "utf16_end": 34
+          }
+        ]
+      },
+      {
+        "text": "root number green",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'green' expecting RULE_INT",
+            "utf16_start": 12,
+            "utf16_end": 17
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.SeparateEquivalentScalar.xtext",
+    "source": "grammar audit.SeparateEquivalentScalar with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as m\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns m::Model: {m::Model} 'root' ('small' data=INT | data=Boxed)?;\nBoxed returns ecore::EIntegerObject: 'box' INT;\n",
+    "metamodel": "int.ecore",
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": 0
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root small 17",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": 17
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root box 19",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": 0
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"box 19\"",
+            "utf16_start": 5,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "root box 2147483648",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": 0
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"box 2147483648\"",
+            "utf16_start": 5,
+            "utf16_end": 19
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.GroupedStringObject.xtext",
+    "source": "grammar audit.GroupedStringObject with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as m\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns m::Model: {m::Model} 'root' (data=('green'|Text|ID))?;\nText returns ecore::EString: 'label' ID;\n",
+    "metamodel": "object.ecore",
+    "java_object_projection": true,
+    "pinned_intersect_admission_error": "Explicit conversion registry required",
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root green",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": {
+                "value": "green",
+                "instance_class": "java.lang.String",
+                "lexical": "ACED0005740005677265656E"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root label item",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": {
+                "value": "label item",
+                "instance_class": "java.lang.String",
+                "lexical": "ACED000574000A6C6162656C206974656D"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root ^green",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "data": {
+                "value": "green",
+                "instance_class": "java.lang.String",
+                "lexical": "ACED0005740005677265656E"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

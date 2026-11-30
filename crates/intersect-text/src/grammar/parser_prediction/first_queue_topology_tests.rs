@@ -277,7 +277,11 @@ fn topology_observer_cycles_opaque_boundaries_dangling_and_each_cancel_do_not_pu
             path: "original".into(),
             target: 0,
         }]),
-        node(vec![Edge::Full { target: 0, stop: 0 }]),
+        node(vec![Edge::Full {
+            target: 0,
+            stop: 0,
+            scope: None,
+        }]),
         node(vec![Edge::Epsilon(0), word(0)]),
         State {
             accepting: true,
@@ -457,6 +461,7 @@ fn prediction(depth: usize) -> ParserPrediction {
     ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states,
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),
@@ -573,6 +578,7 @@ fn topology_observer_whole_cold_canonical_consumer_preserves_work_witnesses_and_
     let p = ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states,
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),

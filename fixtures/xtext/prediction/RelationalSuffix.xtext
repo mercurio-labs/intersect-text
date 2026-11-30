@@ -1,0 +1,11 @@
+grammar audit.RelationalSuffix with org.eclipse.xtext.common.Terminals
+generate relation "urn:relational-suffix"
+
+Root: value=Relation;
+Relation:
+    Name
+    (=>({InstanceOf.expression=current} 'instanceof') type=TypeRef
+    | =>({Compare.left=current} operator=Operator) right=Name)*;
+Name returns Relation: {Name} name=ID;
+TypeRef: name=ID ('[' argument=ID ']')?;
+Operator: '>=' | '<' '=' | '>' | '<';

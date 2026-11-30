@@ -1,0 +1,22 @@
+diff --git a/crates/intersect-model/src/definitions/schema.rs b/crates/intersect-model/src/definitions/schema.rs
+index e7ccb95..d1e7f08 100644
+--- a/crates/intersect-model/src/definitions/schema.rs
++++ b/crates/intersect-model/src/definitions/schema.rs
+@@ -1779,15 +1779,13 @@ impl<A: RuntimeAlternative> crate::definitions::schema::SchemaRepresentation<A>
+                 Some(declaration) => self
+                     .datatypes
+                     .get(&field.target)
+-                    .filter(|datatype| {
+-                        datatype.declaration() == declaration && datatype.application().is_none()
+-                    })
++                    .filter(|datatype| datatype.declaration() == declaration)
+                     .is_some_and(|datatype| {
+                         datatype.codec().map_or_else(
+                             |_| {
+                                 datatype.serializable()
+                                     && conversions.is_some_and(|registry| {
+-                                        registry.has_provider(datatype.declaration())
++                                        registry.require_datatype(datatype).is_ok()
+                                     })
+                             },
+                             Builtin::nullable,

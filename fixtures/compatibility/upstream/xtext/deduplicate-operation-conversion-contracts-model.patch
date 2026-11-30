@@ -1,0 +1,100 @@
+--- a/crates/intersect-model/src/definitions/compiler.rs
++++ b/crates/intersect-model/src/definitions/compiler.rs
+@@ -885,6 +885,8 @@
+             observation,
+         )?;
+         conversion_contracts.sort_by(|a, b| a.datatype.cmp(&b.datatype));
++        // Multiple runtime keys can name the same source declaration and contract.
++        conversion_contracts.dedup();
+         let revision = if conversion_contracts.is_empty() {
+             revision
+         } else {
+@@ -5686,6 +5688,88 @@
+     }
+ 
+     #[test]
++    fn runtime_datatype_aliases_share_one_operation_conversion_contract() {
++        use crate::definitions::{
++            bundle::DefinitionBundle, conversion::ConversionContract, operations::ParameterType,
++        };
++
++        let datatype = standard_datatype("EJavaObject").unwrap();
++        let contract = ConversionContract {
++            declarations: vec![],
++            members: vec![],
++            datatype: datatype.declaration().clone(),
++            provider: ProviderId {
++                name: "ecore.java-object-scalar".into(),
++                version: "1".into(),
++            },
++            serializable: datatype.serializable(),
++        };
++        let bundle = DefinitionBundle {
++            version: 1,
++            sources: vec![standard_datatype_source()],
++            namespaces: vec![],
++        };
++        let registry = crate::conversion::build_catalog_policies(
++            &bundle,
++            std::slice::from_ref(&contract),
++            &[],
++            &[],
++        )
++        .unwrap();
++        let text = r##"<ecore:EPackage xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
++            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="p" nsURI="urn:aliases">
++            <eClassifiers xsi:type="ecore:EClass" name="Owner">
++                <eOperations name="same" eType="#//second">
++                    <eParameters name="value" eType="#//first"/>
++                </eOperations>
++            </eClassifiers>
++        </ecore:EPackage>"##;
++        let document = Document::parse(DefinitionSource::new(
++            "memory:/operation-aliases.ecore",
++            SourceKind::Ecore,
++            text,
++        ))
++        .unwrap();
++        let mut root = Xml::from_node(&document.root, text).unwrap();
++        let schema = lower_schema_with_datatypes(
++            &mut root,
++            "operation-aliases".into(),
++            BTreeMap::new(),
++            BTreeMap::from([
++                ("first".into(), datatype.clone()),
++                ("second".into(), datatype),
++            ]),
++            Some(&registry),
++            SchemaLoweringPolicy {
++                allow_unbound_transient: false,
++                validate_projected_operations: true,
++                move_feature_declarations: false,
++                constructor_contracts: vec![],
++                reference_top: None,
++                attribute_domain_defaults: BTreeMap::new(),
++            },
++            &ParserObservation::new(&InvocationContext::default()),
++        )
++        .unwrap();
++
++        assert_eq!(schema.conversion_contracts, std::slice::from_ref(&contract));
++        let operation = &schema.classes["Owner"].operations[0];
++        let expected = ParameterType::Classifier {
++            declaration: contract.datatype,
++        };
++        assert_eq!(
++            schema.operation_signature(operation).unwrap().parameters,
++            vec![expected.clone()]
++        );
++        assert_eq!(
++            schema
++                .operation_parameter_type(operation.result.target.as_ref().unwrap())
++                .unwrap(),
++            expected
++        );
++    }
++
++    #[test]
+     fn retained_conversion_contract_preflights_literal_copy_and_vector_boundaries() {
+         use crate::definitions::{conversion::ConversionContract, resources::DeclarationId};
+         let source = DefinitionSource::new("memory:x", SourceKind::Ecore, "<a/>");

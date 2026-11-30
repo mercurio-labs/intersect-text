@@ -1,0 +1,3311 @@
+[
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.Dot.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2008, 2017 itemis AG and others.\n *\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *    Michael Clay    - initial API and implementation (bug #277380)\n *    Fabian Steeg    - updates for current Xtext and minor tweaks\n *    Alexander Ny\u00dfen - fixed generation problems w.r.t. terminals (bug #429512)\n *                    - fixed problems resulting from non-optional subgraph names\n *                      and shadowing of IDs by CompassPt literals (bug #430132)\n *                    - completely refactored grammar to be more consistent to\n *                      Dot language definition (bug #451097)\n *                    - transferred CompassPt into terminal rule to realize case\n *                      insensitive keywords properly (bug #454626)\n *                    - refactored grammar to be unambiguous (not relying on\n *                      backtracking)\n *                    - integration of HTML-string terminals (bug #321775)\n *                    - introduction of ID for terminals (bug #507413)\n *     Tamas Miklossy - modify grammar to allow empty attribute lists (bug #461506)\n *                    - modify grammar to allow compassPt as port name (bug #526814)\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.Dot hidden(WS, ML_COMMENT, SL_COMMENT)\n\ngenerate dot \"http://www.eclipse.org/gef/dot/internal/language/Dot\"\n\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nimport \"http://www.eclipse.org/gef/dot/internal/language/DotTerminals\" as terminals\n\nDotAst:\n\t(graphs+=DotGraph)*;\n\nDotGraph:\n\t(strict?=\"strict\")? type=GraphType (name=ID)? \"{\"\n\t(stmts+=Stmt)*\n\t\"}\";\n\n\t// XXX: We need to handle EdgeStmtSubgraph together with Subgraph, or the grammar would be ambiguous\nStmt:\n\t(NodeStmt | EdgeStmtNode | AttrStmt | Attribute | SubgraphOrEdgeStmtSubgraph) \";\"?;\n\nEdgeStmtNode:\n\tnode=NodeId (edgeRHS+=EdgeRhs)+ (attrLists+=AttrList)*;\n\nEdgeStmtSubgraph:\n\tsubgraph=Subgraph (edgeRHS+=EdgeRhs)+ (attrLists+=AttrList)*;\n\nNodeStmt:\n\tnode=NodeId (attrLists+=AttrList)*;\n\nAttrStmt:\n\ttype=AttributeType (attrLists+=AttrList)+;\n\nAttrList:\n\t{AttrList}\n\t\"[\" (attributes+=Attribute (\",\" | \";\")?)* \"]\";\n\nAttribute:\n\tname=ID \"=\" value=ID;\n\n\t// XXX: We perform an assign action, so the parse tree is rewritten in case a subgraph is specified through an EdgeStmt\nSubgraphOrEdgeStmtSubgraph:\n\tSubgraph ({EdgeStmtSubgraph.subgraph=current} (edgeRHS+=EdgeRhs)+ (attrLists+=AttrList)*)?;\n\nSubgraph:\n\t{Subgraph} (\"subgraph\" (name=ID)?)? \"{\" (stmts+=Stmt)* \"}\";\n\nPort:\n\t\":\" (=> compass_pt=COMPASS_PT |\n\t\t\tname=ID |\n\t\t\tname=ID \":\" compass_pt=COMPASS_PT);\n\nEdgeRhs:\n\t(EdgeRhsNode | EdgeRhsSubgraph);\n\nEdgeRhsNode:\n\top=EdgeOp node=NodeId;\n\nEdgeRhsSubgraph:\n\top=EdgeOp subgraph=Subgraph;\n\nNodeId:\n\tname=ID (port=Port)?;\n\n\t// XXX: While node, edge, graph, digraph, subgraph, and strict are keywords (and thus not allowed as part of an ID), compass point values are no keywords (and may thus be used as ID)\nID returns terminals::ID:\n\tNUMERAL | COMPASS_PT | STRING | QUOTED_STRING | HTML_STRING ;\n\nenum EdgeOp:\n\tdirected=\"->\" | undirected=\"--\";\n\nenum GraphType:\n\tgraph=\"graph\" | digraph=\"digraph\";\n\nenum AttributeType:\n\tgraph=\"graph\" | node=\"node\" | edge=\"edge\";\n\nterminal NUMERAL:\n\t('-')? ('.' ('0'..'9')+) | ('0'..'9')+ ('.' ('0'..'9')*)?;\n\n\t// XXX: While keywords are case insensitive, compass point values are not; we thus parse them as terminals\nterminal COMPASS_PT:\n\t'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw' | 'c' | '_';\n\n\t// XXX: Any string of alphabetic ([a-zA-Z\\200-\\377]) characters, underscores ('_') or digits ([0-9]), not beginning with a digit;\nterminal STRING:\n\t('a'..'z' | 'A'..'Z' | '\\u0080'..'\\u00FF' | '_') ('a'..'z' | 'A'..'Z' | '\\u0080'..'\\u00FF' | '_' | '0'..'9')*;\n\nterminal QUOTED_STRING:\n\t('\"' ('\\\\' '\"' | !('\"'))* '\"');\n\nterminal HTML_STRING : '<' (HTML_TAG_OPEN | HTML_TAG_CLOSE | HTML_CHARS)* '>';\nterminal fragment HTML_TAG_OPEN : '<';\nterminal fragment HTML_TAG_CLOSE : '>';\nterminal fragment HTML_CHARS : (!('<'|'>'))+;\n\nterminal ML_COMMENT:\n\t'/*'->'*/';\n\nterminal SL_COMMENT:\n\t('//' | '#') !('\\n' | '\\r')* ('\\r'? '\\n')?;\n\nterminal WS:\n\t(' ' | '\\t' | '\\r' | '\\n' | '\\f')+;\n\nterminal ANY_OTHER:\n\t.;\n",
+    "metamodel": "DotTerminals.ecore",
+    "inference": true,
+    "first_parser_rule": true,
+    "standard_ecore_genmodel": true,
+    "case_insensitive_keywords": true,
+    "cases": [
+      {
+        "text": "graph { }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": null,
+              "stmts": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "DiGraph G { a -> b; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": {
+                "kind": "STRING",
+                "text": "G",
+                "value": "G"
+              },
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "directed",
+                "literal": "->",
+                "value": 0
+              },
+              "node": {
+                "object": 5,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "STRICT graph x { n:ne -- s:SW [label=\"hello\"]; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": true,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": {
+                "kind": "STRING",
+                "text": "x",
+                "value": "x"
+              },
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": [
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "n",
+                "value": "n"
+              },
+              "port": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port",
+            "values": {
+              "compass_pt": "ne",
+              "name": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "undirected",
+                "literal": "--",
+                "value": 1
+              },
+              "node": {
+                "object": 6,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "s",
+                "value": "s"
+              },
+              "port": {
+                "object": 7,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port",
+            "values": {
+              "compass_pt": null,
+              "name": {
+                "kind": "STRING",
+                "text": "SW",
+                "value": "SW"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 9,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "label",
+                "value": "label"
+              },
+              "value": {
+                "kind": "QUOTED_STRING",
+                "text": "\"hello\"",
+                "value": "hello"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "digraph { subgraph cluster { a; b; } -> c; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtSubgraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtSubgraph",
+            "values": {
+              "subgraph": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph"
+              },
+              "edgeRHS": [
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "cluster",
+                "value": "cluster"
+              },
+              "stmts": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 5,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 7,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "directed",
+                "literal": "->",
+                "value": 0
+              },
+              "node": {
+                "object": 9,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "c",
+                "value": "c"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "graph { 1 [label=<<B>bold</B>>] }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "NUMERAL",
+                "text": "1",
+                "value": "1"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "label",
+                "value": "label"
+              },
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting '>'",
+            "utf16_start": 17,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "graph Empty {} DIGRAPH Another { n; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": {
+                "kind": "STRING",
+                "text": "Empty",
+                "value": "Empty"
+              },
+              "stmts": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": {
+                "kind": "STRING",
+                "text": "Another",
+                "value": "Another"
+              },
+              "stmts": [
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "n",
+                "value": "n"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "strict digraph \"ordered graphs\" { graph [rankdir=LR]; node [shape=box][style=plain]; edge [color=blue]; a;b;a -> b -> c [weight=2]; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": true,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": {
+                "kind": "QUOTED_STRING",
+                "text": "\"ordered graphs\"",
+                "value": "ordered graphs"
+              },
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrStmt"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrStmt"
+                },
+                {
+                  "object": 10,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrStmt"
+                },
+                {
+                  "object": 13,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 15,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 17,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrStmt",
+            "values": {
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "attrLists": [
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "rankdir",
+                "value": "rankdir"
+              },
+              "value": {
+                "kind": "STRING",
+                "text": "LR",
+                "value": "LR"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrStmt",
+            "values": {
+              "type": {
+                "name": "node",
+                "literal": "node",
+                "value": 1
+              },
+              "attrLists": [
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                },
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "shape",
+                "value": "shape"
+              },
+              "value": {
+                "kind": "STRING",
+                "text": "box",
+                "value": "box"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 9,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "style",
+                "value": "style"
+              },
+              "value": {
+                "kind": "STRING",
+                "text": "plain",
+                "value": "plain"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrStmt",
+            "values": {
+              "type": {
+                "name": "edge",
+                "literal": "edge",
+                "value": 2
+              },
+              "attrLists": [
+                {
+                  "object": 11,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 12,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "color",
+                "value": "color"
+              },
+              "value": {
+                "kind": "STRING",
+                "text": "blue",
+                "value": "blue"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 14,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 16,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 18,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [
+                {
+                  "object": 19,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                },
+                {
+                  "object": 21,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": [
+                {
+                  "object": 23,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "directed",
+                "literal": "->",
+                "value": 0
+              },
+              "node": {
+                "object": 20,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "directed",
+                "literal": "->",
+                "value": 0
+              },
+              "node": {
+                "object": 22,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "c",
+                "value": "c"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 24,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "weight",
+                "value": "weight"
+              },
+              "value": {
+                "kind": "NUMERAL",
+                "text": "2",
+                "value": "2"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "digraph { ratio=1.5; color=blue; a[]; b[shape=box,color=red;label=\"B\"]; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                },
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "ratio",
+                "value": "ratio"
+              },
+              "value": {
+                "kind": "NUMERAL",
+                "text": "1.5",
+                "value": "1.5"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "color",
+                "value": "color"
+              },
+              "value": {
+                "kind": "STRING",
+                "text": "blue",
+                "value": "blue"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 5,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": [
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 8,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": [
+                {
+                  "object": 9,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 10,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                },
+                {
+                  "object": 11,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                },
+                {
+                  "object": 12,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "shape",
+                "value": "shape"
+              },
+              "value": {
+                "kind": "STRING",
+                "text": "box",
+                "value": "box"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "color",
+                "value": "color"
+              },
+              "value": {
+                "kind": "STRING",
+                "text": "red",
+                "value": "red"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "label",
+                "value": "label"
+              },
+              "value": {
+                "kind": "QUOTED_STRING",
+                "text": "\"B\"",
+                "value": "B"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "graph { { a; b; } -- subgraph right { c; {d;} } -- e [weight=2]; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtSubgraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtSubgraph",
+            "values": {
+              "subgraph": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph"
+              },
+              "edgeRHS": [
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsSubgraph"
+                },
+                {
+                  "object": 15,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": [
+                {
+                  "object": 17,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph",
+            "values": {
+              "name": null,
+              "stmts": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 5,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 7,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsSubgraph",
+            "values": {
+              "op": {
+                "name": "undirected",
+                "literal": "--",
+                "value": 1
+              },
+              "subgraph": {
+                "object": 9,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "right",
+                "value": "right"
+              },
+              "stmts": [
+                {
+                  "object": 10,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 12,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 11,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "c",
+                "value": "c"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph",
+            "values": {
+              "name": null,
+              "stmts": [
+                {
+                  "object": 13,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 14,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "d",
+                "value": "d"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "undirected",
+                "literal": "--",
+                "value": 1
+              },
+              "node": {
+                "object": 16,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "e",
+                "value": "e"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 18,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "weight",
+                "value": "weight"
+              },
+              "value": {
+                "kind": "NUMERAL",
+                "text": "2",
+                "value": "2"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "digraph { a:n:sw -> b:port:ne -> subgraph right { z; } -> c; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                },
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsSubgraph"
+                },
+                {
+                  "object": 12,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port",
+            "values": {
+              "compass_pt": "sw",
+              "name": {
+                "kind": "STRING",
+                "text": "n",
+                "value": "n"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "directed",
+                "literal": "->",
+                "value": 0
+              },
+              "node": {
+                "object": 6,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": {
+                "object": 7,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port",
+            "values": {
+              "compass_pt": "ne",
+              "name": {
+                "kind": "STRING",
+                "text": "port",
+                "value": "port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsSubgraph",
+            "values": {
+              "op": {
+                "name": "directed",
+                "literal": "->",
+                "value": 0
+              },
+              "subgraph": {
+                "object": 9,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "right",
+                "value": "right"
+              },
+              "stmts": [
+                {
+                  "object": 10,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 11,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "z",
+                "value": "z"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "directed",
+                "literal": "->",
+                "value": 0
+              },
+              "node": {
+                "object": 13,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "c",
+                "value": "c"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "graph { node [label=\"one \\\"two\\\"\"]; caf\u00e9 [fixedsize=true]; _.5; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrStmt"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 9,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 11,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrStmt",
+            "values": {
+              "type": {
+                "name": "node",
+                "literal": "node",
+                "value": 1
+              },
+              "attrLists": [
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "label",
+                "value": "label"
+              },
+              "value": {
+                "kind": "QUOTED_STRING",
+                "text": "\"one \\\"two\\\"\"",
+                "value": "one \"two\""
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 6,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": [
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "caf\u00e9",
+                "value": "caf\u00e9"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "fixedsize",
+                "value": "fixedsize"
+              },
+              "value": {
+                "kind": "STRING",
+                "text": "true",
+                "value": "true"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 10,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "_",
+                "value": "_"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 12,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "NUMERAL",
+                "text": ".5",
+                "value": ".5"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "digraph { \"foo\nbar\":port -> caf\u00e9; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "QUOTED_STRING",
+                "text": "\"foo\nbar\"",
+                "value": "foo\nbar"
+              },
+              "port": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port",
+            "values": {
+              "compass_pt": null,
+              "name": {
+                "kind": "STRING",
+                "text": "port",
+                "value": "port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "directed",
+                "literal": "->",
+                "value": 0
+              },
+              "node": {
+                "object": 6,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "caf\u00e9",
+                "value": "caf\u00e9"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "graph { -.5 -- .8; 12. -- 4; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "NUMERAL",
+                "text": "-.5",
+                "value": "-.5"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "undirected",
+                "literal": "--",
+                "value": 1
+              },
+              "node": {
+                "object": 5,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "NUMERAL",
+                "text": ".8",
+                "value": ".8"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 7,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "NUMERAL",
+                "text": "12.",
+                "value": "12."
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "undirected",
+                "literal": "--",
+                "value": 1
+              },
+              "node": {
+                "object": 9,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "NUMERAL",
+                "text": "4",
+                "value": "4"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "GRAPH { /* hidden */ n:NE; # preprocessor comment\n a:port:c; // tail\n S; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "n",
+                "value": "n"
+              },
+              "port": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port",
+            "values": {
+              "compass_pt": null,
+              "name": {
+                "kind": "STRING",
+                "text": "NE",
+                "value": "NE"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 6,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": {
+                "object": 7,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port",
+            "values": {
+              "compass_pt": "c",
+              "name": {
+                "kind": "STRING",
+                "text": "port",
+                "value": "port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 9,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "S",
+                "value": "S"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "graph G { subgraph cluster { subgraph { a; b; }; c } d; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": {
+                "kind": "STRING",
+                "text": "G",
+                "value": "G"
+              },
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph"
+                },
+                {
+                  "object": 10,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "cluster",
+                "value": "cluster"
+              },
+              "stmts": [
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph"
+                },
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph",
+            "values": {
+              "name": null,
+              "stmts": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 5,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 7,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 9,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "c",
+                "value": "c"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 11,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "d",
+                "value": "d"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "digraph { rank=same; a [label=<text>]; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "rank",
+                "value": "rank"
+              },
+              "value": {
+                "kind": "STRING",
+                "text": "same",
+                "value": "same"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": [
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "label",
+                "value": "label"
+              },
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting '>'",
+            "utf16_start": 30,
+            "utf16_end": 40
+          }
+        ]
+      },
+      {
+        "text": "graph { \"\" -- \"node\"; n:_; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "QUOTED_STRING",
+                "text": "\"\"",
+                "value": ""
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "undirected",
+                "literal": "--",
+                "value": 1
+              },
+              "node": {
+                "object": 5,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "QUOTED_STRING",
+                "text": "\"node\"",
+                "value": "node"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 7,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "n",
+                "value": "n"
+              },
+              "port": {
+                "object": 8,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port",
+            "values": {
+              "compass_pt": "_",
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "digraph { a [label=]; b; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "label",
+                "value": "label"
+              },
+              "value": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 7,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 19,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "graph { a -- ; b; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                },
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [],
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 5,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '--'",
+            "utf16_start": 10,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "digraph { a -> b [color=red; c; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": [
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "directed",
+                "literal": "->",
+                "value": 0
+              },
+              "node": {
+                "object": 5,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                },
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "color",
+                "value": "color"
+              },
+              "value": {
+                "kind": "STRING",
+                "text": "red",
+                "value": "red"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "c",
+                "value": "c"
+              },
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input ';' expecting '='",
+            "utf16_start": 30,
+            "utf16_end": 31
+          },
+          {
+            "message": "missing ']' at '}'",
+            "utf16_start": 32,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "digraph { a:p:WEST ; b; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "p",
+                "value": "p"
+              },
+              "port": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Port",
+            "values": {
+              "compass_pt": null,
+              "name": {
+                "kind": "STRING",
+                "text": "WEST",
+                "value": "WEST"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 6,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'WEST'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "graph { a [label=\"unterminated] }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//AttrList",
+            "values": {
+              "attributes": [
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Attribute",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "label",
+                "value": "label"
+              },
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting '\"'",
+            "utf16_start": 17,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "digraph open { subgraph { n; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "digraph",
+                "literal": "digraph",
+                "value": 1
+              },
+              "name": {
+                "kind": "STRING",
+                "text": "open",
+                "value": "open"
+              },
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//Subgraph",
+            "values": {
+              "name": null,
+              "stmts": [
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeStmt",
+            "values": {
+              "node": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "n",
+                "value": "n"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting '}'",
+            "utf16_start": 29,
+            "utf16_end": 30
+          }
+        ]
+      },
+      {
+        "text": "graph { a -> b; } trailing",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotAst",
+            "values": {
+              "graphs": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//DotGraph",
+            "values": {
+              "strict": false,
+              "type": {
+                "name": "graph",
+                "literal": "graph",
+                "value": 0
+              },
+              "name": null,
+              "stmts": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeStmtNode",
+            "values": {
+              "node": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              },
+              "edgeRHS": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode"
+                }
+              ],
+              "attrLists": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "a",
+                "value": "a"
+              },
+              "port": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//EdgeRhsNode",
+            "values": {
+              "op": {
+                "name": "directed",
+                "literal": "->",
+                "value": 0
+              },
+              "node": {
+                "object": 5,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/Dot#//NodeId",
+            "values": {
+              "name": {
+                "kind": "STRING",
+                "text": "b",
+                "value": "b"
+              },
+              "port": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'trailing' expecting EOF",
+            "utf16_start": 18,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "// no graph\n",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      }
+    ],
+    "namespace": "http://www.eclipse.org/gef/dot/internal/language/DotTerminals",
+    "gef_dot_host": true
+  }
+]

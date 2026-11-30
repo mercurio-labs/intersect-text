@@ -1,0 +1,69 @@
+--- a/crates/intersect-model/src/definitions/compiler.rs
++++ b/crates/intersect-model/src/definitions/compiler.rs
+@@ -1068,9 +1068,19 @@
+             {
+                 return Err(node.unsupported("Only EClass classifiers are supported"));
+             }
++            // Classifier instance names are source metadata. Runtime identity
++            // and inheritance come from the metamodel declarations.
+             attrs(
+                 node,
+-                &["xsi:type", "name", "abstract", "interface", "eSuperTypes"],
++                &[
++                    "xsi:type",
++                    "name",
++                    "abstract",
++                    "interface",
++                    "eSuperTypes",
++                    "instanceClassName",
++                    "instanceTypeName",
++                ],
+             )?;
+             let name = required_observed(node, "name", Some(observation))?;
+             if schema.enumerations.contains_key(&name) || schema.datatypes.contains_key(&name) {
+--- a/crates/intersect-model/tests/frozen_engine.rs
++++ b/crates/intersect-model/tests/frozen_engine.rs
+@@ -41,6 +41,43 @@
+ }
+ fn ok<T, E: std::fmt::Display>(result: Result<T, E>) -> T {
+     result.unwrap_or_else(|e| panic!("{e}"))
++}
++
++#[test]
++fn class_instance_names_preserve_declarative_identity_and_inheritance() {
++    let source = r#"rcore 1;
++package host_names version "1";
++metamodel "urn:intersect:host-names" prefix h {
++  class Entry instanceClass "java.util.Map$Entry" {
++    attr key: String [0,1];
++  }
++  class Other instanceClass "java.util.Map$Entry" {}
++  class Derived instanceType "example.Missing<java.lang.String>" extends Entry {}
++}"#;
++    let package = ok(intersect_model::compile_rcore_at(
++        "memory:/host-names.rcore",
++        source,
++    ));
++    let schema = package.schema();
++    let entry = key(schema, "Entry");
++    let other = key(schema, "Other");
++    let derived = key(schema, "Derived");
++    assert_ne!(entry, other);
++
++    let mut model = ok(BasicModel::new(schema.clone()));
++    ok(model.create("derived", &derived, R0));
++    ok(model.create("other", &other, R0));
++    ok(model.set_many(&[("derived", "key", json!("alpha"))]));
++    assert!(model.set_many(&[("other", "key", json!("beta"))]).is_err());
++    ok(model.validate());
++    let graph = ok(storage::export(&model.into_store()));
++    let object = graph
++        .elements
++        .iter()
++        .find(|element| element.id == "derived")
++        .unwrap();
++    assert_eq!(object.class, derived);
++    assert_eq!(object.values.get("key"), Some(&json!("alpha")));
+ }
+ 
+ /// Identical graph through both engines: names, a link chain, a containment

@@ -1,0 +1,133 @@
+[
+  {
+    "grammar": "audit.UnorderedLookaheadLateCommit.xtext",
+    "source": "grammar audit.UnorderedLookaheadLateCommit with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:lookahead:UnorderedLookaheadLateCommit\"\nModel: {Model} (('set' short=ID)? & ('set' long=ID '!')?) 'end';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:UnorderedLookaheadLateCommit#//Model",
+            "values": {
+              "short": null,
+              "long": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "set x end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:UnorderedLookaheadLateCommit#//Model",
+            "values": {
+              "short": "x",
+              "long": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "set x! end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:UnorderedLookaheadLateCommit#//Model",
+            "values": {
+              "short": "x",
+              "long": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '!' expecting 'end'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "set x set y! end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:UnorderedLookaheadLateCommit#//Model",
+            "values": {
+              "short": "x",
+              "long": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "set x! set y end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:UnorderedLookaheadLateCommit#//Model",
+            "values": {
+              "short": "x",
+              "long": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '!' expecting 'end'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:UnorderedLookaheadLateCommit#//Model",
+            "values": {
+              "short": null,
+              "long": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'set' expecting 'end'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "set x set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:UnorderedLookaheadLateCommit#//Model",
+            "values": {
+              "short": "x",
+              "long": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'set' expecting 'end'",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 2,
+    "parser_backtracking": true
+  }
+]

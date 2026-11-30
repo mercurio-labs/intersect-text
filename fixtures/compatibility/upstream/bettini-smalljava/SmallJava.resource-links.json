@@ -1,0 +1,359 @@
+[
+  {
+    "grammar": "org.example.smalljava.SmallJava.xtext",
+    "source": "grammar org.example.smalljava.SmallJava with org.eclipse.xtext.common.Terminals\n\ngenerate smallJava \"http://www.example.org/smalljava/SmallJava\"\n\nSJProgram:\n\t('package' name=QualifiedName ';')?\n\timports+=SJImport*\n\tclasses+=SJClass*;\n\nSJImport:\n\t'import' importedNamespace=QualifiedNameWithWildcard ';';\n\nQualifiedName: ID ('.' ID)* ;\n\nQualifiedNameWithWildcard: QualifiedName '.*'? ;\n\nSJClass:\n\t'class' name=ID ('extends' superclass=[SJClass|QualifiedName])? '{'\n\t\tmembers+=SJMember*\n\t'}';\n\nSJMember:\n\tSJField | SJMethod;\n\nSJField:\n\taccess=SJAccessLevel? SJTypedDeclaration ';';\n\nSJMethod:\n\taccess=SJAccessLevel? SJTypedDeclaration\n\t'(' (params+=SJParameter (',' params+=SJParameter)*)? ')'\n\tbody=SJBlock;\n\nenum SJAccessLevel:\n\tPRIVATE='private' | PROTECTED='protected' | PUBLIC='public';\n\nSJParameter:\n\tSJTypedDeclaration;\n\nSJBlock:\n\t{SJBlock} '{' statements+=SJStatement* '}';\n\nSJStatement:\n\tSJVariableDeclaration |\n\tSJReturn |\n\tSJExpression ';' |\n\tSJIfStatement;\n\nSJVariableDeclaration:\n\tSJTypedDeclaration '=' expression=SJExpression ';';\n\nSJReturn:\n\t'return' expression=SJExpression ';';\n\nSJIfStatement:\n\t'if' '(' expression=SJExpression ')' thenBlock=SJIfBlock\n\t(=>'else' elseBlock=SJIfBlock)?;\n\nSJIfBlock returns SJBlock:\n\tstatements+=SJStatement\n\t| SJBlock;\n\nSJSymbol:\n\tSJVariableDeclaration | SJParameter;\n\nfragment SJTypedDeclaration *:\n\ttype=[SJClass|QualifiedName] name=ID\n;\n\nSJNamedElement:\n\tSJClass | SJMember | SJSymbol\n;\n\nSJExpression:\n\tSJAssignment;\n\nSJAssignment returns SJExpression:\n\tSJSelectionExpression\n\t({SJAssignment.left=current} '=' right=SJExpression)?; // Right associativity\n\nSJSelectionExpression returns SJExpression:\n\tSJTerminalExpression\n\t(\n\t\t{SJMemberSelection.receiver=current} '.'\n\t\tmember=[SJMember]\n\t\t(methodinvocation?='('\n\t\t\t(args+=SJExpression (',' args+=SJExpression)*)? ')'\n\t\t)?\n\t)*;\n\nSJTerminalExpression returns SJExpression:\n\t{SJStringConstant} value=STRING |\n\t{SJIntConstant} value=INT |\n\t{SJBoolConstant} value=('true' | 'false') |\n\t{SJThis} 'this' |\n\t{SJSuper} 'super' |\n\t{SJNull} 'null' |\n\t{SJSymbolRef} symbol=[SJSymbol] |\n\t{SJNew} 'new' type=[SJClass|QualifiedName] '(' ')' |\n\t'(' SJExpression ')';\n",
+    "inference": true,
+    "cases": [],
+    "resource_link_projection": {
+      "owner_class": "SJClass",
+      "feature": "superclass"
+    },
+    "resource_sets": [
+      {
+        "sources": [
+          "package lib; class A {}",
+          "package app; import lib.*; class Child extends A {}"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "A",
+              "class": "SJClass",
+              "ordinal": 1
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package lib; class A {}",
+          "package app; import lib.A; class Child extends A {}"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "A",
+              "class": "SJClass",
+              "ordinal": 1
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package lib; class A {}",
+          "package app; class Child extends lib.A {}"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "A",
+              "class": "SJClass",
+              "ordinal": 1
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package lib; class A {}",
+          "package app; class Child extends A {}"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "start": 33,
+            "end": 34
+          }
+        ]
+      },
+      {
+        "sources": [
+          "package lib; class A {}",
+          "package app; import lib.*; class Child extends A {}"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "start": 47,
+            "end": 48
+          }
+        ]
+      },
+      {
+        "sources": [
+          "package lib; class A {}",
+          "package app; import lib.*; class Child extends A {}"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "A",
+              "class": "SJClass",
+              "ordinal": 1
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package east; class A {}",
+          "package west; class A {}",
+          "package app; import east.*; import west.*; class Child extends A {}"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "Child",
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 63,
+            "end": 64
+          }
+        ]
+      },
+      {
+        "sources": [
+          "package east; class A {}",
+          "package west; class A {}",
+          "package app; import east.*; import west.*; class A {} class Child extends A {}"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "Child",
+            "target": {
+              "resource": "memory:/2.lexicaltest",
+              "name": "A",
+              "class": "SJClass",
+              "ordinal": 3
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package lib; class A {}",
+          "package lib; class A {}",
+          "package app; import lib.*; class Child extends A {}"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "Child",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": "A",
+              "class": "SJClass",
+              "ordinal": 1
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package lib.sub; class A {}",
+          "package app; import lib.*; class Child extends sub.A {}"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "A",
+              "class": "SJClass",
+              "ordinal": 1
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package lib; class A {}",
+          "package app; /*🙂*/ class Child extends lib./*gap*/Missing {}"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "start": 40,
+            "end": 58
+          }
+        ]
+      },
+      {
+        "sources": [
+          "package lib; class A {}",
+          "package app; import lib.*; import lib.A; class Child extends A {}"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "A",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "A",
+              "class": "SJClass",
+              "ordinal": 1
+            }
+          }
+        ],
+        "link_diagnostics": []
+      }
+    ]
+  }
+]

@@ -320,6 +320,7 @@ fn geometric_shared_classifier_witness_depth_errors_and_holder_layout() -> Resul
         ParserPrediction {
             call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
             allow_empty_choices: false,
+            ordered_guard_choices: false,
             states,
             rules: Default::default(),
             decisions: Default::default(),

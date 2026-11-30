@@ -5,6 +5,7 @@ fn empty() -> ParserPrediction {
     ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states: Vec::new(),
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),

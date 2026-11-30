@@ -104,6 +104,7 @@ fn prediction(states: Vec<State>) -> ParserPrediction {
     ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states,
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),
@@ -435,6 +436,7 @@ fn opaque_boundary_only_removed_edge_scans_save_work_stops_and_follow_remain_opa
             3 => node(vec![Edge::Full {
                 target: 60,
                 stop: 60,
+                scope: None,
             }]),
             4 => State {
                 rule_stop: true,

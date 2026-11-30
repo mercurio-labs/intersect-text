@@ -1,0 +1,125 @@
+[
+  {
+    "grammar": "audit.CyclicUnorderedLiteral.xtext",
+    "inference": true,
+    "source": "grammar audit.CyclicUnorderedLiteral with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:lookahead:CyclicUnorderedLiteral\"\nModel: {Model} (('set' ('p' pieces+=ID)* 'member' value=ID)? & ('flag' mark=ID)?) 'set' ('p' tails+=ID)* 'tail' tail=ID 'end';\n",
+    "cases": [
+      {
+        "text": "set tail x end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:CyclicUnorderedLiteral#//Model",
+            "values": {
+              "pieces": [],
+              "value": null,
+              "mark": null,
+              "tails": [],
+              "tail": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "set p i p j member a flag z set p k tail x end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:CyclicUnorderedLiteral#//Model",
+            "values": {
+              "pieces": [
+                "i",
+                "j"
+              ],
+              "value": "a",
+              "mark": "z",
+              "tails": [
+                "k"
+              ],
+              "tail": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "set p i member a set p j member b set tail x end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:CyclicUnorderedLiteral#//Model",
+            "values": {
+              "pieces": [
+                "i"
+              ],
+              "value": "a",
+              "mark": null,
+              "tails": [],
+              "tail": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'member'",
+            "utf16_start": 17,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "set p i member a flag z set p j p k member b set tail x end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:CyclicUnorderedLiteral#//Model",
+            "values": {
+              "pieces": [
+                "i"
+              ],
+              "value": "a",
+              "mark": "z",
+              "tails": [
+                "j",
+                "k"
+              ],
+              "tail": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'member' expecting 'tail'",
+            "utf16_start": 36,
+            "utf16_end": 42
+          }
+        ]
+      },
+      {
+        "text": "set member a set member b set tail x end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:CyclicUnorderedLiteral#//Model",
+            "values": {
+              "pieces": [],
+              "value": "a",
+              "mark": null,
+              "tails": [],
+              "tail": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'member'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 5
+  }
+]

@@ -1,10 +1,10 @@
 //! Ported language-neutral frozen loading. See PROVENANCE.json. No I/O.
 use intersect_model::core::frozen::{
-    FeatureId, FrozenError, FrozenStore, LinkView, Model as FrozenModel, ObjId, Severity,
-    Validators, Violation,
+    Diagnostics, FeatureId, FrozenError, FrozenStore, LinkView, LinkedModel, Model as FrozenModel,
+    ModelBuilder, ObjId, Severity, Validators, Violation,
 };
 use intersect_model::frozen_scopes::RcoreScopes;
-use intersect_text::{Source, StoredEvaluation};
+use intersect_text::{Source, StoredEvaluation, UnresolvedReference};
 use serde::Serialize;
 use std::{cell::RefCell, collections::BTreeMap};
 /// What a load reports besides the model.
@@ -33,10 +33,10 @@ pub enum LoadPhase {
 /// problem; a validation rule (`LoadPhase::Check`) may also report warnings
 /// and information, which do not make a load unclean (`is_error`). `code` is
 /// the rule's issue code (for rules ported from the Pilot, the Pilot's code
-/// verbatim), the `Violation` variant name for a structural problem
-/// (`Multiplicity`, `TargetType`, ...), and none for parse and link problems.
-/// `rule` identifies the rule where several share a code; `feature` names the
-/// feature the problem concerns, when the rule names one.
+/// verbatim) or the `Violation` variant name for structural and link problems
+/// (`Multiplicity`, `TargetType`, `Unresolved`, ...).
+/// `rule` identifies the rule where several share a code. `feature` names
+/// the feature identified by a rule or failed reference.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct LoadDiagnostic {
     pub phase: LoadPhase,
@@ -116,6 +116,8 @@ impl FrozenLoad {
 /// top of a prepared library (`store` from `FrozenStore::from_model`, whose
 /// objects count as already linked and completed) alike. Parse diagnostics
 /// do not stop the load; a failing link, completion or validation does.
+/// The parser callback must materialize its references as stored proxies.
+/// This loader links scalar UTF-8 spellings.
 ///
 /// After structural validation, the language's validation rules
 /// (`bind validate` in `resolvers`) run over the objects this load added
@@ -130,32 +132,113 @@ impl FrozenLoad {
 /// not located in the source: locating them needs an export of the whole
 /// store, which a library-sized load should not pay for.
 pub fn load_frozen(
+    store: FrozenStore,
+    sources: &[Source],
+    parse: impl FnMut(&Source, &mut FrozenStore) -> Result<(StoredEvaluation, usize, usize), String>,
+    resolvers: &RcoreScopes<'_>,
+    observe: &dyn Fn(&'static str),
+) -> Result<FrozenLoad, String> {
+    load(store, sources, parse, resolvers, observe, None)
+}
+
+/// A pending slot in the Model link phase. The index counts resolved items
+/// in the owning feature's list as well as pending items.
+pub struct FrozenOccurrence<'view, 'model> {
+    pub view: &'view LinkView<'model>,
+    pub owner: ObjId,
+    pub feature: FeatureId,
+    pub spelling: &'model str,
+    pub index: Option<usize>,
+}
+
+/// Drives Model's demand-driven linking with a position for each pending proxy.
+/// The host supplies the candidate policy for scalar and exact spellings.
+/// The loader still runs the configured Rcore completion and validation phases.
+pub trait FrozenOccurrenceLinker {
+    fn link(
+        &self,
+        builder: ModelBuilder,
+        resolve: &dyn Fn(FrozenOccurrence<'_, '_>) -> Result<Option<ObjId>, FrozenError>,
+    ) -> Result<LinkedModel, Diagnostics>;
+
+    fn candidates(
+        &self,
+        occurrence: &FrozenOccurrence<'_, '_>,
+        reference: Option<&UnresolvedReference>,
+    ) -> Result<Vec<ObjId>, FrozenError>;
+}
+
+/// Load sources through the same phases as `load_frozen`, using a linker
+/// that retains individual proxy positions and accepts exact spelling keys.
+pub fn load_frozen_with_occurrences(
+    store: FrozenStore,
+    sources: &[Source],
+    parse: impl FnMut(&Source, &mut FrozenStore) -> Result<(StoredEvaluation, usize, usize), String>,
+    resolvers: &RcoreScopes<'_>,
+    observe: &dyn Fn(&'static str),
+    linker: &dyn FrozenOccurrenceLinker,
+) -> Result<FrozenLoad, String> {
+    load(store, sources, parse, resolvers, observe, Some(linker))
+}
+
+fn load(
     mut store: FrozenStore,
     sources: &[Source],
     mut parse: impl FnMut(&Source, &mut FrozenStore) -> Result<(StoredEvaluation, usize, usize), String>,
     resolvers: &RcoreScopes<'_>,
     observe: &dyn Fn(&'static str),
+    linker: Option<&dyn FrozenOccurrenceLinker>,
 ) -> Result<FrozenLoad, String> {
     let metamodel = store.metamodel().clone();
     let mut diagnostics = Vec::new();
     let mut proxies = 0;
     let mut unresolved_occurrences = 0;
-    let mut occurrences =
-        BTreeMap::<(String, String, String), Vec<intersect_text::UnresolvedReference>>::new();
+    let mut occurrences = BTreeMap::<(String, String, String), Vec<UnresolvedReference>>::new();
+    let mut positioned = BTreeMap::<(String, String, Option<usize>), UnresolvedReference>::new();
     for source in sources {
         match parse(source, &mut store) {
             Ok((evaluation, written, _)) => {
                 proxies += written;
                 unresolved_occurrences += evaluation.unresolved_references.len();
                 for reference in evaluation.unresolved_references {
-                    occurrences
-                        .entry((
+                    let required_linker = if reference.computed.is_some() {
+                        Some("a computed reference linker")
+                    } else if linker.is_none() && reference.exact_spelling.is_some() {
+                        Some("an exact-spelling reference linker")
+                    } else {
+                        None
+                    };
+                    if let Some(required_linker) = required_linker {
+                        return Err(format!(
+                            "Frozen loading requires {required_linker} for {}.{} at {}:{}..{}",
+                            reference.owner,
+                            reference.feature,
+                            reference.uri,
+                            reference.start,
+                            reference.end,
+                        ));
+                    }
+                    if linker.is_some() {
+                        let key = (
                             reference.owner.clone(),
                             reference.feature.clone(),
-                            reference.spelling.clone(),
-                        ))
-                        .or_default()
-                        .push(reference);
+                            reference.index,
+                        );
+                        if positioned.insert(key, reference).is_some() {
+                            return Err(
+                                "Duplicate source occurrence for a frozen proxy position".into()
+                            );
+                        }
+                    } else {
+                        occurrences
+                            .entry((
+                                reference.owner.clone(),
+                                reference.feature.clone(),
+                                reference.spelling.clone(),
+                            ))
+                            .or_default()
+                            .push(reference);
+                    }
                 }
                 diagnostics.extend(evaluation.diagnostics.into_iter().map(|d| LoadDiagnostic {
                     resource: Some(source.uri.clone()),
@@ -184,15 +267,31 @@ pub fn load_frozen(
             })
             .collect()
     };
-    let outcomes = RefCell::new(Vec::<LoadDiagnostic>::new());
+    let outcomes = RefCell::new(Vec::new());
     let counts = RefCell::new((0usize, 0usize));
     let navigation = RefCell::new(Vec::new());
-    let resolve = |view: &LinkView<'_>,
-                   owner: ObjId,
-                   feature: FeatureId,
-                   spelling: &str|
-     -> Result<Option<ObjId>, FrozenError> {
-        let found = resolvers.candidates(view, owner, feature, spelling);
+    let resolve = |occurrence: FrozenOccurrence<'_, '_>| -> Result<Option<ObjId>, FrozenError> {
+        let FrozenOccurrence {
+            view,
+            owner,
+            feature,
+            spelling,
+            index,
+        } = occurrence;
+        let owner_identity = view.identity(owner).unwrap_or("");
+        let feature_name = metamodel.feature_name(feature);
+        let reference = linker.and_then(|_| {
+            positioned.get(&(owner_identity.to_owned(), feature_name.to_owned(), index))
+        });
+        if reference.is_some_and(|reference| reference.spelling != spelling) {
+            return Err(FrozenError::Scope(
+                "Frozen proxy spelling differs from its source occurrence".into(),
+            ));
+        }
+        let found = match linker {
+            Some(linker) => linker.candidates(&occurrence, reference),
+            None => resolvers.candidates(view, owner, feature, spelling),
+        };
         let mut counts = counts.borrow_mut();
         counts.0 += 1;
         let unique = match &found {
@@ -202,49 +301,82 @@ pub fn load_frozen(
         if unique.is_some() {
             counts.1 += 1;
             if let Some(target) = unique.and_then(|id| view.identity(id)) {
-                let key = (
-                    view.identity(owner).unwrap_or("").to_owned(),
-                    metamodel.feature_name(feature).to_owned(),
-                    spelling.to_owned(),
-                );
-                for reference in occurrences.get(&key).into_iter().flatten() {
+                let mut navigate = |reference: &UnresolvedReference| {
                     navigation.borrow_mut().push(intersect_text::Reference {
                         uri: reference.uri.clone(),
                         start: reference.start,
                         end: reference.end,
                         target: target.to_owned(),
                     });
+                };
+                if linker.is_some() {
+                    reference.into_iter().for_each(&mut navigate);
+                } else {
+                    occurrences
+                        .get(&(
+                            owner_identity.to_owned(),
+                            feature_name.to_owned(),
+                            spelling.to_owned(),
+                        ))
+                        .into_iter()
+                        .flatten()
+                        .for_each(navigate);
                 }
             }
         } else {
-            let owner_id = owner;
-            let owner = view.identity(owner).unwrap_or("");
-            let feature = metamodel.feature_name(feature);
+            let feature = feature_name;
             let message = match &found {
                 Ok(candidates) if candidates.is_empty() => {
-                    format!("{owner}.{feature}: no element named '{spelling}'")
+                    format!("{owner_identity}.{feature}: no element named '{spelling}'")
                 }
                 Ok(candidates) => format!(
-                    "{owner}.{feature}: '{spelling}' is ambiguous ({} candidates)",
+                    "{owner_identity}.{feature}: '{spelling}' is ambiguous ({} candidates)",
                     candidates.len()
                 ),
-                Err(error) => format!("{owner}.{feature}: '{spelling}': {error}"),
+                Err(error) => format!("{owner_identity}.{feature}: '{spelling}': {error}"),
             };
-            // Located at the referencing element: its resource and span.
-            let mut diagnostic = unlocated(LoadPhase::Link, Some(owner), message);
-            diagnostic.resource = view.resource(owner_id).map(str::to_owned);
-            if let Some((start, end)) = view.span(owner_id).filter(|(s, e)| s < e) {
-                diagnostic.start = Some(start);
-                diagnostic.end = Some(end);
+            let mut diagnostic = unlocated(LoadPhase::Link, Some(owner_identity), message);
+            if let Some(reference) = reference {
+                diagnostic.resource = Some(reference.uri.clone());
+                diagnostic.start = Some(reference.start);
+                diagnostic.end = Some(reference.end);
+            } else {
+                diagnostic.resource = view.resource(owner).map(str::to_owned);
+                if let Some((start, end)) = view.span(owner).filter(|(s, e)| s < e) {
+                    diagnostic.start = Some(start);
+                    diagnostic.end = Some(end);
+                }
             }
-            outcomes.borrow_mut().push(diagnostic);
+            diagnostic.code = Some("Unresolved".to_owned());
+            diagnostic.feature = Some(feature.to_owned());
+            let key = (
+                owner_identity.to_owned(),
+                feature.to_owned(),
+                spelling.to_owned(),
+            );
+            outcomes.borrow_mut().push((key, diagnostic));
         }
         Ok(unique)
     };
     let builder = store.into_builder().map_err(|error| error.to_string())?;
-    let linked = builder.link(&resolve);
+    let linked = match linker {
+        Some(linker) => linker.link(builder, &resolve),
+        None => builder.link(&|view: &LinkView<'_>, owner, feature, spelling: &str| {
+            resolve(FrozenOccurrence {
+                view,
+                owner,
+                feature,
+                spelling,
+                index: None,
+            })
+        }),
+    };
     observe("link_end");
-    diagnostics.extend(outcomes.into_inner());
+    let mut reported = BTreeMap::new();
+    for (key, diagnostic) in outcomes.into_inner() {
+        *reported.entry(key).or_insert(0usize) += 1;
+        diagnostics.push(diagnostic);
+    }
     let (references, resolved) = counts.into_inner();
     let mut navigation = navigation.into_inner();
     navigation.sort_by(|a, b| {
@@ -265,7 +397,26 @@ pub fn load_frozen(
     };
     let linked = match linked {
         Ok(linked) => linked,
-        Err(found) => {
+        Err(mut found) => {
+            // Model records the unresolved proxy even when the resolver has
+            // already reported it. Consume one record per occurrence and
+            // carry through distinct failures, including reference cycles.
+            found.0.retain(|violation| {
+                let Violation::Unresolved {
+                    object,
+                    feature,
+                    spelling,
+                } = violation
+                else {
+                    return true;
+                };
+                let key = (object.clone(), feature.clone(), spelling.clone());
+                let Some(count) = reported.get_mut(&key).filter(|count| **count > 0) else {
+                    return true;
+                };
+                *count -= 1;
+                false
+            });
             diagnostics.extend(violations(LoadPhase::Link, &found.0));
             return Ok(result(None, diagnostics));
         }

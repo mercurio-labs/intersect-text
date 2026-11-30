@@ -1,0 +1,73 @@
+--- a/crates/intersect-model/src/definitions/resources.rs
++++ b/crates/intersect-model/src/definitions/resources.rs
+@@ -513,6 +513,22 @@
+             if ambiguous {
+                 return Err(fail(format!("Ambiguous resource revision: {address}")));
+             }
++            // Upstream Ecore documents also address the installed library
++            // by its workspace URI. Use the exact declared source only after
++            // checking for a resource mounted at that address.
++            if selected.is_none()
++                && address == "platform:/resource/org.eclipse.emf.ecore/model/Ecore.ecore"
++            {
++                let standard = crate::definitions::compiler::standard_datatype_source_id();
++                if self.resources.get(standard).is_some_and(|resource| {
++                    crate::definitions::compiler::is_pinned_standard_ecore(
++                        &resource.document.source,
++                    )
++                }) && allowed(standard)?
++                {
++                    selected = Some(standard);
++                }
++            }
+             match selected {
+                 Some(id) => {
+                     observation.serialized(id, from)?;
+@@ -1240,6 +1256,47 @@
+         }
+     }
+ 
++    #[test]
++    fn workspace_ecore_address_resolves_only_declared_exact_sources() {
++        use crate::definitions::compiler::standard_datatype_source;
++
++        const ADDRESS: &str = "platform:/resource/org.eclipse.emf.ecore/model/Ecore.ecore";
++        let href = format!("{ADDRESS}#//EString");
++        let mut bundle = fixture();
++        let from = bundle.sources[0].id.clone();
++        let standard = standard_datatype_source();
++        bundle.sources.push(standard.clone());
++        let resolve =
++            |bundle: &DefinitionBundle| ResourceSet::new(bundle).unwrap().resolve(&from, &href);
++        assert!(resolve(&bundle).is_err());
++
++        bundle.sources[0].dependencies.push(standard.id.clone());
++        let selected = ResourceSet::new(&bundle).unwrap();
++        let target = selected.resolve(&from, &href).unwrap();
++        assert_eq!(
++            target,
++            selected
++                .resolve(&from, "http://www.eclipse.org/emf/2002/Ecore#//EString")
++                .unwrap()
++        );
++
++        let mounted = DefinitionSource::new(ADDRESS, SourceKind::Ecore, &standard.text);
++        bundle.sources.push(mounted.clone());
++        assert_eq!(resolve(&bundle).unwrap(), target);
++        bundle.sources[0].dependencies.push(mounted.id.clone());
++        assert_eq!(resolve(&bundle).unwrap().source, mounted.id);
++
++        bundle.sources.pop();
++        let modified = DefinitionSource::new(
++            &standard.id.uri,
++            SourceKind::Ecore,
++            format!("{}\n", standard.text),
++        );
++        bundle.sources[0].dependencies = vec![modified.id.clone()];
++        *bundle.sources.last_mut().unwrap() = modified;
++        assert!(resolve(&bundle).is_err());
++    }
++
+     struct Meter {
+         calls: Cell<usize>,
+         stop: usize,

@@ -30,11 +30,24 @@ impl ParserPrediction {
         measured: Option<&RecursiveAnalysisCounters>,
         exact: Option<&AdjacentWorkObservation>,
     ) -> Result<bool, String> {
+        self.recursion_and_return_witness(entry, depth_limit, remaining, measured, exact)
+            .map(|(recursive, _)| recursive)
+    }
+
+    pub(super) fn recursion_and_return_witness(
+        &self,
+        entry: usize,
+        depth_limit: usize,
+        remaining: &mut usize,
+        measured: Option<&RecursiveAnalysisCounters>,
+        exact: Option<&AdjacentWorkObservation>,
+    ) -> Result<(bool, bool), String> {
         // The root return is never followed. Its placeholder equals a real state
         // so no sentinel graph identity or synthetic token is introduced.
         let mut pending = VecDeque::from([(entry, vec![(entry, entry)])]);
         let mut visited = BTreeSet::new();
         let mut peak = 1usize;
+        let mut returned = false;
         while let Some((state_id, calls)) = pending.pop_front() {
             observed_recursive_charge(
                 remaining,
@@ -55,6 +68,8 @@ impl ParserPrediction {
                 if calls.len() > 1 {
                     let (_, follow) = calls.last().ok_or("Missing recursion return")?;
                     pending.push_back((*follow, calls[..calls.len() - 1].to_vec()));
+                } else {
+                    returned = true;
                 }
                 continue;
             }
@@ -80,7 +95,7 @@ impl ParserPrediction {
                             // site. Reserve its additional depth, including any
                             // completed subcalls traversed before the witness.
                             if peak.saturating_add(calls.len() - index) <= depth_limit {
-                                return Ok(true);
+                                return Ok((true, returned));
                             }
                             continue;
                         }
@@ -94,7 +109,7 @@ impl ParserPrediction {
                 }
             }
         }
-        Ok(false)
+        Ok((false, returned))
     }
 }
 

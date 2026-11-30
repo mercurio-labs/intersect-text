@@ -146,6 +146,7 @@ impl<'program> PreparedRuntimePredictionContext<'program> {
                     decision,
                     recursive_first,
                     boundary: None,
+                    scoped_predicate: None,
                 },
                 &mut PreparationInput,
                 remaining,
@@ -270,6 +271,7 @@ fn verification_key(value: CompletionVerification) -> u8 {
         CompletionVerification::GuardOverapproximation => 1,
         CompletionVerification::BoundedGuardOverapproximation => 2,
         CompletionVerification::InputCheckedCompletion => 3,
+        CompletionVerification::GuardedKeywordAlternatives => 4,
     }
 }
 

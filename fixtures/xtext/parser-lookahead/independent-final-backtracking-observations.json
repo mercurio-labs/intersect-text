@@ -1,0 +1,3233 @@
+[
+  {
+    "grammar": "audit.IndependentPlainFinal.xtext",
+    "source": "grammar audit.IndependentPlainFinal with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.IndependentPlainFinal\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>first=First ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>second=Second ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | 'extra' last=Last 'stop') 'end';\nFirst: {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nLast: {Last} 'unique' atom=ID;\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { body } seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentPlainFinal#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send left x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send right x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { first } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { second } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinal#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinal#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ left x ] ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentPlainFinal#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinal#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ right x ] ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinal#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.IndependentPlainFinal#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send right ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "send ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send extra unique x stop end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send extra unique stop end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Last",
+            "values": {
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at 'stop'",
+            "utf16_start": 18,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "send extra unique x end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinal#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinal#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'stop' at 'end'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      }
+    ],
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.IndependentGuardedFinal.xtext",
+    "source": "grammar audit.IndependentGuardedFinal with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.IndependentGuardedFinal\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>first=First ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>second=Second ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>last=Last 'stop') 'end';\nFirst: {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nLast: {Last} 'unique' atom=ID;\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { body } seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentGuardedFinal#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send left x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send right x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { first } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { second } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinal#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinal#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ left x ] ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentGuardedFinal#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinal#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ right x ] ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinal#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.IndependentGuardedFinal#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send right ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "send ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send unique x stop end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send unique stop end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unique'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send unique x end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinal#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinal#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'stop' at 'end'",
+            "utf16_start": 14,
+            "utf16_end": 17
+          }
+        ]
+      }
+    ],
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.IndependentPlainFinalK4.xtext",
+    "source": "grammar audit.IndependentPlainFinalK4 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.IndependentPlainFinalK4\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>first=First ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>second=Second ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | 'extra' last=Last 'stop') 'end';\nFirst: {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nLast: {Last} 'unique' atom=ID;\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { body } seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentPlainFinalK4#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinalK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'seal'",
+            "utf16_start": 17,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send left x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send right x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { first } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { second } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinalK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinalK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ left x ] ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentPlainFinalK4#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinalK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ right x ] ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinalK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.IndependentPlainFinalK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send right ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "send ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send extra unique x stop end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send extra unique stop end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Last",
+            "values": {
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at 'stop'",
+            "utf16_start": 18,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "send extra unique x end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK4#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK4#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'stop' at 'end'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 4,
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.IndependentGuardedFinalK4.xtext",
+    "source": "grammar audit.IndependentGuardedFinalK4 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.IndependentGuardedFinalK4\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>first=First ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>second=Second ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>last=Last 'stop') 'end';\nFirst: {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nLast: {Last} 'unique' atom=ID;\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { body } seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentGuardedFinalK4#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinalK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'seal'",
+            "utf16_start": 17,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send left x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send right x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { first } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { second } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinalK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinalK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ left x ] ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentGuardedFinalK4#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinalK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ right x ] ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinalK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.IndependentGuardedFinalK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send right ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "send ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send unique x stop end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send unique stop end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unique'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send unique x end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK4#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK4#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'stop' at 'end'",
+            "utf16_start": 14,
+            "utf16_end": 17
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 4,
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.IndependentPlainFinalK1.xtext",
+    "source": "grammar audit.IndependentPlainFinalK1 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.IndependentPlainFinalK1\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>first=First ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>second=Second ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | 'extra' last=Last 'stop') 'end';\nFirst: {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nLast: {Last} 'unique' atom=ID;\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { body } seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentPlainFinalK1#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send left x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send right x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { first } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { second } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinalK1#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinalK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ left x ] ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentPlainFinalK1#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinalK1#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ right x ] ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentPlainFinalK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.IndependentPlainFinalK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send right ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "send ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send extra unique x stop end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send extra unique stop end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Last",
+            "values": {
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at 'stop'",
+            "utf16_start": 18,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "send extra unique x end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentPlainFinalK1#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentPlainFinalK1#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'stop' at 'end'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 1,
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.IndependentGuardedFinalK1.xtext",
+    "source": "grammar audit.IndependentGuardedFinalK1 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.IndependentGuardedFinalK1\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>first=First ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>second=Second ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>last=Last 'stop') 'end';\nFirst: {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nLast: {Last} 'unique' atom=ID;\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { body } seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentGuardedFinalK1#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send left x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send right x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { first } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { second } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinalK1#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinalK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ left x ] ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.IndependentGuardedFinalK1#//First"
+                }
+              ],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinalK1#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ right x ] ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.IndependentGuardedFinalK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.IndependentGuardedFinalK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//First"
+              },
+              "second": null,
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send right ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//Second"
+              },
+              "last": null
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "send ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send unique x stop end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send unique stop end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unique'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send unique x end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null,
+              "last": {
+                "object": 1,
+                "class": "urn:audit.IndependentGuardedFinalK1#//Last"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.IndependentGuardedFinalK1#//Last",
+            "values": {
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'stop' at 'end'",
+            "utf16_start": 14,
+            "utf16_end": 17
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 1,
+    "parser_backtracking": true
+  }
+]

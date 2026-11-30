@@ -250,6 +250,98 @@ pub fn actual_typed_links_and_utf16_error_carriers_share_the_public_engine() {
 #[path = "durable_rgb.rs"]
 mod durable_rgb;
 
+pub fn configured_archive_rebuilds_case_insensitive_keywords() {
+    use intersect_model::definitions::bundle::{DefinitionBundle, DefinitionSource, SourceKind};
+    use intersect_text::{
+        distribution::{self, PackageMetadata},
+        grammar::{GeneratorOptions, Profile},
+        package::XtextInferenceInputs,
+    };
+    let metadata = PackageMetadata {
+        package_id: "document.keyword-case".into(),
+        release: "1".into(),
+        display_name: "Case-insensitive document".into(),
+        description: String::new(),
+    };
+    for parser_backtracking in [false, true] {
+        let archived = distribution::build_bundle_with_generator_options(
+            serde_json::from_value(compilation()).unwrap(),
+            metadata.clone(),
+            GeneratorOptions {
+                case_insensitive_keywords: true,
+                parser_backtracking,
+                parser_lookahead: None,
+            },
+            &[],
+            None,
+            Default::default(),
+            Default::default(),
+        )
+        .unwrap();
+        let archived = json!(archived);
+        let mut files = archived["files"].clone();
+        files["manifest.json"] = json!(archived["manifest"].to_string());
+        let sources = json!([{"uri":"memory:case-archive/model","text":"TYPE:a;USE:f=a;"}]);
+        let expected = call(
+            json!({"method":"document/analyze","package":archived["package"],"sources":sources}),
+        );
+        assert!(expected["valid_model"].is_object());
+        for method in ["package/import", "package/import_with_conversions"] {
+            let rebuilt = call(json!({"method":method,"files":files,"conversions":[]}));
+            assert_eq!(archived["package"], rebuilt["package"]);
+            assert_eq!(archived["manifest"], rebuilt["manifest"]);
+            let result = call(
+                json!({"method":"document/analyze","package":rebuilt["package"],"sources":sources}),
+            );
+            assert_eq!(expected, result);
+        }
+    }
+
+    let grammar = DefinitionSource::new(
+        "memory:inferred-case-archive.xtext",
+        SourceKind::Xtext,
+        r#"grammar audit.InferredCaseArchive
+generate model "urn:audit:archive"
+Model: name='graph';"#,
+    );
+    let archived = json!(
+        distribution::build_inferred_with_context(
+            XtextInferenceInputs {
+                profile: Some(Profile::NativeV82),
+                case_insensitive_keywords: true,
+                parser_backtracking: false,
+                parser_lookahead: None,
+                version: 1,
+                grammar: grammar.id.clone(),
+                bundle: DefinitionBundle {
+                    version: 1,
+                    sources: vec![grammar],
+                    namespaces: vec![]
+                },
+                behavior: None,
+            },
+            metadata,
+            &[],
+            None,
+            Default::default(),
+            Default::default(),
+        )
+        .unwrap()
+    );
+    let mut files = archived["files"].clone();
+    files["manifest.json"] = json!(archived["manifest"].to_string());
+    let source = json!([{"uri":"memory:inferred-case-archive/model","text":"GRAPH"}]);
+    for method in ["package/import", "package/import_with_context"] {
+        let rebuilt =
+            call(json!({"method":method,"files":files,"inference_context":{"version":1}}));
+        assert_eq!(archived["package"], rebuilt["package"]);
+        let result = call(
+            json!({"method":"document/analyze","package":rebuilt["package"],"sources":source}),
+        );
+        assert!(result["valid_model"].is_object());
+    }
+}
+
 #[path = "support/ordinary_catalog_archive.rs"]
 mod ordinary_catalog_archive;
 
@@ -262,6 +354,7 @@ pub fn verify_all() {
         "exact original V63 trailing-input rejection and whole model"
     );
     ordinary_catalog_archive::verify_ordinary_catalog_archives();
+    configured_archive_rebuilds_case_insensitive_keywords();
     durable_rgb::verify_typed_rgb_documents();
     source_rebuilt_node_links_check_current_context_and_never_import_observed_authority();
     document_analysis_explicit_bundle_uses_current_nominal_provider_context();
@@ -278,6 +371,10 @@ mod controls {
     #[test]
     fn source_archive_authority() {
         super::source_and_rehashed_archive_caches_cannot_authorize_recovery_or_node_origins();
+    }
+    #[test]
+    fn configured_archive_keyword_case() {
+        super::configured_archive_rebuilds_case_insensitive_keywords();
     }
     #[test]
     fn typed_links_and_utf16() {

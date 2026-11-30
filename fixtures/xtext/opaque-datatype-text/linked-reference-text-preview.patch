@@ -1,0 +1,581 @@
+--- a/crates/intersect-text/src/grammar.rs
++++ b/crates/intersect-text/src/grammar.rs
+@@ -8259,7 +8259,7 @@
+     }
+     Ok(())
+ }
+-pub(crate) fn containment_class_view<'a>(
++pub(crate) fn assignment_class_view<'a>(
+     schema: &'a Schema,
+     profile: Profile,
+     actual: &str,
+@@ -8279,14 +8279,9 @@
+         .filter(|raw| schema.conforms(actual, raw))
+ }
+ 
+-fn containment_assignment_conforms(
+-    schema: &Schema,
+-    profile: Profile,
+-    actual: &str,
+-    expected: &str,
+-) -> bool {
++fn assignment_conforms(schema: &Schema, profile: Profile, actual: &str, expected: &str) -> bool {
+     schema.conforms(actual, expected)
+-        || containment_class_view(schema, profile, actual, expected).is_some()
++        || assignment_class_view(schema, profile, actual, expected).is_some()
+ }
+ // Every branch produces exactly one object value. Prediction and runtime value
+ // propagation remain shared with direct calls and single-child grouping.
+@@ -8306,7 +8301,7 @@
+                 .get(name)
+                 .filter(|rule| !rule.fragment && rule.datatype.is_none())
+                 .ok_or("Grouped object assignment requires object parser rules")?;
+-            if !containment_assignment_conforms(schema, grammar.profile, &rule.class, target) {
++            if !assignment_conforms(schema, grammar.profile, &rule.class, target) {
+                 return Err("Grouped object assignment containment type mismatch".into());
+             }
+         }
+@@ -9012,7 +9007,7 @@
+             let target = &grammar.rules[n].class;
+             if !field.reference
+                 || !field.containment
+-                || !containment_assignment_conforms(schema, grammar.profile, target, &field.target)
++                || !assignment_conforms(schema, grammar.profile, target, &field.target)
+             {
+                 return Err(format!("Containment type mismatch for {class}.{feature}"));
+             }
+@@ -9024,7 +9019,7 @@
+             if !field.reference
+                 || field.containment
+                 || (target != intersect_model::definitions::schema::EOBJECT_REFERENCE_TOP
+-                    && !schema.conforms(target, &field.target))
++                    && !assignment_conforms(schema, grammar.profile, target, &field.target))
+             {
+                 return Err(format!("Reference type mismatch for {class}.{feature}"));
+             }
+--- a/crates/intersect-text/src/lib.rs
++++ b/crates/intersect-text/src/lib.rs
+@@ -1930,7 +1930,7 @@
+         let Some(actual) = self.store.class(target).map_err(ParseError::Storage)? else {
+             return Ok(());
+         };
+-        if let Some(raw) = grammar::containment_class_view(
++        if let Some(raw) = grammar::assignment_class_view(
+             schema,
+             grammar::Profile::NativeV82,
+             &actual,
+@@ -9501,7 +9501,7 @@
+         }),
+     )?;
+     for write in parsed.containment_views {
+-        occurrences.record_containment_view(
++        occurrences.record_reference_view(
+             write.owner,
+             write.feature,
+             write.index,
+--- a/crates/intersect-text/src/linking.rs
++++ b/crates/intersect-text/src/linking.rs
+@@ -1,7 +1,7 @@
+ //! Language-neutral installation point for language-owned scoping policies.
+ //! This module implements no KerML/SysML name, namespace or import algorithm.
+-use intersect_model::core::storage::ResolvedReferenceOccurrences;
+ use crate::{grammar::Profile, package::Package};
++use intersect_model::core::storage::ResolvedReferenceOccurrences;
+ use intersect_model::core::{
+     query::QueryBudget,
+     storage::{ModelRead, Query},
+@@ -233,8 +233,12 @@
+         owner: &str,
+         exact_name: Option<&Value>,
+         authored: &AuthoredReferences<'_>,
++        allow_class_views: bool,
+     ) -> Result<PendingCandidates, String>;
+     fn before_candidate(&mut self) -> Result<(), String>;
++    fn allows_class_views(&self) -> bool {
++        false
++    }
+     fn setting_budget(&mut self) -> Option<&mut QueryBudget> {
+         None
+     }
+@@ -315,6 +319,7 @@
+         owner_class: &str,
+         exact_name: Option<&Value>,
+         authored: &AuthoredReferences<'_>,
++        allow_class_views: bool,
+     ) -> Result<PendingCandidates, String> {
+         let (ids, require_authored_target) = if let Some(context) = self.context.as_deref_mut() {
+             context.work.charge()?;
+@@ -330,7 +335,14 @@
+                     .index
+                     .as_ref()
+                     .ok_or("Missing prepared Xtext resource scope")?
+-                    .candidates(scope, request, owner_class, exact_name, context.work)?;
++                    .candidates(
++                        scope,
++                        request,
++                        owner_class,
++                        exact_name,
++                        allow_class_views,
++                        context.work,
++                    )?;
+                 (ids, false)
+             } else {
+                 (
+@@ -363,6 +375,13 @@
+         }
+         Ok(())
+     }
++    fn allows_class_views(&self) -> bool {
++        self.profile == Profile::NativeV82
++            && self
++                .context
++                .as_ref()
++                .is_none_or(|context| context.resolver.xtext_resource_scope().is_some())
++    }
+     fn setting_budget(&mut self) -> Option<&mut QueryBudget> {
+         self.context
+             .as_deref_mut()
+@@ -383,11 +402,13 @@
+     options: PendingLinkOptions,
+     computed: Option<ComputedReferences<'_, '_>>,
+ ) -> Result<ResolvedReferenceOccurrences, String> {
++    let allow_class_views = options.preserve_occurrences && policy.allows_class_views();
+     let mut access = OrdinaryPendingAccess {
+         store,
+         policy,
+         computed,
+         occurrence_schema: options.preserve_occurrences.then_some(schema),
++        allow_class_views,
+         occurrences: ResolvedReferenceOccurrences::default(),
+     };
+     link_pending_with_access(schema, pending, &mut access, output, options.reuse_metadata)?;
+@@ -411,8 +432,18 @@
+         actual: &str,
+         exact_name: Option<&Value>,
+         authored: &AuthoredReferences<'_>,
++        allow_class_views: bool,
+     ) -> Result<PendingCandidates, String>;
+     fn before_candidate(&mut self) -> Result<(), String>;
++    fn candidate_view(
++        &mut self,
++        _: &crate::Pending,
++        _: &str,
++        _: &str,
++    ) -> Result<Option<String>, String> {
++        Ok(None)
++    }
++    fn record_view(&mut self, _: &crate::Pending, _: &str, _: String) {}
+     fn resolve(
+         &mut self,
+         pending: &crate::Pending,
+@@ -431,6 +462,7 @@
+     policy: &'a mut P,
+     computed: Option<ComputedReferences<'services, 'sources>>,
+     occurrence_schema: Option<&'a Schema>,
++    allow_class_views: bool,
+     occurrences: ResolvedReferenceOccurrences,
+ }
+ impl<S: crate::storage::ModelStore, P: PendingPolicy<S>> PendingAccess
+@@ -448,13 +480,43 @@
+         actual: &str,
+         exact_name: Option<&Value>,
+         authored: &AuthoredReferences<'_>,
++        allow_class_views: bool,
+     ) -> Result<PendingCandidates, String> {
+-        self.policy
+-            .candidates(self.store, request, actual, exact_name, authored)
++        self.policy.candidates(
++            self.store,
++            request,
++            actual,
++            exact_name,
++            authored,
++            self.allow_class_views && allow_class_views,
++        )
+     }
+     fn before_candidate(&mut self) -> Result<(), String> {
+         self.policy.before_candidate()
++    }
++    fn candidate_view(
++        &mut self,
++        reference: &crate::Pending,
++        owner: &str,
++        actual: &str,
++    ) -> Result<Option<String>, String> {
++        if self.allow_class_views
++            && reference.computed.is_none()
++            && let Some(schema) = self.occurrence_schema
++        {
++            return generic_reference_view(schema, owner, &reference.field, actual);
++        }
++        Ok(None)
+     }
++    fn record_view(&mut self, pending: &crate::Pending, target: &str, raw: String) {
++        self.occurrences.record_reference_view(
++            pending.owner.to_string(),
++            pending.field.to_string(),
++            pending.index.unwrap_or(0),
++            target.to_owned(),
++            raw,
++        );
++    }
+     fn resolve(
+         &mut self,
+         pending: &crate::Pending,
+@@ -502,13 +564,37 @@
+         {
+             let member = schema.effective_feature(actual, &pending.field)?;
+             if member.feature.reference && !member.feature.containment && member.feature.unique {
+-                self.occurrences.record(&pending.owner, &pending.field, index, target);
++                self.occurrences
++                    .record(&pending.owner, &pending.field, index, target);
+             }
+         }
+         Ok(())
+     }
+ }
+ 
++fn generic_reference_view(
++    schema: &Schema,
++    owner: &str,
++    name: &str,
++    class: &str,
++) -> Result<Option<String>, String> {
++    if schema.instantiations.is_empty() {
++        return Ok(None);
++    }
++    let field = schema.effective_feature(owner, name)?.feature;
++    if !field.reference || field.containment {
++        return Ok(None);
++    }
++    let Some(raw) =
++        crate::grammar::assignment_class_view(schema, Profile::NativeV82, class, &field.target)
++    else {
++        return Ok(None);
++    };
++    Ok(schema
++        .reference_conforms_with_class_view(owner, name, class, raw)?
++        .then(|| raw.to_owned()))
++}
++
+ #[derive(Default)]
+ pub(crate) struct ComputedReferenceOrdinals<'a>(BTreeMap<(&'a str, &'a str), usize>);
+ 
+@@ -568,6 +654,7 @@
+             &owner_class,
+             reference.exact_spelling.as_deref(),
+             &authored,
++            reference.computed.is_none(),
+         )?;
+         for id in candidates.ids {
+             access.before_candidate()?;
+@@ -585,8 +672,12 @@
+                     None => schema.reference_conforms(&owner_class, &reference.field, &class),
+                 };
+                 match conforms {
+-                    Ok(true) => targets.push(id),
+-                    Ok(false) => {}
++                    Ok(true) => targets.push((id, None)),
++                    Ok(false) => match access.candidate_view(reference, &owner_class, &class) {
++                        Ok(Some(raw)) => targets.push((id, Some(raw))),
++                        Ok(None) => {}
++                        Err(message) => unresolved = Some(message),
++                    },
+                     Err(message) => unresolved = Some(message),
+                 }
+             }
+@@ -611,13 +702,16 @@
+             );
+             continue;
+         }
+-        let target = &targets[0];
+-        access.resolve(reference, &owner_class, target)?;
++        let (target, raw) = targets.pop().ok_or("Missing chosen link target")?;
++        access.resolve(reference, &owner_class, &target)?;
++        if let Some(raw) = raw {
++            access.record_view(reference, &target, raw);
++        }
+         output.references.push(crate::Reference {
+             uri: reference.uri.to_string(),
+             start: reference.start,
+             end: reference.end,
+-            target: target.clone(),
++            target,
+         });
+     }
+     Ok(())
+--- a/crates/intersect-text/src/linking_resource_scope.rs
++++ b/crates/intersect-text/src/linking_resource_scope.rs
+@@ -164,7 +164,7 @@
+             .class(reference.owner)?
+             .ok_or("Missing reference owner")?;
+         self.prepare(store, &[], work)?
+-            .candidates(self, reference, &owner_class, None, work)
++            .candidates(self, reference, &owner_class, None, false, work)
+     }
+ 
+     fn candidates_for_exact_name(
+@@ -177,8 +177,14 @@
+         let owner_class = store
+             .class(reference.owner)?
+             .ok_or("Missing reference owner")?;
+-        self.prepare(store, &[], work)?
+-            .candidates(self, reference, &owner_class, Some(name), work)
++        self.prepare(store, &[], work)?.candidates(
++            self,
++            reference,
++            &owner_class,
++            Some(name),
++            false,
++            work,
++        )
+     }
+ }
+ 
+@@ -266,6 +272,7 @@
+         request: &ReferenceRequest<'_>,
+         owner_class: &str,
+         exact_name: Option<&Value>,
++        allow_class_views: bool,
+         work: &mut QueryBudget,
+     ) -> Result<Vec<String>, String> {
+         if request.spelling.is_empty() {
+@@ -287,7 +294,16 @@
+             work.charge()?;
+             for candidate in names.get(key).into_iter().flatten() {
+                 work.charge()?;
+-                if schema.reference_conforms(owner_class, request.feature, &candidate.class)? {
++                if schema.reference_conforms(owner_class, request.feature, &candidate.class)?
++                    || (allow_class_views
++                        && super::generic_reference_view(
++                            schema,
++                            owner_class,
++                            request.feature,
++                            &candidate.class,
++                        )?
++                        .is_some())
++                {
+                     work.charge_many(candidate.object.len())?;
+                     return Ok(Some(candidate.object.clone()));
+                 }
+--- a/crates/intersect-text/src/linking_tests.rs
++++ b/crates/intersect-text/src/linking_tests.rs
+@@ -38,6 +38,7 @@
+             actual: &str,
+             _exact_name: Option<&Value>,
+             _authored: &AuthoredReferences<'_>,
++            _allow_class_views: bool,
+         ) -> Result<PendingCandidates, String> {
+             self.events
+                 .push(format!("lookup:{actual}:{}", request.spelling));
+--- a/crates/intersect-text/tests/general_text.rs
++++ b/crates/intersect-text/tests/general_text.rs
+@@ -11914,6 +11914,155 @@
+         .unwrap();
+         let document = Arc::new(document);
+         let adapter = XtextOpaqueDefaults::new(document.package(), &registry).unwrap();
++        if matches!(
++            observations["metamodel"].as_str(),
++            Some("crossed-links.ecore" | "crossed-scalar-links.ecore")
++        ) {
++            use intersect_text::linking::{LinkingContext, UniqueNames, XtextResourceScope};
++            let scope = XtextResourceScope::new(&document);
++            for case in observations["cases"].as_array().unwrap() {
++                let source = Source {
++                    uri: "memory:/generic-links.model".into(),
++                    text: case["text"].as_str().unwrap().into(),
++                };
++                let sources = std::slice::from_ref(&source);
++                let limits = EvaluationLimits::workbench();
++                let builtin = document
++                    .analyze_sources_with_string_rules(
++                        sources,
++                        limits,
++                        &mut DocumentServices {
++                            conversions: Some(&registry),
++                            ..Default::default()
++                        },
++                        &adapter,
++                    )
++                    .unwrap();
++                assert!(
++                    builtin.diagnostics.is_empty(),
++                    "{}: {:?}",
++                    source.text,
++                    builtin.diagnostics
++                );
++                assert!(
++                    builtin.snapshots[0].syntax_issues().is_empty(),
++                    "{}",
++                    source.text
++                );
++                let valid = builtin.valid_model.as_ref().unwrap();
++                check_compact_evaluation(
++                    document.package(),
++                    &source,
++                    &registry,
++                    &adapter,
++                    Some(valid),
++                    None,
++                );
++                let mut budget = QueryBudget::new(100_000);
++                let scoped = document
++                    .analyze_sources_with_string_rules(
++                        sources,
++                        limits,
++                        &mut DocumentServices {
++                            conversions: Some(&registry),
++                            linking: Some(&mut LinkingContext {
++                                resolver: &scope,
++                                work: &mut budget,
++                            }),
++                            ..Default::default()
++                        },
++                        &adapter,
++                    )
++                    .unwrap();
++                assert!(
++                    scoped.diagnostics.is_empty(),
++                    "{}: {:?}",
++                    source.text,
++                    scoped.diagnostics
++                );
++                assert_eq!(
++                    scoped.valid_model.unwrap().model.elements,
++                    valid.model.elements
++                );
++                let mut graph =
++                    project_generated_graph(
++                        &document.package().schema,
++                        valid.model.elements.iter().map(|object| {
++                            (object.id.as_str(), object.class.as_str(), &object.values)
++                        }),
++                    );
++                for child in graph.iter_mut().skip(1) {
++                    let value = &mut child["values"]["value"];
++                    assert_eq!(value["kind"], "converted_application_v1");
++                    *value = value["converted"]["value"].take();
++                }
++                assert_eq!(json!(graph), case["model"], "{}", source.text);
++                let crossed_edges = [("strings", "#//IntBox"), ("integers", "#//StringBox")]
++                    .into_iter()
++                    .map(|(feature, class)| {
++                        let targets = &graph[0]["values"][feature];
++                        let targets = targets
++                            .as_array()
++                            .map(Vec::as_slice)
++                            .unwrap_or_else(|| std::slice::from_ref(targets));
++                        targets
++                            .iter()
++                            .filter(|target| {
++                                target["class"]
++                                    .as_str()
++                                    .is_some_and(|name| name.ends_with(class))
++                            })
++                            .count()
++                    })
++                    .sum::<usize>();
++                let store = intersect_model::core::storage::ModelView::new(&valid.model).unwrap();
++                let detached = intersect_model::core::storage::validate_with_conversions(
++                    &store,
++                    &document.package().schema,
++                    &registry,
++                );
++                if crossed_edges != 0 {
++                    let error = detached.unwrap_err();
++                    assert!(
++                        error.starts_with("Reference type mismatch ")
++                            || (crossed_edges > 2 && error.starts_with("Duplicate value: ")),
++                        "{error}"
++                    );
++                    let mut budget = QueryBudget::new(100_000);
++                    let strict = document
++                        .analyze_sources_with_string_rules(
++                            sources,
++                            limits,
++                            &mut DocumentServices {
++                                conversions: Some(&registry),
++                                linking: Some(&mut LinkingContext {
++                                    resolver: &UniqueNames,
++                                    work: &mut budget,
++                                }),
++                                ..Default::default()
++                            },
++                            &adapter,
++                        )
++                        .unwrap();
++                    assert_eq!(
++                        strict.diagnostics.len(),
++                        crossed_edges,
++                        "{:?}",
++                        strict.diagnostics
++                    );
++                    assert!(
++                        strict
++                            .diagnostics
++                            .iter()
++                            .all(|issue| issue.message.starts_with("Unresolved reference"))
++                    );
++                } else {
++                    detached.unwrap();
++                }
++            }
++            return;
++        }
++
+         let entry_cases: Value = serde_json::from_str(include_str!(
+             "../../../fixtures/xtext/opaque-datatype-text/applied-entry-observations.json"
+         ))
+@@ -12380,7 +12529,29 @@
+     .unwrap();
+     assert_eq!(scalar["cases"].as_array().unwrap().len(), 5);
+     rows.push(scalar);
++    let link_shapes: [Value; 2] = serde_json::from_str(include_str!(
++        "../../../fixtures/xtext/opaque-datatype-text/generic-link-shape-observations.json"
++    ))
++    .unwrap();
++    assert_eq!(
++        link_shapes
++            .iter()
++            .map(|row| row["cases"].as_array().unwrap().len())
++            .sum::<usize>(),
++        9
++    );
++    rows.extend(link_shapes);
++
+     for fixture in [
++        include_str!("../../../fixtures/xtext/opaque-datatype-text/crossed-link-observations.json"),
++        include_str!("../../../fixtures/xtext/opaque-datatype-text/closed-links-observations.json"),
++    ] {
++        let [row]: [Value; 1] = serde_json::from_str(fixture).unwrap();
++        assert_eq!(row["cases"].as_array().unwrap().len(), 4);
++        rows.push(row);
++    }
++
++    for fixture in [
+         include_str!(
+             "../../../fixtures/xtext/opaque-datatype-text/closed-scalar-opposite-observations.json"
+         ),
+@@ -12420,6 +12591,8 @@
+                 | "nested-applied-list.ecore"
+                 | "inherited-applied.ecore"
+                 | "closed-parents.ecore"
++                | "crossed-links.ecore"
++                | "crossed-scalar-links.ecore"
+                 | "crossed-scalar.ecore"
+                 | "crossed-scalar-opposites.ecore"
+         );
+@@ -12444,7 +12617,13 @@
+                 ),
+                 "crossed-scalar-opposites.ecore" => include_str!(
+                     "../../../fixtures/xtext/opaque-datatype-text/crossed-scalar-opposites.ecore"
++                ),
++                "crossed-scalar-links.ecore" => include_str!(
++                    "../../../fixtures/xtext/opaque-datatype-text/crossed-scalar-links.ecore"
+                 ),
++                "crossed-links.ecore" => {
++                    include_str!("../../../fixtures/xtext/opaque-datatype-text/crossed-links.ecore")
++                }
+                 "closed-parents.ecore" => include_str!(
+                     "../../../fixtures/xtext/opaque-datatype-text/closed-parents.ecore"
+                 ),

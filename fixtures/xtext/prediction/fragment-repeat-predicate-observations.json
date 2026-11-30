@@ -1,0 +1,623 @@
+[
+  {
+    "grammar": "audit.FragmentRepeatNested.xtext",
+    "source": "grammar audit.FragmentRepeatNested with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} 'root' '{' Body '}';\nfragment Body returns k::Model: => Item* Result?;\nfragment Item returns k::Model: members+=Usage | members+=Return;\nUsage returns k::Feature: Assert | Named | Extra | Guarded;\nAssert returns k::Feature: 'assert' (name=ID | 'named' name=ID) ';';\nNamed returns k::Feature: name=ID 'p0' 'p1' ';';\nExtra returns k::Feature: ('extra' | 'mode' | 'task' | 'run' | 'check' | 'event') name=ID ';';\nReturn returns k::Feature: 'return' name=ID ';';\nfragment Result returns k::Model: name=ID 'p0' 'p1' 'done';\nGuarded returns k::Feature: => ('guarded' name=ID) ';';\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root { assert ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { extra ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'extra'",
+            "utf16_start": 7,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { mode ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'mode'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { return ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'return'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { extra okay; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { extra okay; task ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'task'",
+            "utf16_start": 19,
+            "utf16_end": 23
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { guarded okay; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { guarded ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'guarded'",
+            "utf16_start": 7,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { x p0 p1 done }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "x",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { x p0 p1 ; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "x",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      }
+    ],
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.FragmentRepeatNestedHidden.xtext",
+    "source": "grammar audit.FragmentRepeatNestedHidden with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} 'root' '{' Body '}';\nfragment Body returns k::Model: => Item* Result?;\nfragment Item returns k::Model: members+=Usage | members+=Return;\nUsage returns k::Feature: Assert | Named | Extra | Guarded;\nAssert returns k::Feature: 'assert' (name=ID | 'named' name=ID) ';';\nNamed returns k::Feature: name=ID 'p0' 'p1' ';';\nExtra returns k::Feature: ('extra' | 'mode' | 'task' | 'run' | 'check' | 'event') name=ID ';';\nReturn returns k::Feature: 'return' name=ID ';';\nfragment Result returns k::Model: name=ID 'p0' 'p1' 'done';\nGuarded returns k::Feature hidden(): => ('guarded' name=ID) ';';\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root { assert ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { extra ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'extra'",
+            "utf16_start": 7,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { mode ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'mode'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { return ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'return'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { extra okay; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { extra okay; task ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'task'",
+            "utf16_start": 19,
+            "utf16_end": 23
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { guarded okay; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'guarded'",
+            "utf16_start": 7,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { guarded ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'guarded'",
+            "utf16_start": 7,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { x p0 p1 done }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "x",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { x p0 p1 ; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "x",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { guarded^okay; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { guarded^okay ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'guarded'",
+            "utf16_start": 7,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root { guarded^okay; extra fine; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "fine",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true,
+        "compare_compact_syntax_messages": true
+      }
+    ],
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  }
+]

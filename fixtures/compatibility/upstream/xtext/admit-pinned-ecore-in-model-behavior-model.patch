@@ -1,0 +1,36 @@
+--- a/crates/intersect-model/src/definitions/rcore_behavior_ir.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_ir.rs
+@@ -313,11 +313,10 @@
+             charge(&mut self.bytes, namespace.namespace.len())?;
+             self.source(&namespace.source)?;
+         }
+-        if let Some(source) = bundle
+-            .sources
+-            .iter()
+-            .find(|source| source.kind == crate::definitions::bundle::SourceKind::Ecore)
+-        {
++        if let Some(source) = bundle.sources.iter().find(|source| {
++            source.kind == crate::definitions::bundle::SourceKind::Ecore
++                && !crate::definitions::compiler::is_pinned_standard_ecore(source)
++        }) {
+             return Err(IrError {
+                 kind: IrErrorKind::Unsupported,
+                 message: "Ecore sources are migration inputs; migrate the complete bundle before compiling or verifying behavior".into(),
+--- a/crates/intersect-model/src/definitions/rcore_direct.rs
++++ b/crates/intersect-model/src/definitions/rcore_direct.rs
+@@ -104,11 +104,10 @@
+     if entry.kind != SourceKind::Rcore {
+         return Err(failure("Expected an authored Rcore source".into()));
+     }
+-    if let Some(imported) = bundle
+-        .sources
+-        .iter()
+-        .find(|source| source.kind == SourceKind::Ecore)
+-    {
++    if let Some(imported) = bundle.sources.iter().find(|source| {
++        source.kind == SourceKind::Ecore
++            && !crate::definitions::compiler::is_pinned_standard_ecore(source)
++    }) {
+         return Err(vec![SyntaxDiagnostic {
+             span: SourceSpan {
+                 source: imported.id.clone(),

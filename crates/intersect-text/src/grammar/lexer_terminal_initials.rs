@@ -186,6 +186,7 @@ impl<'program> PreparedTerminalInitials<'program> {
                     Operation::Call {
                         body: Some(child), ..
                     }
+                    | Operation::RecursiveRoot { body: child, .. }
                     | Operation::Negated { operand: child, .. }
                     | Operation::UntilOperand { operand: child, .. } => {
                         pending.push((child, depth + 1))
@@ -224,13 +225,16 @@ impl<'program> PreparedTerminalInitials<'program> {
         units: impl Iterator<Item = u16>,
         work: &mut Option<usize>,
         nongreedy: bool,
-    ) -> Result<usize, String> {
+    ) -> Result<LexicalDecision, String> {
         for row in self.rows.iter() {
             LexerPrediction::consume(work)?;
             if std::ptr::eq(row.program, program) {
-                return program
-                    .predict_units_with_initial::<true>(units, work, nongreedy, Some(row))?
-                    .selected();
+                return program.predict_units_with_initial::<true>(
+                    units,
+                    work,
+                    nongreedy,
+                    Some(row),
+                );
             }
         }
         // Only a selected terminal uses this policy, and preparation visited

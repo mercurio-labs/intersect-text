@@ -1,0 +1,478 @@
+[
+  {
+    "grammar": "audit.ScopedRecursiveSharedPrefix.xtext",
+    "source": "grammar audit.ScopedRecursiveSharedPrefix with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedRecursiveSharedPrefix\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'b' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | ({Long} =>('a' Prefix? Tail));\nPrefix: 'p';\nTail hidden(WS): 'b' ('x' 'c' | 'x' Tail 'd');\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root take a b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b x c b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b x b x c d k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b x b x c /* visible */ d k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'spare'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "root spare a b x b x c d /* hidden */k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right z other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Right",
+            "values": {
+              "name": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root spare a p b x b x b x b x b x b x b x b x b x b x b x b x b x b x b x b x b x b x c d d d d d d d d d d d d d d d d d /* after */k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRecursiveSharedPrefix#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b x b x b x b x b x b x b x b x b x b x b x b x b x b x b x b x b x b x /* visible */c d d d d d d d d d d d d d d d d d b ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveSharedPrefix#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ScopedRecursiveCommonCall.xtext",
+    "source": "grammar audit.ScopedRecursiveCommonCall with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedRecursiveCommonCall\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'b' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | ({Long} =>('a' Prefix? Tail));\nPrefix: 'p';\nTail hidden(WS): 'b' ('x' Word 'c' | 'x' Word 'd' | 'x' Tail 'e');\nWord hidden(WS, ML_COMMENT): 'w' 'v';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root take a b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b x w v c b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b x w v d b ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b x b x w v d e k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b x w/* hidden */v c k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'spare'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "root spare a b x /* visible */w v c k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'spare'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "root spare a b x w v d /* after */k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b x w v e b ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root right z other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRecursiveCommonCall#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRecursiveCommonCall#//Right",
+            "values": {
+              "name": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

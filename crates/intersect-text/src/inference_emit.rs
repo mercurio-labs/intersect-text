@@ -4,6 +4,122 @@ use super::*;
 use intersect_model::definitions::bundle::NamespaceBinding;
 use std::ops::Range;
 
+use intersect_model::definitions::{enums::Enumeration, schema::ClassifierDeclaration};
+use sha2::{Digest, Sha256};
+
+pub(super) fn retain_rule_enumerations(
+    schema: &mut Schema,
+    bundle: &DefinitionBundle,
+    entry: &SourceId,
+    grammars: &[GrammarInference],
+    types: &BTreeMap<TypeId, Info>,
+    limits: SourceLimits,
+) -> std::result::Result<(), String> {
+    let present: BTreeSet<_> = schema
+        .enumerations
+        .keys()
+        .filter_map(|key| schema.declarations.get(key))
+        .map(|d| (d.namespace.as_str(), d.name.as_str()))
+        .collect();
+    let required: BTreeSet<_> = grammars
+        .iter()
+        .flat_map(|grammar| grammar.rules.values())
+        .filter_map(|rule| rule.target.as_ref())
+        .filter(|id| {
+            types
+                .get(*id)
+                .is_some_and(|info| info.kind == ClassifierKind::Enumeration)
+                && !present.contains(&(id.namespace.as_str(), id.name.as_str()))
+        })
+        .collect();
+    if required.is_empty() {
+        return Ok(());
+    }
+    let resources = ResourceSet::new_with_limits(
+        bundle,
+        intersect_model::definitions::ecore::ParseLimits {
+            source_bytes: limits.source_bytes,
+        },
+    )
+    .map_err(|error| error.to_string())?;
+    let mut retained = BTreeMap::new();
+    for id in required {
+        let key = id.identity();
+        let owner = bundle
+            .namespaces
+            .iter()
+            .find(|binding| binding.namespace == id.namespace)
+            .map_or(entry, |binding| &binding.source);
+        // Grammar binding already checked visibility. Resolve the exact enum
+        // from its owner, even when the selected model package is independent.
+        let declaration = resources.resolve(owner, &key)?;
+        let enumeration =
+            intersect_model::definitions::compiler::import_enum_bundle(bundle, &declaration)
+                .map_err(|error| error.to_string())?;
+        retained.insert(
+            key,
+            (
+                ClassifierDeclaration {
+                    source: declaration.source,
+                    path: declaration.path,
+                    namespace: id.namespace.clone(),
+                    name: id.name.clone(),
+                },
+                enumeration,
+            ),
+        );
+    }
+    install_enumerations(schema, retained)
+}
+
+pub(super) fn copy_rule_enumerations(
+    schema: &mut Schema,
+    checked: &Schema,
+) -> std::result::Result<(), String> {
+    let mut retained = BTreeMap::new();
+    for (key, enumeration) in &checked.enumerations {
+        if let Some(present) = schema.enumerations.get(key) {
+            if present != enumeration
+                || schema.declarations.get(key) != checked.declarations.get(key)
+            {
+                return Err(format!("Runtime enumeration identity differs for {key}"));
+            }
+        } else {
+            let declaration = checked
+                .declarations
+                .get(key)
+                .ok_or_else(|| format!("Missing enumeration declaration {key}"))?;
+            retained.insert(key.clone(), (declaration.clone(), enumeration.clone()));
+        }
+    }
+    install_enumerations(schema, retained)
+}
+
+fn install_enumerations(
+    schema: &mut Schema,
+    retained: BTreeMap<String, (ClassifierDeclaration, Enumeration)>,
+) -> std::result::Result<(), String> {
+    if retained.is_empty() {
+        return Ok(());
+    }
+    if let Some(key) = retained
+        .keys()
+        .find(|key| schema.declarations.contains_key(*key))
+    {
+        return Err(format!(
+            "Runtime enumeration key collides with classifier {key}"
+        ));
+    }
+    let identity = serde_json::to_vec(&("xtext-rule-enumerations-v1", &schema.revision, &retained))
+        .map_err(|error| error.to_string())?;
+    schema.revision = format!("{:x}", Sha256::digest(identity));
+    for (key, (declaration, enumeration)) in retained {
+        schema.declarations.insert(key.clone(), declaration);
+        schema.enumerations.insert(key, enumeration);
+    }
+    Ok(())
+}
+
 pub(super) struct Generated {
     pub sources: Vec<DefinitionSource>,
     pub bundle: DefinitionBundle,
@@ -105,7 +221,7 @@ pub(super) fn sources(engine: &Engine<'_>) -> Result<Generated> {
         sources.push(source);
     }
     let ids = sources.iter().map(|s| s.id.clone()).collect::<Vec<_>>();
-    for source in &mut sources {
+    for (package, source) in engine.packages.iter().zip(&mut sources) {
         source.dependencies.push(engine.source.id.clone());
         if let Some(parent) = engine.inherited {
             source.dependencies.extend(
@@ -118,6 +234,26 @@ pub(super) fn sources(engine: &Engine<'_>) -> Result<Generated> {
         source
             .dependencies
             .extend(engine.source.dependencies.iter().cloned());
+        if !engine.generic_schemas.is_empty() {
+            source.dependencies.extend(
+                package
+                    .classifiers
+                    .iter()
+                    .flat_map(|classifier| {
+                        classifier
+                            .parents
+                            .iter()
+                            .chain(classifier.features.iter().map(|feature| &feature.target))
+                    })
+                    .filter_map(|target| {
+                        let (index, key) = engine.types.get(target)?.imported.as_ref()?;
+                        engine.imports[*index]
+                            .declarations
+                            .get(key)
+                            .map(|declaration| declaration.source.clone())
+                    }),
+            );
+        }
         source
             .dependencies
             .extend(ids.iter().filter(|id| *id != &source.id).cloned());

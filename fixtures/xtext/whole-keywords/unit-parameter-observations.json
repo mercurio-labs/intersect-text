@@ -1,0 +1,336 @@
+[
+  {
+    "grammar": "audit.ParamUnitActive.xtext",
+    "source": "grammar audit.ParamUnitActive with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:keyword-escapes\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns p::Doc: Entry<true> | Entry<false>;\nEntry<P> returns p::Doc: {p::Doc} 'doc' (<P> '\\uD83D' '\\uDE00' | <!P> 'plain');\n",
+    "metamodel": "keywords.ecore",
+    "namespace": "urn:probe:keyword-escapes",
+    "cases": [
+      {
+        "text": "doc 😀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:keyword-escapes#//Doc",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc 😃",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:keyword-escapes#//Doc",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                109,
+                105,
+                115,
+                109,
+                97,
+                116,
+                99,
+                104,
+                101,
+                100,
+                32,
+                105,
+                110,
+                112,
+                117,
+                116,
+                32,
+                39,
+                56835,
+                39,
+                32,
+                101,
+                120,
+                112,
+                101,
+                99,
+                116,
+                105,
+                110,
+                103,
+                32,
+                39,
+                56832,
+                39
+              ]
+            },
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "doc plain",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:keyword-escapes#//Doc",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc a",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'doc'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "antlr_errors": [],
+    "compare_syntax_messages": true,
+    "preserve_isolated_string_units": true
+  },
+  {
+    "grammar": "audit.ParamUnitInactive.xtext",
+    "source": "grammar audit.ParamUnitInactive with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:keyword-escapes\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns p::Doc: 'doc' name=Face;\nFace returns e::EString: ANY_OTHER ANY_OTHER;\nEntry<P> returns p::Doc: {p::Doc} (<P> '\\uD83D' '\\uDE00' | <!P> 'plain');\n",
+    "metamodel": "keywords.ecore",
+    "namespace": "urn:probe:keyword-escapes",
+    "cases": [
+      {
+        "text": "doc 😀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:keyword-escapes#//Doc",
+            "values": {
+              "name": "😀"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc 😃",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:keyword-escapes#//Doc",
+            "values": {
+              "name": "😃"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc plain",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:keyword-escapes#//Doc",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'plain' expecting RULE_ANY_OTHER",
+            "utf16_start": 4,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "antlr_errors": [],
+    "compare_syntax_messages": true,
+    "preserve_isolated_string_units": true
+  },
+  {
+    "grammar": "audit.ParamUnitOrphan.xtext",
+    "source": "grammar audit.ParamUnitOrphan with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:keyword-escapes\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns p::Doc: 'doc' name=Face;\nFace returns e::EString: ANY_OTHER ANY_OTHER;\nCaller<Q> returns p::Doc: Entry<true>;\nEntry<P> returns p::Doc: {p::Doc} (<P> '\\uD83D' '\\uDE00' | <!P> 'plain');\n",
+    "metamodel": "keywords.ecore",
+    "namespace": "urn:probe:keyword-escapes",
+    "cases": [
+      {
+        "text": "doc 😀",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:keyword-escapes#//Doc",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                109,
+                105,
+                115,
+                109,
+                97,
+                116,
+                99,
+                104,
+                101,
+                100,
+                32,
+                105,
+                110,
+                112,
+                117,
+                116,
+                32,
+                39,
+                55357,
+                39,
+                32,
+                101,
+                120,
+                112,
+                101,
+                99,
+                116,
+                105,
+                110,
+                103,
+                32,
+                82,
+                85,
+                76,
+                69,
+                95,
+                65,
+                78,
+                89,
+                95,
+                79,
+                84,
+                72,
+                69,
+                82
+              ]
+            },
+            "utf16_start": 4,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "doc 😃",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:keyword-escapes#//Doc",
+            "values": {
+              "name": {
+                "utf16_units": [
+                  56835
+                ]
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                101,
+                120,
+                116,
+                114,
+                97,
+                110,
+                101,
+                111,
+                117,
+                115,
+                32,
+                105,
+                110,
+                112,
+                117,
+                116,
+                32,
+                39,
+                55357,
+                39,
+                32,
+                101,
+                120,
+                112,
+                101,
+                99,
+                116,
+                105,
+                110,
+                103,
+                32,
+                82,
+                85,
+                76,
+                69,
+                95,
+                65,
+                78,
+                89,
+                95,
+                79,
+                84,
+                72,
+                69,
+                82
+              ]
+            },
+            "utf16_start": 4,
+            "utf16_end": 5
+          },
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ANY_OTHER",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "doc plain",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:keyword-escapes#//Doc",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'plain' expecting RULE_ANY_OTHER",
+            "utf16_start": 4,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "antlr_errors": [],
+    "compare_syntax_messages": true,
+    "preserve_isolated_string_units": true
+  }
+]

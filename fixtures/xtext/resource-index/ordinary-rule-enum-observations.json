@@ -1,0 +1,178 @@
+[
+  {
+    "grammar": "audit.RuleOnlyEnum.xtext",
+    "source": "grammar audit.RuleOnlyEnum with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns p::Doc: name=Text;\nText returns e::EString: Hue;\nHue returns p::Tone: '!red' | '!blue';\n",
+    "metamodel": "palette.ecore",
+    "cases": [
+      {
+        "text": "!red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:palette-oracle#//Doc",
+            "values": {
+              "name": "!red"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:palette-oracle#//Doc",
+            "values": {
+              "name": "!blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!green",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:palette-oracle#//Doc",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '!'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.RuleOnlyEnumTerminal.xtext",
+    "source": "grammar audit.RuleOnlyEnumTerminal with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns p::Doc: name=Text;\nText returns e::EString: TONE;\nterminal TONE returns p::Tone: '!' ('red' | 'blue');\n",
+    "metamodel": "palette.ecore",
+    "cases": [
+      {
+        "text": "!red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:palette-oracle#//Doc",
+            "values": {
+              "name": "!red"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:palette-oracle#//Doc",
+            "values": {
+              "name": "!blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!green",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:palette-oracle#//Doc",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '!' expecting RULE_TONE",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ImportedEnumRuleUnassigned.xtext",
+    "source": "grammar audit.ImportedEnumRuleUnassigned with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns p::Doc: 'doc' name=ID;\nenum Tone returns p::Tone: RED='!red' | BLUE='!blue';\n",
+    "metamodel": "palette.ecore",
+    "cases": [
+      {
+        "text": "doc a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:palette-oracle#//Doc",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc !red",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:palette-oracle#//Doc",
+            "values": {
+              "name": "red"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '!' expecting RULE_ID",
+            "utf16_start": 4,
+            "utf16_end": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ImportedEnumForwardWrapper.xtext",
+    "source": "grammar audit.ImportedEnumForwardWrapper with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns p::Doc: name=Text;\nText: Hue;\nHue returns p::Tone: '!red' | '!blue';\n",
+    "metamodel": "palette.ecore",
+    "cases": [
+      {
+        "text": "!red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:palette-oracle#//Doc",
+            "values": {
+              "name": "!red"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:palette-oracle#//Doc",
+            "values": {
+              "name": "!blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

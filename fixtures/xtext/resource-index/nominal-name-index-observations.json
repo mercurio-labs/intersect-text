@@ -1,0 +1,196 @@
+[
+  {
+    "grammar": "audit.NominalNameIndex.xtext",
+    "source": "grammar audit.NominalNameIndex with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'pkg' name=ID? '{' members+=Element* '}';\nElement returns k::Element: Public | Use | Import | Namespace;\nPublic returns k::Special: 'public' name=NameText;\nUse returns k::Feature: 'use' name=NameText '->' target=[k::Type|QName];\nQName returns ecore::EString: ID ('.' ID)*;\nNameText returns k::NameText: ID ('.' ID)*;\nImport returns k::Import: 'import' importedNamespace=ImportName;\nImportName returns k::NameText: ID ('.' ID)* ('.' '*')?;\nNamespace returns k::Namespace: {k::Namespace} 'namespace' name=NameText? '{' children+=Element* '}';\n",
+    "metamodel": "nominal-names.ecore",
+    "cases": [
+      {
+        "text": "pkg { public one namespace inner.part { public two } namespace { public three } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "P",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Namespace"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Namespace"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special",
+            "values": {
+              "children": [],
+              "name": "one",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Namespace",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special"
+                }
+              ],
+              "name": "inner.part"
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special",
+            "values": {
+              "children": [],
+              "name": "two",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Namespace",
+            "values": {
+              "children": [
+                {
+                  "object": 5,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special"
+                }
+              ],
+              "name": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special",
+            "values": {
+              "children": [],
+              "name": "three",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "P"
+            ],
+            "class": "Model"
+          },
+          {
+            "name": [
+              "P",
+              "one"
+            ],
+            "class": "Special"
+          },
+          {
+            "name": [
+              "P",
+              "inner",
+              "part"
+            ],
+            "class": "Namespace"
+          },
+          {
+            "name": [
+              "P",
+              "inner",
+              "part",
+              "two"
+            ],
+            "class": "Special"
+          },
+          {
+            "name": [
+              "P",
+              "three"
+            ],
+            "class": "Special"
+          }
+        ]
+      },
+      {
+        "text": "pkg Q { public one public one import A.* }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "Q",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Import"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special",
+            "values": {
+              "children": [],
+              "name": "one",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special",
+            "values": {
+              "children": [],
+              "name": "one",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Import",
+            "values": {
+              "children": [],
+              "name": null,
+              "importedNamespace": "A.*"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "Q"
+            ],
+            "class": "Model"
+          },
+          {
+            "name": [
+              "Q",
+              "one"
+            ],
+            "class": "Special"
+          },
+          {
+            "name": [
+              "Q",
+              "one"
+            ],
+            "class": "Special"
+          }
+        ]
+      }
+    ]
+  }
+]

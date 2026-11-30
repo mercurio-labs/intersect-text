@@ -135,6 +135,8 @@ fn terminal_initials_preserve_whole_tokens_unicode_priority_until_eof_and_unsele
                 Some(100),
                 &map,
                 &global,
+                false,
+                None,
                 &mut Some(100_000)
             )),
             shown(grammar::lex_document_with_prepared_initial(
@@ -143,6 +145,7 @@ fn terminal_initials_preserve_whole_tokens_unicode_priority_until_eof_and_unsele
                 &map,
                 &global,
                 &context,
+                None,
                 &mut Some(100_000)
             )),
             "source {text:?}"
@@ -228,6 +231,7 @@ fn terminal_initials_paid_caps_unknown_duplicate_foreign_map_and_program_precede
                 &foreign,
                 &global,
                 &context,
+                None,
                 &mut Some(100_000)
             )
             .is_err()
@@ -254,6 +258,7 @@ fn terminal_initials_paid_caps_unknown_duplicate_foreign_map_and_program_precede
             &map,
             &global,
             &context,
+            None,
             &mut runtime,
         ));
         let used = 100_000 - runtime.ok_or("Missing finite runtime")?;
@@ -264,6 +269,7 @@ fn terminal_initials_paid_caps_unknown_duplicate_foreign_map_and_program_precede
                 &map,
                 &global,
                 &context,
+                None,
                 &mut Some(allowance),
             );
             if allowance == used {

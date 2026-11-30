@@ -1,0 +1,772 @@
+[
+  {
+    "grammar": "audit.DeadCaptureLeading.xtext",
+    "source": "grammar audit.DeadCaptureLeading with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Expr: (<false> {t::Wrap.left=current} 'wrap')? Atom;\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [],
+    "generation_error": "An action is not allowed in fragments and when the current may still be unassigned.",
+    "generation_error_span": [
+      152,
+      174
+    ]
+  },
+  {
+    "grammar": "audit.DeadCaptureAfterKeyword.xtext",
+    "source": "grammar audit.DeadCaptureAfterKeyword with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Expr: 'start' (<false> {t::Wrap.left=current} 'wrap')? Atom;\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [],
+    "generation_error": "An action is not allowed in fragments and when the current may still be unassigned.",
+    "generation_error_span": [
+      165,
+      187
+    ]
+  },
+  {
+    "grammar": "audit.DeadCaptureAfterOptional.xtext",
+    "source": "grammar audit.DeadCaptureAfterOptional with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Expr: Atom? (<false> {t::Wrap.left=current} 'wrap')? 'end';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [],
+    "generation_error": "An action is not allowed in fragments and when the current may still be unassigned.",
+    "generation_error_span": [
+      164,
+      186
+    ]
+  },
+  {
+    "grammar": "audit.DeadCaptureAfterAlternative.xtext",
+    "source": "grammar audit.DeadCaptureAfterAlternative with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Expr: (Atom | 'bare') (<false> {t::Wrap.left=current} 'wrap')? 'end';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [],
+    "generation_error": "An action is not allowed in fragments and when the current may still be unassigned.",
+    "generation_error_span": [
+      177,
+      199
+    ]
+  },
+  {
+    "grammar": "audit.DeadCaptureAfterAllAlternatives.xtext",
+    "source": "grammar audit.DeadCaptureAfterAllAlternatives with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Expr: (Atom | {t::Atom} 'bare') (<false> {t::Wrap.left=current} 'wrap')? 'end';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [
+      {
+        "text": "atom end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 8,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "bare end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "bare",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 8,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "bare wrap end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'wrap' expecting 'end'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "leaves": [
+          {
+            "text": "bare",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "wrap",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 9,
+            "syntax_error": "extraneous input 'wrap' expecting 'end'"
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 13,
+            "syntax_error": null
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  },
+  {
+    "grammar": "audit.DeadCaptureSeeded.xtext",
+    "source": "grammar audit.DeadCaptureSeeded with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Expr: Atom (<false> {t::Wrap.parts+=current} 'wrap')* 'end';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [
+      {
+        "text": "atom end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 8,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "atom wrap end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'wrap' expecting 'end'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "leaves": [
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "wrap",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 9,
+            "syntax_error": "extraneous input 'wrap' expecting 'end'"
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 13,
+            "syntax_error": null
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  },
+  {
+    "grammar": "audit.LiveCaptureSeeded.xtext",
+    "source": "grammar audit.LiveCaptureSeeded with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Expr: Atom (<true> {t::Wrap.left=current} 'wrap')? 'end';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [
+      {
+        "text": "atom end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 8,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "atom wrap end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Wrap",
+            "values": {
+              "left": {
+                "object": 1,
+                "class": "urn:intersect:test:empty-current#//Atom"
+              },
+              "parts": []
+            }
+          },
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "wrap",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 13,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "atom wrap",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Wrap",
+            "values": {
+              "left": {
+                "object": 1,
+                "class": "urn:intersect:test:empty-current#//Atom"
+              },
+              "parts": []
+            }
+          },
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "leaves": [
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "wrap",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 9,
+            "syntax_error": "mismatched input '<EOF>' expecting 'end'"
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  },
+  {
+    "grammar": "audit.DeadCaptureAfterRequiredUnordered.xtext",
+    "source": "grammar audit.DeadCaptureAfterRequiredUnordered with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Wrap: (left=Atom & 'mark') (<false> {t::Wrap.left=current} 'wrap')? 'end';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [
+      {
+        "text": "atom mark end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Wrap",
+            "values": {
+              "left": {
+                "object": 1,
+                "class": "urn:intersect:test:empty-current#//Atom"
+              },
+              "parts": []
+            }
+          },
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "mark",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 13,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "mark atom end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Wrap",
+            "values": {
+              "left": {
+                "object": 1,
+                "class": "urn:intersect:test:empty-current#//Atom"
+              },
+              "parts": []
+            }
+          },
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "mark",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 13,
+            "syntax_error": null
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  },
+  {
+    "grammar": "audit.DeadCaptureAfterOptionalUnordered.xtext",
+    "source": "grammar audit.DeadCaptureAfterOptionalUnordered with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Wrap: (left=Atom? & 'mark') (<false> {t::Wrap.left=current} 'wrap')? 'end';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [],
+    "generation_error": "An action is not allowed in fragments and when the current may still be unassigned.",
+    "generation_error_span": [
+      189,
+      211
+    ]
+  },
+  {
+    "grammar": "audit.DeadCaptureAfterSyntaxUnordered.xtext",
+    "source": "grammar audit.DeadCaptureAfterSyntaxUnordered with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Expr: ('a' & 'b') (<false> {t::Wrap.left=current} 'wrap')? 'end';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [],
+    "generation_error": "An action is not allowed in fragments and when the current may still be unassigned.",
+    "generation_error_span": [
+      177,
+      199
+    ]
+  },
+  {
+    "grammar": "audit.DeadCaptureAfterFragment.xtext",
+    "source": "grammar audit.DeadCaptureAfterFragment with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Wrap: Body (<false> {t::Wrap.left=current} 'wrap')? 'end';\nfragment Body returns t::Wrap: left=Atom;\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [],
+    "generation_error": "An action is not allowed in fragments and when the current may still be unassigned.",
+    "generation_error_span": [
+      163,
+      185
+    ]
+  },
+  {
+    "grammar": "audit.DeadCaptureInsideFragment.xtext",
+    "source": "grammar audit.DeadCaptureInsideFragment with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Wrap: left=Atom Body 'end';\nfragment Body returns t::Wrap: (<false> {t::Wrap.left=current} 'wrap')? 'body';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [],
+    "generation_error": "An action is not allowed in fragments.",
+    "generation_error_span": [
+      212,
+      234
+    ]
+  },
+  {
+    "grammar": "audit.DeadCaptureAfterAssignedRepeat.xtext",
+    "source": "grammar audit.DeadCaptureAfterAssignedRepeat with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Wrap: (parts+=Atom)+ (<false> {t::Wrap.left=current} 'wrap')? 'end';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [
+      {
+        "text": "atom end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Wrap",
+            "values": {
+              "left": null,
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:test:empty-current#//Atom"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 8,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "atom atom end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:test:empty-current#//Wrap",
+            "values": {
+              "left": null,
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:test:empty-current#//Atom"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:test:empty-current#//Atom"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          },
+          {
+            "class": "urn:intersect:test:empty-current#//Atom",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "atom",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 13,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "required (...)+ loop did not match anything at input 'end'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ],
+        "leaves": [
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 3,
+            "syntax_error": "required (...)+ loop did not match anything at input 'end'"
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  },
+  {
+    "grammar": "audit.DeadCaptureAfterNullableRepeat.xtext",
+    "source": "grammar audit.DeadCaptureAfterNullableRepeat with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:test:empty-current\" as t\nModel returns t::Wrap: (parts+=Atom)* (<false> {t::Wrap.left=current} 'wrap')? 'end';\nAtom returns t::Atom: {t::Atom} 'atom';\n",
+    "metamodel": "empty-current.ecore",
+    "namespace": "urn:intersect:test:empty-current",
+    "document_leaves": true,
+    "cases": [],
+    "generation_error": "An action is not allowed in fragments and when the current may still be unassigned.",
+    "generation_error_span": [
+      179,
+      201
+    ]
+  }
+]

@@ -1,0 +1,137 @@
+[
+  {
+    "grammar": "audit.OpeningTableChoice.xtext",
+    "source": "grammar audit.OpeningTableChoice with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' (name=Label | members+=Entry) ';';\nLabel returns ecore::EString: 'label' 'one' 'two' 'three' 'four' 'five' 'six' 'seven' 'alpha' ID;\nEntry returns k::Feature: 'label' 'one' 'two' 'three' 'four' 'five' 'six' 'seven' 'beta' name=ID;\n",
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root ;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root unexpected;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unexpected'",
+            "utf16_start": 5,
+            "utf16_end": 15
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root /* trivia */ ;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root label one two three four five six seven alpha mark;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "label one two three four five six seven alpha mark",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root label one two three four five six seven beta mark;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "mark",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_compact_syntax_messages": true
+      }
+    ],
+    "replay_retained_sources": true
+  }
+]

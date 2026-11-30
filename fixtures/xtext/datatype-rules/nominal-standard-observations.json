@@ -1,0 +1,424 @@
+[
+  {
+    "grammar": "audit.NominalStandardParser.xtext",
+    "source": "grammar audit.NominalStandardParser hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: members+=Element+;\nElement returns k::Element: 'item' name=ID label=STRING number=INT;\nterminal WS: ' '+;\nterminal fragment IDENTIFIER: '^'? ('a'..'z')+;\nterminal fragment QUOTED: '\"' ('\\\\' . | !('\"'|'\\\\'))* '\"';\nterminal fragment INTEGER: ('-'|'+')? ('0'..'9'|'x')+;\nID returns k::NameText: T_ID;\nterminal T_ID returns ecore::EString: IDENTIFIER;\nSTRING returns k::NameText: T_STRING;\nterminal T_STRING returns ecore::EString: QUOTED;\nINT returns k::Quantity: T_INT;\nterminal T_INT returns ecore::EString: INTEGER;\n",
+    "metamodel": "nominal-standard.ecore",
+    "cases": [
+      {
+        "text": "item ^first \"x\" +007",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "first",
+              "label": "x",
+              "number": 7,
+              "wide": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "item second \"x\\n\" -4",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "second",
+              "label": "x\n",
+              "number": -4,
+              "wide": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "item ^first \"x\\q\" 4 item second \"z\" 5",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "first",
+              "label": "xq",
+              "number": 4,
+              "wide": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "second",
+              "label": "z",
+              "number": 5,
+              "wide": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid escape sequence (valid ones are  \\b  \\t  \\n  \\f  \\r  \\\"  \\'  \\\\ )",
+            "utf16_start": 12,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "item ^first \"x\" 2147483648 item second \"z\" 5",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "first",
+              "label": "x",
+              "number": null,
+              "wide": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "second",
+              "label": "z",
+              "number": 5,
+              "wide": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 16,
+            "utf16_end": 26
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.NominalStandardParserWide.xtext",
+    "source": "grammar audit.NominalStandardParserWide hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: members+=Element+;\nElement returns k::Element: 'item' name=ID label=STRING wide=INT;\nterminal WS: ' '+;\nterminal fragment IDENTIFIER: '^'? ('a'..'z')+;\nterminal fragment QUOTED: '\"' ('\\\\' . | !('\"'|'\\\\'))* '\"';\nterminal fragment INTEGER: ('-'|'+')? ('0'..'9'|'x')+;\nID returns k::NameText: T_ID;\nterminal T_ID returns ecore::EString: IDENTIFIER;\nSTRING returns k::NameText: T_STRING;\nterminal T_STRING returns ecore::EString: QUOTED;\nINT returns k::LongQuantity: T_INT;\nterminal T_INT returns ecore::EString: INTEGER;\n",
+    "metamodel": "nominal-standard.ecore",
+    "cases": [
+      {
+        "text": "item ^first \"x\" 7 item ^next \"y\" 8",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "first",
+              "label": "x",
+              "number": null,
+              "wide": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "next",
+              "label": "y",
+              "number": null,
+              "wide": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "class java.lang.Integer cannot be cast to class java.lang.Long (java.lang.Integer and java.lang.Long are in module java.base of loader 'bootstrap')",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "class java.lang.Integer cannot be cast to class java.lang.Long (java.lang.Integer and java.lang.Long are in module java.base of loader 'bootstrap')",
+            "utf16_start": 33,
+            "utf16_end": 34
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.NominalStandardTerminal.xtext",
+    "source": "grammar audit.NominalStandardTerminal hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: members+=Element+;\nElement returns k::Element: 'item' name=ID label=STRING number=INT;\nterminal WS: ' '+;\nterminal fragment IDENTIFIER: '^'? ('a'..'z')+;\nterminal fragment QUOTED: '\"' ('\\\\' . | !('\"'|'\\\\'))* '\"';\nterminal fragment INTEGER: ('-'|'+')? ('0'..'9'|'x')+;\nterminal ID returns k::NameText: IDENTIFIER;\nterminal STRING returns k::NameText: QUOTED;\nterminal INT returns k::Quantity: INTEGER;\n",
+    "metamodel": "nominal-standard.ecore",
+    "cases": [
+      {
+        "text": "item ^first \"x\" +007",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "first",
+              "label": "x",
+              "number": 7,
+              "wide": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "item second \"x\\n\" -4",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "second",
+              "label": "x\n",
+              "number": -4,
+              "wide": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "item ^first \"x\\q\" 4 item second \"z\" 5",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "first",
+              "label": "xq",
+              "number": 4,
+              "wide": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "second",
+              "label": "z",
+              "number": 5,
+              "wide": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid escape sequence (valid ones are  \\b  \\t  \\n  \\f  \\r  \\\"  \\'  \\\\ )",
+            "utf16_start": 12,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "item ^first \"x\" 2147483648 item second \"z\" 5",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "first",
+              "label": "x",
+              "number": null,
+              "wide": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "second",
+              "label": "z",
+              "number": 5,
+              "wide": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 16,
+            "utf16_end": 26
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.NominalStandardTerminalWide.xtext",
+    "source": "grammar audit.NominalStandardTerminalWide hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: members+=Element+;\nElement returns k::Element: 'item' name=ID label=STRING wide=INT;\nterminal WS: ' '+;\nterminal fragment IDENTIFIER: '^'? ('a'..'z')+;\nterminal fragment QUOTED: '\"' ('\\\\' . | !('\"'|'\\\\'))* '\"';\nterminal fragment INTEGER: ('-'|'+')? ('0'..'9'|'x')+;\nterminal ID returns k::NameText: IDENTIFIER;\nterminal STRING returns k::NameText: QUOTED;\nterminal INT returns k::LongQuantity: INTEGER;\n",
+    "metamodel": "nominal-standard.ecore",
+    "cases": [
+      {
+        "text": "item ^first \"x\" 7 item ^next \"y\" 8",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "first",
+              "label": "x",
+              "number": null,
+              "wide": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Element",
+            "values": {
+              "name": "next",
+              "label": "y",
+              "number": null,
+              "wide": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "class java.lang.Integer cannot be cast to class java.lang.Long (java.lang.Integer and java.lang.Long are in module java.base of loader 'bootstrap')",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "class java.lang.Integer cannot be cast to class java.lang.Long (java.lang.Integer and java.lang.Long are in module java.base of loader 'bootstrap')",
+            "utf16_start": 33,
+            "utf16_end": 34
+          }
+        ]
+      }
+    ]
+  }
+]

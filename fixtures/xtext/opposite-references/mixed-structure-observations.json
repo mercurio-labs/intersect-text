@@ -1,0 +1,958 @@
+[
+  {
+    "grammar": "audit.MixedStructuralViolations.xtext",
+    "source": "grammar audit.MixedStructuralViolations with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} (members+=Node | 'tag' tags+=ID)*;\nNode returns k::Node: 'node' name=ID ('next' next=[k::Node] | 'prev' previous=[k::Node] | 'parent' parent=[k::Node] | 'children' children+=[k::Node] (',' children+=[k::Node])* | 'owned' '{' owned+=Node* '}')*;\n",
+    "metamodel": "mixed-structure.ecore",
+    "cases": [
+      {
+        "text": "node a next b node b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": {
+                "object": 2,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "b",
+              "next": null,
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "structural_validation": [
+          {
+            "severity": 4,
+            "code": 1,
+            "features": [
+              "tags"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "next",
+              "previous"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "tag t node a next b node b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [
+                "t"
+              ],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": {
+                "object": 2,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "b",
+              "next": null,
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "structural_validation": [
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "next",
+              "previous"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "node a next b node b prev a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": {
+                "object": 2,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "b",
+              "next": null,
+              "previous": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "structural_validation": [
+          {
+            "severity": 4,
+            "code": 1,
+            "features": [
+              "tags"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "tag t node a next b node b prev a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [
+                "t"
+              ],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": {
+                "object": 2,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "b",
+              "next": null,
+              "previous": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "structural_validation": []
+      },
+      {
+        "text": "tag t node p children a,b,c node a node b node c",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [
+                "t"
+              ],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "p",
+              "next": null,
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": null,
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "b",
+              "next": null,
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "c",
+              "next": null,
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "structural_validation": [
+          {
+            "severity": 4,
+            "code": 1,
+            "features": [
+              "members"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 1,
+            "features": [
+              "children"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "children",
+              "parent"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "children",
+              "parent"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "children",
+              "parent"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "tag t node p children a,b,c node a parent p node b parent p node c parent p",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [
+                "t"
+              ],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "p",
+              "next": null,
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": null,
+              "previous": null,
+              "parent": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "b",
+              "next": null,
+              "previous": null,
+              "parent": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "c",
+              "next": null,
+              "previous": null,
+              "parent": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "structural_validation": [
+          {
+            "severity": 4,
+            "code": 1,
+            "features": [
+              "members"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 1,
+            "features": [
+              "children"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "tag t tag u tag v node a next b node b prev c node c",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [
+                "t",
+                "u",
+                "v"
+              ],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": {
+                "object": 2,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "b",
+              "next": null,
+              "previous": {
+                "object": 3,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "c",
+              "next": null,
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "structural_validation": [
+          {
+            "severity": 4,
+            "code": 1,
+            "features": [
+              "tags"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "next",
+              "previous"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "previous",
+              "next"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "node a next b node b next c node c next a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": {
+                "object": 2,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "b",
+              "next": {
+                "object": 3,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "c",
+              "next": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "structural_validation": [
+          {
+            "severity": 4,
+            "code": 1,
+            "features": [
+              "tags"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "next",
+              "previous"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "next",
+              "previous"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "next",
+              "previous"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.MixedLinkAndStructure.xtext",
+    "source": "grammar audit.MixedLinkAndStructure with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} (members+=Node | 'tag' tags+=ID)*;\nNode returns k::Node: 'node' name=ID ('next' next=[k::Node] | 'prev' previous=[k::Node] | 'parent' parent=[k::Node] | 'children' children+=[k::Node] (',' children+=[k::Node])* | 'owned' '{' owned+=Node* '}')*;\n",
+    "metamodel": "mixed-structure.ecore",
+    "cases": [
+      {
+        "text": "node a next missing",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 12,
+            "utf16_end": 19
+          }
+        ],
+        "structural_validation": [
+          {
+            "severity": 4,
+            "code": 1,
+            "features": [
+              "tags"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "node a next b node b next missing",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": {
+                "object": 2,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "b",
+              "next": {
+                "external": "memory:/model.lexicaltest#|1",
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 26,
+            "utf16_end": 33
+          }
+        ],
+        "structural_validation": [
+          {
+            "severity": 4,
+            "code": 1,
+            "features": [
+              "tags"
+            ]
+          },
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "next",
+              "previous"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "tag t node a next b node b next missing",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [
+                "t"
+              ],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": {
+                "object": 2,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "b",
+              "next": {
+                "external": "memory:/model.lexicaltest#|1",
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 32,
+            "utf16_end": 39
+          }
+        ],
+        "structural_validation": [
+          {
+            "severity": 4,
+            "code": 16,
+            "features": [
+              "next",
+              "previous"
+            ]
+          }
+        ]
+      },
+      {
+        "text": "tag t node a next missing",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "tags": [
+                "t"
+              ],
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node",
+            "values": {
+              "name": "a",
+              "next": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Node"
+              },
+              "previous": null,
+              "parent": null,
+              "owned": [],
+              "owner": null,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 18,
+            "utf16_end": 25
+          }
+        ],
+        "structural_validation": []
+      }
+    ]
+  }
+]

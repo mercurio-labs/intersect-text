@@ -1,0 +1,390 @@
+--- a/crates/intersect-model/src/core/storage/structural_preparation.rs
++++ b/crates/intersect-model/src/core/storage/structural_preparation.rs
+@@ -1263,6 +1263,10 @@
+         }
+         if matches!(self.stage, Stage::Feature) {
+             observation.work(1)?;
++            if schema.allows_unbound_transient_absence(field, observation)? {
++                self.stage = Stage::FeatureReady;
++                return Ok(());
++            }
+             self.conversion = Some(Box::new(
+                 intersect_model::definitions::schema::RuntimeAttributeConversionPreparation::from_prepared_with_sources(
+                     class, field, self.features.get(class).ok_or("Missing prepared features")?.lookup(),
+--- a/crates/intersect-model/src/definitions/compiler.rs
++++ b/crates/intersect-model/src/definitions/compiler.rs
+@@ -643,6 +643,7 @@
+         datatypes,
+         conversions,
+         SchemaLoweringPolicy {
++            allow_unbound_transient: false,
+             validate_projected_operations: true,
+             move_feature_declarations: false,
+             constructor_contracts: vec![],
+@@ -678,6 +679,7 @@
+     }
+ }
+ struct SchemaLoweringPolicy {
++    allow_unbound_transient: bool,
+     validate_projected_operations: bool,
+     move_feature_declarations: bool,
+     constructor_contracts: Vec<crate::definitions::conversion::ConstructorContract>,
+@@ -737,6 +739,7 @@
+ // one field, or commits that class. Provider inventory and final reference-top
+ // checks remain explicit synchronous boundaries, not bounded-work claims.
+ struct SchemaOutputPreparation {
++    allow_unbound_transient: bool,
+     schema: Schema,
+     move_feature_declarations: bool,
+     attribute_domain_defaults:
+@@ -759,6 +762,7 @@
+         observation: &crate::definitions::ecore::ParserObservation<'_, '_>,
+     ) -> Result<Self, ImportError> {
+         let SchemaLoweringPolicy {
++            allow_unbound_transient,
+             validate_projected_operations: _,
+             move_feature_declarations,
+             mut constructor_contracts,
+@@ -791,6 +795,23 @@
+                             can_retain_nonserializable_declaration(datatype, conversions)
+                         })
+                     {
++                        if allow_unbound_transient
++                            && can_default_unbound_transient(member, &datatypes[key], conversions)?
++                        {
++                            let has_present_default = if attribute_domain_defaults.is_empty() {
++                                false
++                            } else {
++                                observation
++                                    .serialized(&member.declaration, &member.opening.source)?;
++                                let owner = required_observed(class, "name", Some(observation))?;
++                                attribute_domain_defaults
++                                    .get(&(owner, member.declaration.clone()))
++                                    .is_some_and(|value| !value.is_null())
++                            };
++                            if !has_present_default {
++                                continue;
++                            }
++                        }
+                         observation.reserve(32, &class.opening.source)?;
+                         stored_datatypes.insert(key);
+                     }
+@@ -951,6 +972,7 @@
+         };
+         Ok(Self {
+             schema,
++            allow_unbound_transient,
+             move_feature_declarations,
+             attribute_domain_defaults,
+             node_index: 0,
+@@ -1010,6 +1032,7 @@
+                     class,
+                     schema,
+                     conversions,
++                    self.allow_unbound_transient,
+                     self.move_feature_declarations,
+                     &self.attribute_domain_defaults,
+                     observation,
+@@ -1122,6 +1145,7 @@
+     class: &mut Class,
+     schema: &Schema,
+     conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
++    allow_unbound_transient: bool,
+     move_feature_declarations: bool,
+     attribute_domain_defaults: &BTreeMap<
+         (String, crate::definitions::resources::DeclarationId),
+@@ -1155,14 +1179,26 @@
+             field.declaration.clone(),
+         ))
+     };
++    let mut domain_default = default_key
++        .as_ref()
++        .and_then(|key| attribute_domain_defaults.get(key));
++    if allow_unbound_transient
++        && domain_default.is_none()
++        && let Some(datatype) = field
++            .attrs
++            .get("eType")
++            .and_then(|ty| ty.strip_prefix("#//"))
++            .and_then(|key| schema.datatypes.get(key))
++        && can_default_unbound_transient(field, datatype, conversions)?
++    {
++        domain_default = Some(&Value::Null);
++    }
+     let feature = lower_feature(
+         field,
+         &schema.enumerations,
+         &schema.datatypes,
+         conversions,
+-        default_key
+-            .as_ref()
+-            .and_then(|key| attribute_domain_defaults.get(key)),
++        domain_default,
+         Some(observation),
+     )?;
+     let order_name = retained_string(&feature.name, &field.opening.source, Some(observation))?;
+@@ -1961,6 +1997,21 @@
+     Ok(semantics)
+ }
+ 
++// Materialization can retain a transient scalar slot whose default is absence.
++fn can_default_unbound_transient(
++    field: &Xml,
++    datatype: &crate::definitions::datatypes::Datatype,
++    conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
++) -> Result<bool, ImportError> {
++    Ok(
++        can_retain_nonserializable_declaration(datatype, conversions)
++            && field.attrs.get("xsi:type").map(String::as_str) == Some("ecore:EAttribute")
++            && !field.attrs.contains_key("defaultValueLiteral")
++            && boolean(field, "transient", false)?
++            && feature_multiplicity(field)? == (0, 1),
++    )
++}
++
+ // Nonserializable declarations can still identify imported types. A
+ // registered provider is checked normally, and stored features require one.
+ fn can_retain_nonserializable_declaration(
+@@ -2197,6 +2248,7 @@
+             BTreeMap::new(),
+             None,
+             SchemaLoweringPolicy {
++                allow_unbound_transient: false,
+                 validate_projected_operations: true,
+                 move_feature_declarations: false,
+                 constructor_contracts: vec![],
+@@ -2302,6 +2354,7 @@
+         let document = Document::parse(source).unwrap();
+         let root = Xml::from_node(&document.root, &document.source.text).unwrap();
+         let policy = || SchemaLoweringPolicy {
++            allow_unbound_transient: false,
+             validate_projected_operations: true,
+             move_feature_declarations: false,
+             constructor_contracts: vec![],
+--- a/crates/intersect-model/src/definitions/compiler_validation.rs
++++ b/crates/intersect-model/src/definitions/compiler_validation.rs
+@@ -693,6 +693,7 @@
+             BTreeMap::new(),
+             None,
+             SchemaLoweringPolicy {
++                allow_unbound_transient: false,
+                 validate_projected_operations: false,
+                 move_feature_declarations: move_fields,
+                 constructor_contracts: vec![],
+@@ -913,6 +914,7 @@
+                     BTreeMap::new(),
+                     None,
+                     SchemaLoweringPolicy {
++                        allow_unbound_transient: false,
+                         validate_projected_operations: false,
+                         move_feature_declarations: move_fields,
+                         constructor_contracts: vec![],
+--- a/crates/intersect-model/src/definitions/materialization.rs
++++ b/crates/intersect-model/src/definitions/materialization.rs
+@@ -1597,6 +1597,7 @@
+     source_inventory:
+         Option<Box<crate::definitions::generic_resolution::SourceInventoryPreparation<'a>>>,
+     reuse_compiler_type_inputs: bool,
++    allow_unbound_transient: bool,
+     pending_revision: Option<Box<PendingRevisionPublication<'a>>>,
+     progress: AssemblyProgress<'a>,
+     readonly_xml: std::cell::RefCell<BTreeMap<DeclarationId, std::rc::Rc<Xml>>>,
+@@ -2435,6 +2436,7 @@
+         parsed,
+         &mut OwnedAlternatives,
+         observation,
++        false,
+     )
+ }
+ fn materialize_context_with_storage_observed<P: AlternativeStorage>(
+@@ -2444,6 +2446,7 @@
+     parsed: Option<ResourceSet>,
+     storage: &mut P,
+     observation: &crate::definitions::ecore::ParserObservation<'_, '_>,
++    allow_unbound_transient: bool,
+ ) -> Result<crate::definitions::schema::SchemaRepresentation<P::Target>, ImportError> {
+     let InitializedMaterialization {
+         resolver,
+@@ -2451,6 +2454,7 @@
+         fallback,
+     } = initialize_materialization::<P>(bundle, requested, conversions, parsed, observation)?;
+     let mut state = new_materialization_context(bundle, &resolver, observation)?;
++    state.allow_unbound_transient = allow_unbound_transient;
+     materialize_prepared_context(
+         &mut state,
+         inventory,
+@@ -2549,6 +2553,7 @@
+     Ok(MaterializationContext {
+         source_inventory: None,
+         reuse_compiler_type_inputs: false,
++        allow_unbound_transient: false,
+         pending_revision: None,
+         progress: AssemblyProgress::Empty,
+         readonly_xml: Default::default(),
+@@ -2848,6 +2853,7 @@
+     let output_inputs = Some((
+         revision,
+         SchemaLoweringPolicy {
++            allow_unbound_transient: context.state.allow_unbound_transient,
+             validate_projected_operations: false,
+             move_feature_declarations: context.state.reuse_compiler_type_inputs,
+             constructor_contracts: resolver.consumed_constructor_contracts(),
+@@ -4908,6 +4914,7 @@
+         selection.resources,
+         storage,
+         observation,
++        true,
+     )?;
+     finish_materialization_selection(
+         &mut schema,
+@@ -5546,6 +5553,7 @@
+         MaterializationContext {
+             source_inventory: None,
+             reuse_compiler_type_inputs: false,
++            allow_unbound_transient: false,
+             pending_revision: None,
+             progress: AssemblyProgress::Empty,
+             readonly_xml: Default::default(),
+@@ -6381,3 +6389,74 @@
+         serde_json::json!({"decoder":decoder,"generic_input_projection_agreement":entry,"type_expression":type_expression,"inventory_plus128":inventory,"inner_plus128":inner,"public_plus128":public})
+     );
+ }
++
++#[cfg(test)]
++mod unbound_transient_tests {
++    use super::*;
++    use crate::{
++        core::api::{BasicModel, ModelEdit},
++        definitions::ecore::ParseLimits,
++    };
++
++    #[test]
++    fn package_materialization_preserves_absent_transient_opaque_values() {
++        let materialize = |cardinality: &str, modifiers: &str| {
++            let source = DefinitionSource::new(
++                "memory:transient.rcore",
++                SourceKind::Rcore,
++                format!(
++                    r#"rcore 1; package transientModel version "1";
++                    metamodel "urn:transient" prefix tm {{
++                        datatype Token instanceClass "example.Token" nonserializable {{}}
++                        class Root {{ attr token: Token {cardinality} {modifiers}; }}
++                    }}"#
++                ),
++            );
++            let entry = source.id.clone();
++            let bundle = DefinitionBundle {
++                version: 1,
++                sources: vec![source],
++                namespaces: vec![],
++            };
++            let declaration = ResourceSet::new(&bundle)
++                .unwrap()
++                .resolve(&entry, "#//Root")
++                .unwrap();
++            let root = RuntimeType::new(Type::Classifier {
++                declaration,
++                arguments: vec![],
++                raw: false,
++            })
++            .unwrap();
++            materialize_runtime_bundle_with_limits(
++                &bundle,
++                &entry,
++                "urn:transient",
++                std::slice::from_ref(&root),
++                None,
++                ParseLimits::default(),
++            )
++            .map(|schema| (schema, root))
++        };
++
++        let (schema, root) = materialize("[0,1]", "transient").unwrap();
++        let class = schema.class_key_for_type(&root).unwrap().to_owned();
++        let field = &schema.classes[&class].features["token"];
++        assert!(field.default.is_null() && field.transient);
++        assert!(schema.conversion_contracts.is_empty());
++        let mut model = BasicModel::new(schema).unwrap();
++        model.create("root", &class, "memory:root").unwrap();
++        model.validate().unwrap();
++        assert!(
++            model
++                .set("root", "token", serde_json::json!("value"))
++                .is_err()
++        );
++        model.validate().unwrap();
++
++        assert!(materialize("[0,1]", "").is_err());
++        assert!(materialize("[1,1]", "transient").is_err());
++        assert!(materialize("[0,*]", "transient").is_err());
++        assert!(materialize("[0,1]", r#"transient default "value""#).is_err());
++    }
++}
+--- a/crates/intersect-model/src/definitions/materialization_candidate_tests.rs
++++ b/crates/intersect-model/src/definitions/materialization_candidate_tests.rs
+@@ -87,6 +87,7 @@
+     let mut state = MaterializationContext {
+         source_inventory: None,
+         reuse_compiler_type_inputs: false,
++        allow_unbound_transient: false,
+         pending_revision: None,
+         progress: AssemblyProgress::Empty,
+         readonly_xml: Default::default(),
+@@ -1034,6 +1035,7 @@
+                 crate::definitions::schema::SharedRuntimeSourceArrayTarget,
+             >::default(),
+             &ParserObservation::new(&operation),
++            false,
+         )
+         .unwrap();
+     assert!(
+--- a/crates/intersect-model/src/definitions/resource_compiler.rs
++++ b/crates/intersect-model/src/definitions/resource_compiler.rs
+@@ -728,6 +728,7 @@
+         observation,
+     )?;
+     let policy = SchemaLoweringPolicy {
++        allow_unbound_transient: false,
+         validate_projected_operations: true,
+         move_feature_declarations: false,
+         constructor_contracts: vec![],
+--- a/crates/intersect-model/src/definitions/schema.rs
++++ b/crates/intersect-model/src/definitions/schema.rs
+@@ -1650,6 +1650,37 @@
+         while !pending.advance(self)? {}
+         pending.finish(self)
+     }
++    // An optional transient opaque slot has no codec work until it has a value.
++    pub(crate) fn allows_unbound_transient_absence(
++        &self,
++        field: &Feature,
++        observation: &crate::definitions::conversion::InvocationContext<'_>,
++    ) -> Result<bool, String> {
++        if field.reference
++            || !field.transient
++            || field.lower != 0
++            || field.upper != 1
++            || !field.default.is_null()
++        {
++            return Ok(false);
++        }
++        let Some(datatype) = self.datatypes.get(&field.target).filter(|datatype| {
++            field.datatype.as_ref() == Some(datatype.declaration())
++                && datatype.application().is_none()
++                && !datatype.serializable()
++                && datatype.codec().is_err()
++        }) else {
++            return Ok(false);
++        };
++        for contract in &self.conversion_contracts {
++            observation.work(1)?;
++            if &contract.datatype == datatype.declaration() {
++                return Ok(false);
++            }
++        }
++        Ok(true)
++    }
++
+     /// Require a custom attribute's provider independently of current multiplicity.
+     pub fn require_attribute_conversion(
+         &self,

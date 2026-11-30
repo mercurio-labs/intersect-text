@@ -1,0 +1,305 @@
+[
+  {
+    "grammar": "example.ParameterScope.xtext",
+    "source": "grammar example.ParameterScope with org.eclipse.xtext.common.Terminals\n\ngenerate parameterScope \"urn:intersect:xtext:parameter-scope\"\n\nModel: 'doc' nodes+=Caller<Flag=false> nodes+=Caller<true>;\n\nCaller<Flag>: 'caller' name=ID child=Branch<Other=false, Flag=Flag>;\n\nBranch<Other, Flag>:\n    (<Flag & !Other> 'on' | <!Flag & !Other> 'off') value=ID;\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "doc caller first off plain caller second on toggled",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:parameter-scope#//Caller"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:parameter-scope#//Caller"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Caller",
+            "values": {
+              "name": "first",
+              "child": {
+                "object": 2,
+                "class": "urn:intersect:xtext:parameter-scope#//Branch"
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Branch",
+            "values": {
+              "value": "plain"
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Caller",
+            "values": {
+              "name": "second",
+              "child": {
+                "object": 4,
+                "class": "urn:intersect:xtext:parameter-scope#//Branch"
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Branch",
+            "values": {
+              "value": "toggled"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc caller left off offValue caller right on onValue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:parameter-scope#//Caller"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:parameter-scope#//Caller"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Caller",
+            "values": {
+              "name": "left",
+              "child": {
+                "object": 2,
+                "class": "urn:intersect:xtext:parameter-scope#//Branch"
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Branch",
+            "values": {
+              "value": "offValue"
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Caller",
+            "values": {
+              "name": "right",
+              "child": {
+                "object": 4,
+                "class": "urn:intersect:xtext:parameter-scope#//Branch"
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Branch",
+            "values": {
+              "value": "onValue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc caller first on plain caller second on toggled",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:parameter-scope#//Caller"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:parameter-scope#//Caller"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Caller",
+            "values": {
+              "name": "first",
+              "child": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Caller",
+            "values": {
+              "name": "second",
+              "child": {
+                "object": 3,
+                "class": "urn:intersect:xtext:parameter-scope#//Branch"
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Branch",
+            "values": {
+              "value": "toggled"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'on' expecting 'off'",
+            "utf16_start": 17,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "doc caller first off plain caller second off toggled",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:parameter-scope#//Caller"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:parameter-scope#//Caller"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Caller",
+            "values": {
+              "name": "first",
+              "child": {
+                "object": 2,
+                "class": "urn:intersect:xtext:parameter-scope#//Branch"
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Branch",
+            "values": {
+              "value": "plain"
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Caller",
+            "values": {
+              "name": "second",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'off' expecting 'on'",
+            "utf16_start": 41,
+            "utf16_end": 44
+          }
+        ]
+      },
+      {
+        "text": "doc caller first off plain",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:parameter-scope#//Caller"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Caller",
+            "values": {
+              "name": "first",
+              "child": {
+                "object": 2,
+                "class": "urn:intersect:xtext:parameter-scope#//Branch"
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Branch",
+            "values": {
+              "value": "plain"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'caller'",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "doc caller first off caller second on toggled",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:parameter-scope#//Caller"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Caller",
+            "values": {
+              "name": "first",
+              "child": {
+                "object": 2,
+                "class": "urn:intersect:xtext:parameter-scope#//Branch"
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:parameter-scope#//Branch",
+            "values": {
+              "value": "second"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'caller' expecting RULE_ID",
+            "utf16_start": 21,
+            "utf16_end": 27
+          },
+          {
+            "message": "mismatched input 'on' expecting 'caller'",
+            "utf16_start": 35,
+            "utf16_end": 37
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  }
+]

@@ -1,0 +1,75 @@
+[
+  {
+    "grammar": "audit.EObjectParameterDispatch.xtext",
+    "source": "grammar audit.EObjectParameterDispatch with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:authored-eobject\" as local\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns ecore::EObject: Choice<true> | Choice<false>;\nChoice<First> returns ecore::EObject: (<First> Leaf | <!First> Other);\nLeaf returns local::Leaf: 'leaf' name=ID;\nOther returns local::Other: 'other' name=ID;\n",
+    "namespace": "urn:audit:authored-eobject",
+    "metamodel": "entry-classes.ecore",
+    "cases": [
+      {
+        "text": "leaf oak",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Leaf",
+            "values": {
+              "name": "oak"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "other apple",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:authored-eobject#//Other",
+            "values": {
+              "name": "apple"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 0,
+            "utf16_end": 0
+          }
+        ]
+      },
+      {
+        "text": "wrong word",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'wrong'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "leaf",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "prepare_materialized_types": true,
+    "replay_retained_sources": true
+  }
+]

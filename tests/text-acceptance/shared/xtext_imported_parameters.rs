@@ -7,6 +7,10 @@ mod inputs;
 pub(crate) use inputs::input;
 
 pub fn default_resources() {
+    default_resources_with_profile(Profile::NativeV57);
+}
+
+pub fn default_resources_with_profile(profile: Profile) {
     let cases: Value = serde_json::from_str(include_str!(
         "../../../fixtures/xtext/imported-parameters/cases.json"
     ))
@@ -25,8 +29,7 @@ pub fn default_resources() {
     {
         assert_eq!(case["id"], metadata["id"]);
         let original = input(case);
-        let package = match intersect_text::ordinary::compile(original.clone(), Profile::NativeV57)
-        {
+        let package = match intersect_text::ordinary::compile(original.clone(), profile) {
             Ok(package) => {
                 if metadata["all_sources_accepted"] != true {
                     failures.push(format!("{}: incorrectly accepted", case["id"]));

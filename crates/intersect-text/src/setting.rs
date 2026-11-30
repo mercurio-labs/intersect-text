@@ -21,6 +21,25 @@ pub struct TextSettings<'a> {
     package: crate::package::TextPackageView<'a>,
     bound: CheckedSourceSettings<'a>,
 }
+
+/// The computed write selected by the grammar for a reference occurrence.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReferenceAssignment {
+    Set,
+    Append,
+}
+
+impl ReferenceAssignment {
+    /// Convert a target selected by the language linker into a checked setter's input.
+    pub fn resolved_edit(self, target: String) -> ComputedEdit {
+        let value = serde_json::Value::String(target);
+        match self {
+            Self::Set => ComputedEdit::Set(value),
+            Self::Append => ComputedEdit::Append(value),
+        }
+    }
+}
 impl<'a> TextSettings<'a> {
     pub fn new(
         package: impl Into<crate::package::TextPackageView<'a>>,

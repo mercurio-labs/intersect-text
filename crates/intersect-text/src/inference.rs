@@ -15,6 +15,7 @@ use intersect_model::definitions::bundle::SourceId;
 use intersect_model::definitions::bundle::SourceKind;
 use intersect_model::definitions::bundle::SourceSpan;
 use intersect_model::definitions::ecore::ECORE;
+use intersect_model::definitions::generic_types::Type;
 use intersect_model::definitions::resources::ResourceSet;
 use intersect_model::definitions::schema::Diagnostic;
 use intersect_model::definitions::schema::DiagnosticOrigin;
@@ -25,20 +26,52 @@ use std::collections::{BTreeMap, BTreeSet};
 mod emit;
 #[path = "inference_fragments.rs"]
 mod fragments;
+#[path = "inference_generic_imports.rs"]
+mod generic_imports;
 #[path = "hidden_policy.rs"]
 mod hidden_policy;
+#[path = "inference_linking_diagnostics.rs"]
+mod linking_diagnostics;
+use linking_diagnostics::{ClassifierLookupFailure, MetamodelAdmissionDiagnostics};
 #[path = "ordinary.rs"]
 pub mod ordinary;
 #[path = "parameter_program.rs"]
-mod parameter_program;
+pub(crate) mod parameter_program;
 #[path = "inference_parameters.rs"]
 mod parameters;
+pub(crate) use parameter_program::{
+    called_default_parameter_entries, default_parameter_calls, non_default_call_keywords,
+};
 #[path = "inference_providers.rs"]
 pub mod providers;
 #[path = "inference_sources.rs"]
 mod sources;
+#[path = "inference_unordered.rs"]
+mod unordered;
 
 type Result<T> = std::result::Result<T, Diagnostic>;
+type AdmissionResult<T> = std::result::Result<T, grammar::SourceAdmissionFailure>;
+type SourceInferenceResult<T> = std::result::Result<T, RejectedInference>;
+
+struct RejectedInference {
+    report: grammar::SourceAdmissionFailure,
+    declarations: Option<PreparedInference>,
+}
+
+impl From<grammar::SourceAdmissionFailure> for RejectedInference {
+    fn from(report: grammar::SourceAdmissionFailure) -> Self {
+        Self {
+            report,
+            declarations: None,
+        }
+    }
+}
+
+impl From<Diagnostic> for RejectedInference {
+    fn from(error: Diagnostic) -> Self {
+        Self::from(grammar::SourceAdmissionFailure::from(error))
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct TypeId {
@@ -73,12 +106,21 @@ pub struct Feature {
 }
 impl Feature {
     fn same_shape(&self, other: &Self) -> bool {
+        self.target == other.target && self.same_configuration(other)
+    }
+    fn same_configuration(&self, other: &Self) -> bool {
         self.name == other.name
-            && self.target == other.target
             && self.reference == other.reference
             && self.containment == other.containment
             && self.many == other.many
             && self.unique == other.unique
+    }
+    fn add_origins(&mut self, origins: Vec<Origin>) {
+        for origin in origins {
+            if !self.origins.contains(&origin) {
+                self.origins.push(origin);
+            }
+        }
     }
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -136,6 +178,8 @@ pub struct RuleBinding {
 pub struct GrammarInference {
     #[serde(skip)]
     parameterized: bool,
+    #[serde(skip)]
+    final_rules: BTreeSet<String>,
     pub source: SourceId,
     pub name: String,
     pub metamodels: Vec<Metamodel>,
@@ -145,6 +189,8 @@ pub struct GrammarInference {
     pub rules: BTreeMap<String, RuleBinding>,
     #[serde(skip)]
     scope: InferenceScope,
+    #[serde(skip)]
+    unordered_rules: BTreeSet<String>,
 }
 /// Additional correspondence to a sealed inherited feature, without rewriting it.
 #[derive(Clone, Debug, Serialize)]
@@ -169,6 +215,8 @@ pub struct InferredMetamodels {
     pub inherited_origins: Vec<InheritedOrigin>,
     #[serde(skip)]
     diagnostic_origins: Vec<GeneratedOrigin>,
+    #[serde(skip)]
+    has_generic_imports: bool,
 }
 // A declaration library has no structural selection. It carries the same
 // source-bound classifications into its child without a fabricated Schema.
@@ -177,13 +225,22 @@ struct LibraryInference {
     bundle: DefinitionBundle,
     grammars: Vec<GrammarInference>,
     effective_rules: BTreeMap<String, RuleBinding>,
-    classifiers: BTreeMap<TypeId, ClassifierKind>,
+    recovered_headers: BTreeSet<(SourceId, usize)>,
+    classifiers: BTreeMap<TypeId, Info>,
+    imports: Vec<Schema>,
+    generic_schemas: Vec<usize>,
 }
 enum PreparedInference {
     Model(Box<InferredMetamodels>),
-    Library(LibraryInference),
+    Library(Box<LibraryInference>),
 }
 impl PreparedInference {
+    fn recovered_headers(&self) -> Option<&BTreeSet<(SourceId, usize)>> {
+        match self {
+            Self::Model(_) => None,
+            Self::Library(library) => Some(&library.recovered_headers),
+        }
+    }
     fn model(&self) -> Option<&InferredMetamodels> {
         match self {
             Self::Model(model) => Some(model),
@@ -244,6 +301,7 @@ struct InferenceScope {
     rules: BTreeMap<String, RuleBinding>,
     fragments: BTreeMap<String, Element>,
     referenced_ecore: bool,
+    explicit_parser_calls: bool,
 }
 // A schema storage key is never an authored classifier name. Resolve only an
 // exact retained declaration through the existing source resolver. This is a
@@ -314,7 +372,9 @@ fn source_datatype_identity(
 }
 
 struct Engine<'a> {
+    recovered_headers: &'a BTreeSet<usize>,
     syntax: &'a Syntax,
+    qualified_calls: BTreeSet<String>,
     source: &'a DefinitionSource,
     bundle: &'a DefinitionBundle,
     limits: SourceLimits,
@@ -330,14 +390,22 @@ struct Engine<'a> {
     fragment_scope: Option<InferenceScope>,
     active_fragments: BTreeSet<(SourceId, String)>,
     conversions: Option<&'a intersect_model::definitions::conversion::ConversionRegistry<'a>>,
+    materialized_imports: Option<&'a Schema>,
+    infer_generic_imports: bool,
+    generic_schemas: Vec<usize>,
     contextual_first_rule: bool,
     scoped_terminal_returns: bool,
+    local_metamodel_aliases: bool,
     scoped_hidden_tokens: bool,
     durable_documents: bool,
     imported_assignment_compatibility: bool,
+    imported_action_current_types: bool,
+    coalesce_generated_features: bool,
+    explicit_parser_calls: bool,
     unordered_groups: bool,
+    alias_feature_diagnostics: Option<Vec<Diagnostic>>,
 }
-impl Engine<'_> {
+impl<'a> Engine<'a> {
     fn error(&self, message: impl Into<String>) -> Diagnostic {
         Diagnostic::new(
             &self.source.id.uri,
@@ -391,9 +459,7 @@ impl Engine<'_> {
             .filter(|p| p.alias.is_none())
             .collect::<Vec<_>>();
         if candidates.is_empty() && self.packages.is_empty() {
-            if let Some(namespaces) = self.current_aliases().get("")
-                && let [namespace] = namespaces.as_slice()
-            {
+            if let [namespace] = self.default_classifier_namespaces() {
                 return Ok(namespace.clone());
             }
             return Err(self.error("Imported implicit returns require one unaliased metamodel"));
@@ -403,20 +469,81 @@ impl Engine<'_> {
         }
         Ok(candidates[0].namespace.clone())
     }
+    fn default_classifier_namespaces(&self) -> &[String] {
+        self.current_aliases()
+            .get("")
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    }
+
+    fn existing_default_classifier(&self, name: &Located<String>) -> Result<Option<TypeId>> {
+        let mut candidates = self
+            .default_classifier_namespaces()
+            .iter()
+            .map(|namespace| TypeId {
+                namespace: namespace.clone(),
+                name: name.value.clone(),
+            })
+            .filter(|id| self.types.contains_key(id));
+        let first = candidates.next();
+        if candidates.next().is_some() {
+            return Err(self.at(name, format!("Ambiguous classifier {}", name.value)));
+        }
+        Ok(first)
+    }
+
     fn resolve<T>(
         &mut self,
         name: &Located<String>,
         create: Option<ClassifierKind>,
         declaration: &Located<T>,
     ) -> Result<TypeId> {
-        let (namespaces, local) = if let Some((alias, local)) = name.value.split_once("::") {
+        let id = match self.resolve_type_id(name) {
+            Err(error @ ClassifierLookupFailure::MissingAlias(_))
+                if self.alias_feature_diagnostics.is_some() =>
+            {
+                self.alias_fallback_type(name)
+                    .ok_or_else(|| error.diagnostic(name))?
+            }
+            result => result.map_err(|error| error.diagnostic(name))?,
+        };
+        self.bind_type(id, create, name, declaration)
+    }
+
+    fn resolve_type_id(
+        &self,
+        name: &Located<String>,
+    ) -> std::result::Result<TypeId, ClassifierLookupFailure> {
+        let qualified = name.value.split_once("::");
+        let (namespaces, local) = if let Some((alias, local)) = qualified {
+            let alias = if self.local_metamodel_aliases {
+                alias
+            } else {
+                alias.strip_prefix('^').unwrap_or(alias)
+            };
             (
-                self.current_aliases()
-                    .get(alias)
-                    .cloned()
-                    .ok_or_else(|| self.at(name, format!("Unknown metamodel alias {alias}")))?,
+                self.current_aliases().get(alias).cloned().ok_or_else(|| {
+                    let mut span = self.span(name);
+                    if self.local_metamodel_aliases {
+                        span.end = span.start + alias.len();
+                    }
+                    if self.explicit_parser_calls {
+                        ClassifierLookupFailure::MissingAlias(span)
+                    } else {
+                        Diagnostic::from_span(span, format!("Unknown metamodel alias {alias}"))
+                            .into()
+                    }
+                })?,
                 local,
             )
+        } else if self.local_metamodel_aliases {
+            if let Some(id) = self.existing_default_classifier(name)? {
+                return Ok(id);
+            }
+            let namespace = self
+                .default_namespace()
+                .map_err(|error| self.at(name, error.message))?;
+            (vec![namespace], name.value.as_str())
         } else {
             let found = self
                 .types
@@ -432,16 +559,18 @@ impl Engine<'_> {
                 .cloned()
                 .collect::<Vec<_>>();
             if found.len() > 1 {
-                return Err(self.at(name, format!("Ambiguous classifier {}", name.value)));
+                return Err(self
+                    .at(name, format!("Ambiguous classifier {}", name.value))
+                    .into());
             }
             if let Some(id) = found.first() {
-                let id = id.clone();
-                self.require_kind(&id, create, name)?;
-                self.add_declaration(&id, name, declaration);
-                return Ok(id);
+                return Ok(id.clone());
             }
             (vec![self.default_namespace()?], name.value.as_str())
         };
+        if namespaces.is_empty() {
+            return Err(ClassifierLookupFailure::MissingPackage(self.span(name)));
+        }
         let candidates = namespaces
             .iter()
             .map(|namespace| TypeId {
@@ -459,8 +588,15 @@ impl Engine<'_> {
                     .collect::<Vec<_>>();
                 let namespace = match generated.as_slice() {
                     [namespace] => (*namespace).clone(),
+                    [] if self.explicit_parser_calls && qualified.is_some() => {
+                        return Err(ClassifierLookupFailure::MissingImported(
+                            self.classifier_span(name, local),
+                        ));
+                    }
                     _ => {
-                        return Err(self.at(name, "Unknown or ambiguous generated metamodel alias"));
+                        return Err(self
+                            .at(name, "Unknown or ambiguous generated metamodel alias")
+                            .into());
                     }
                 };
                 TypeId {
@@ -468,9 +604,9 @@ impl Engine<'_> {
                     name: local.into(),
                 }
             }
-            _ => return Err(self.at(name, "Ambiguous metamodel alias classifier")),
+            _ => return Err(self.at(name, "Ambiguous metamodel alias classifier").into()),
         };
-        self.bind_type(id, create, name, declaration)
+        Ok(id)
     }
     fn bind_type<T>(
         &mut self,
@@ -564,7 +700,7 @@ impl Engine<'_> {
             }
         }
     }
-    fn initialize(&mut self) -> Result<()> {
+    fn initialize(&mut self) -> Result<MetamodelAdmissionDiagnostics> {
         let resources = ResourceSet::new_with_limits(
             self.bundle,
             intersect_model::definitions::ecore::ParseLimits {
@@ -582,40 +718,37 @@ impl Engine<'_> {
                     .flat_map(|g| g.generated_sources.iter().map(|s| s.id.clone())),
             );
             if let Some(model) = parent.model() {
-                let index = self.imports.len();
                 let schema = model.schema.clone();
-                for (key, declaration) in &schema.declarations {
-                    let kind = if schema.classes.contains_key(key) {
-                        ClassifierKind::Class
-                    } else if schema.enumerations.contains_key(key) {
-                        ClassifierKind::Enumeration
-                    } else {
-                        ClassifierKind::Datatype
-                    };
-                    self.types.insert(
-                        TypeId {
-                            namespace: declaration.namespace.clone(),
-                            name: declaration.name.clone(),
-                        },
-                        Info {
-                            kind,
-                            generated: None,
-                            imported: Some((index, key.clone())),
-                        },
-                    );
+                if model.has_generic_imports {
+                    self.register_generic_schema(schema)?;
+                } else {
+                    let index = self.imports.len();
+                    for (key, declaration) in &schema.declarations {
+                        let kind = if schema.classes.contains_key(key) {
+                            ClassifierKind::Class
+                        } else if schema.enumerations.contains_key(key) {
+                            ClassifierKind::Enumeration
+                        } else {
+                            ClassifierKind::Datatype
+                        };
+                        self.types.insert(
+                            TypeId {
+                                namespace: declaration.namespace.clone(),
+                                name: declaration.name.clone(),
+                            },
+                            Info {
+                                kind,
+                                generated: None,
+                                imported: Some((index, key.clone())),
+                            },
+                        );
+                    }
+                    self.imports.push(schema);
                 }
-                self.imports.push(schema);
             } else if let PreparedInference::Library(library) = parent {
-                for (id, kind) in &library.classifiers {
-                    self.types.insert(
-                        id.clone(),
-                        Info {
-                            kind: *kind,
-                            generated: None,
-                            imported: None,
-                        },
-                    );
-                }
+                self.types.clone_from(&library.classifiers);
+                self.imports.clone_from(&library.imports);
+                self.generic_schemas.clone_from(&library.generic_schemas);
             }
             for (name, rule) in parent.effective_rules() {
                 if let Some(target) = &rule.target {
@@ -631,6 +764,7 @@ impl Engine<'_> {
             }
         }
         if self.scoped_terminal_returns
+            && !self.local_metamodel_aliases
             && let Some(parent) = self.inherited
         {
             for grammar in parent.grammars() {
@@ -647,20 +781,114 @@ impl Engine<'_> {
         let mut namespaces = BTreeSet::new();
         let mut generated_aliases = BTreeSet::new();
         let syntax = self.syntax;
-        for entry in &syntax.metamodels {
-            let uri = entry
-                .value
-                .uri
-                .value
-                .to_scalar_string()
-                .map_err(|e| self.at(entry, e))?;
+        let mut diagnostics = MetamodelAdmissionDiagnostics::default();
+        let mut imported_namespaces = BTreeMap::<&str, usize>::new();
+        let mut imported_alias_counts = BTreeMap::<(&str, &str), usize>::new();
+        let mut generated_alias_counts = BTreeMap::<&str, usize>::new();
+        let metamodels = syntax
+            .metamodels
+            .iter()
+            .map(|entry| {
+                entry
+                    .value
+                    .uri
+                    .value
+                    .to_scalar_string()
+                    .map(|uri| (entry, uri))
+                    .map_err(|error| self.at(entry, error))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        if self.explicit_parser_calls {
+            for (entry, uri) in &metamodels {
+                let alias = entry
+                    .value
+                    .alias
+                    .as_ref()
+                    .map_or("", |alias| alias.value.as_str());
+                if entry.value.generated_name.is_some() {
+                    *generated_alias_counts.entry(alias).or_default() += 1;
+                } else {
+                    *imported_namespaces.entry(uri).or_default() += 1;
+                    *imported_alias_counts
+                        .entry((uri.as_str(), alias))
+                        .or_default() += 1;
+                }
+            }
+        }
+        let ambiguous_aliases: BTreeSet<_> = imported_alias_counts
+            .into_iter()
+            .filter_map(|((_, alias), count)| (count > 1).then_some(alias))
+            .collect();
+        let inherited_namespaces: BTreeSet<_> = self
+            .inherited
+            .into_iter()
+            .flat_map(|parent| parent.grammars())
+            .flat_map(|grammar| grammar.scope.aliases.values().flatten().map(String::as_str))
+            .collect();
+        let mut generated_namespaces = BTreeMap::<&str, usize>::new();
+        for (entry, uri) in &metamodels {
             let alias = entry.value.alias.as_ref().map_or("", |a| a.value.as_str());
-            if !namespaces.insert(uri.clone()) {
+            if entry.value.generated_name.is_some() && generated_alias_counts.get(alias) == Some(&1)
+            {
+                *generated_namespaces.entry(uri).or_default() += 1;
+            }
+        }
+        for (entry, uri) in &metamodels {
+            let alias = entry.value.alias.as_ref().map_or("", |a| a.value.as_str());
+            let imports = imported_namespaces
+                .get(uri.as_str())
+                .copied()
+                .unwrap_or_default();
+            if self.explicit_parser_calls
+                && let Some(name) = &entry.value.generated_name
+            {
+                if imports > 0 || inherited_namespaces.contains(uri.as_str()) {
+                    diagnostics
+                        .inference
+                        .push(self.at(name, "Cannot create EPackage without NsURI."));
+                    self.aliases.entry(alias.into()).or_default();
+                    continue;
+                }
+                if generated_alias_counts
+                    .get(alias)
+                    .is_some_and(|&count| count > 1)
+                {
+                    if !generated_aliases.insert(alias.to_owned()) {
+                        diagnostics.inference.push(
+                            self.at(name, format!("Alias '{alias}' registered more than once.")),
+                        );
+                    }
+                    self.aliases.remove(alias);
+                    if alias.is_empty() {
+                        self.aliases.entry(String::new()).or_default();
+                    }
+                    continue;
+                }
+            }
+            let already_loaded = !namespaces.insert(uri.clone());
+            let duplicate_generated = imports == 0
+                && generated_namespaces
+                    .get(uri.as_str())
+                    .is_some_and(|&count| count > 1);
+            if imports > 1 || duplicate_generated {
+                let diagnostic = self.at(
+                    &entry.value.uri,
+                    format!("EPackage with ns-uri '{uri}' is used twice."),
+                );
+                diagnostics.validation.push(diagnostic);
+            } else if already_loaded {
                 return Err(self.at(entry, "Duplicate metamodel namespace"));
             }
-            let selected = self.aliases.entry(alias.into()).or_default();
-            if !self.scoped_terminal_returns || !selected.contains(&uri) {
-                selected.push(uri.clone());
+            if ambiguous_aliases.contains(alias) {
+                self.aliases.remove(alias);
+            } else {
+                let selected = self.aliases.entry(alias.into()).or_default();
+                if !self.scoped_terminal_returns || !selected.contains(uri) {
+                    selected.push(uri.clone());
+                }
+            }
+            if already_loaded && !duplicate_generated {
+                continue;
             }
             if let Some(name) = &entry.value.generated_name {
                 if !generated_aliases.insert(alias.to_owned()) {
@@ -668,7 +896,7 @@ impl Engine<'_> {
                 }
                 self.packages.push(Metamodel {
                     name: name.value.clone(),
-                    namespace: uri,
+                    namespace: uri.clone(),
                     alias: entry.value.alias.as_ref().map(|a| a.value.clone()),
                     classifiers: vec![],
                 });
@@ -708,14 +936,14 @@ impl Engine<'_> {
                     );
                 }
             } else {
-                let binding = self.bundle.namespaces.iter().find(|b| b.namespace == uri);
+                let binding = self.bundle.namespaces.iter().find(|b| b.namespace == *uri);
                 let mut candidates = vec![];
                 for source in &self.bundle.sources {
                     if source.kind == SourceKind::Rcore
                         && resources
                             .packages(&source.id)
                             .map_err(|e| self.at(entry, e))?
-                            .contains_key(&uri)
+                            .contains_key(uri)
                         && binding.is_none_or(|b| b.source == source.id)
                     {
                         candidates.push(source.id.clone());
@@ -744,22 +972,52 @@ impl Engine<'_> {
                         });
                 let schema = if let Some(parent) = inherited_schema {
                     parent.schema.clone()
+                } else if let Some(schema) = self.materialized_imports.filter(|schema| {
+                    schema.declarations.values().any(|declaration| {
+                        declaration.namespace == *uri && declaration.source == candidates[0]
+                    })
+                }) {
+                    schema.clone()
                 } else {
-                    compiler::compile_structure_bundle_with_limits_observed(
+                    let limits = intersect_model::definitions::ecore::ParseLimits {
+                        source_bytes: self.limits.source_bytes,
+                    };
+                    match compiler::compile_structure_bundle_with_limits_observed(
                         self.bundle,
                         &candidates[0],
-                        &uri,
+                        uri,
                         self.conversions,
                         &Default::default(),
-                        intersect_model::definitions::ecore::ParseLimits {
-                            source_bytes: self.limits.source_bytes,
-                        },
-                    )
-                    .map_err(|e| self.at(entry, e.to_string()))?
+                        limits,
+                    ) {
+                        Ok(schema) => schema,
+                        Err(intersect_model::definitions::ecore::ObservedImportError::Import(
+                            error,
+                        )) if self.infer_generic_imports
+                            && error.kind
+                                == intersect_model::definitions::ecore::ErrorKind::Unsupported =>
+                        {
+                            if let Some(schema) = generic_imports::materialize(
+                                self.bundle,
+                                &resources,
+                                &candidates[0],
+                                uri,
+                                self.conversions,
+                                limits,
+                            )
+                            .map_err(|e| self.at(entry, e))?
+                            {
+                                self.register_generic_schema(schema)?;
+                                continue;
+                            }
+                            return Err(self.at(entry, error.to_string()));
+                        }
+                        Err(error) => return Err(self.at(entry, error.to_string())),
+                    }
                 };
                 let index = self.imports.len();
                 for (key, declaration) in &schema.declarations {
-                    if declaration.namespace != uri {
+                    if declaration.namespace != *uri {
                         continue;
                     }
                     let kind = if schema.classes.contains_key(key) {
@@ -788,7 +1046,7 @@ impl Engine<'_> {
         if syntax.rules.is_empty() {
             return Err(self.error("Pinned Xtext requires at least one authored rule"));
         }
-        Ok(())
+        Ok(diagnostics)
     }
     fn scalar_body(&self, element: &Element, scalar: &BTreeSet<String>) -> bool {
         match &element.value {
@@ -797,6 +1055,21 @@ impl Engine<'_> {
             | ElementKind::Wildcard
             | ElementKind::Eof => true,
             ElementKind::Call { rule, .. } => {
+                if self.explicit_parser_calls
+                    && let Some((_, local)) = rule.value.rsplit_once("::")
+                {
+                    return self.binding(&rule.value).is_some_and(|binding| {
+                        binding.kind != RuleKind::TerminalFragment
+                            && if binding.declaration.source == self.source.id {
+                                scalar.contains(local)
+                            } else {
+                                binding
+                                    .target
+                                    .as_ref()
+                                    .is_some_and(|target| !self.class(target))
+                            }
+                    });
+                }
                 self.rule_kind(&rule.value) != Some(RuleKind::TerminalFragment)
                     && scalar.contains(&rule.value)
             }
@@ -814,6 +1087,123 @@ impl Engine<'_> {
             _ => false,
         }
     }
+    fn explicit_scalar_returns(&self, scalar: &mut BTreeSet<String>) -> BTreeMap<&'a str, usize> {
+        let mut generated_enums = BTreeSet::new();
+        let mut generated_returns = BTreeMap::new();
+        for rule in &self.syntax.rules {
+            let declaration = &rule.value;
+            let enumeration = declaration.kind == RuleKind::Enum;
+            let Some(name) = declaration.return_type.as_ref().or_else(|| {
+                (self.local_metamodel_aliases && enumeration).then_some(&declaration.name)
+            }) else {
+                continue;
+            };
+            let Ok(id) = self.resolve_type_id(name) else {
+                continue;
+            };
+            if let Some(info) = self.types.get(&id) {
+                if info.kind != ClassifierKind::Class {
+                    scalar.insert(declaration.name.value.clone());
+                }
+            } else if self.local_metamodel_aliases && enumeration {
+                // Probe only the kind. The binding pass still creates the
+                // classifier in authored order and reports category conflicts.
+                generated_enums.insert(id);
+            } else if generated_enums.contains(&id)
+                && matches!(declaration.kind, RuleKind::Parser | RuleKind::Fragment)
+            {
+                scalar.insert(declaration.name.value.clone());
+                generated_returns.insert(declaration.name.value.as_str(), rule.start);
+            }
+        }
+        generated_returns
+    }
+
+    fn check_generated_scalar_order(
+        &self,
+        scalar: &BTreeSet<String>,
+        generated_returns: &BTreeMap<&str, usize>,
+    ) -> Result<()> {
+        if generated_returns.is_empty() {
+            return Ok(());
+        }
+        let wrappers: BTreeMap<_, _> = self
+            .syntax
+            .rules
+            .iter()
+            .filter(|rule| {
+                matches!(rule.value.kind, RuleKind::Parser | RuleKind::Fragment)
+                    && rule.value.return_type.is_none()
+                    && scalar.contains(&rule.value.name.value)
+            })
+            .map(|rule| (rule.value.name.value.as_str(), rule))
+            .collect();
+        // Explicitly typed rules are classification boundaries. Index the
+        // calls from implicit datatype rules so each body is visited once.
+        let mut callers: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for (&name, rule) in &wrappers {
+            let mut pending = vec![&rule.value.body];
+            while let Some(element) = pending.pop() {
+                match &element.value {
+                    ElementKind::Call { rule: call, .. } => {
+                        let local = if let Some((qualifier, local)) = call.value.rsplit_once("::") {
+                            if !grammar::qualified_grammar_matches(
+                                qualifier,
+                                &self.syntax.name.value,
+                            ) {
+                                continue;
+                            }
+                            local
+                        } else {
+                            call.value.as_str()
+                        };
+                        if wrappers.contains_key(local) || generated_returns.contains_key(local) {
+                            callers.entry(local).or_default().push(name);
+                        }
+                    }
+                    ElementKind::Group(value)
+                    | ElementKind::Cardinality { element: value, .. }
+                    | ElementKind::Predicate { element: value, .. } => pending.push(value),
+                    ElementKind::Sequence(values)
+                    | ElementKind::Alternatives(values)
+                    | ElementKind::Unordered(values)
+                    | ElementKind::Guard {
+                        elements: values, ..
+                    } => pending.extend(values),
+                    _ => {}
+                }
+            }
+        }
+        // Walking latest declarations first associates each wrapper with its
+        // latest typed dependency, including through shared or cyclic calls.
+        let mut targets: Vec<_> = generated_returns.iter().collect();
+        targets.sort_unstable_by_key(|(_, start)| std::cmp::Reverse(**start));
+        let mut visited = BTreeSet::new();
+        let mut invalid: Option<&Located<syntax::Rule>> = None;
+        for (&target, &start) in targets {
+            let mut pending = vec![target];
+            while let Some(called) = pending.pop() {
+                if !visited.insert(called) {
+                    continue;
+                }
+                for &caller in callers.get(called).into_iter().flatten() {
+                    let rule = wrappers[caller];
+                    if rule.start < start && invalid.is_none_or(|prior| prior.start > rule.start) {
+                        invalid = Some(rule);
+                    }
+                    pending.push(caller);
+                }
+            }
+        }
+        if let Some(rule) = invalid {
+            return Err(self.at(
+                &rule.value.name,
+                "Datatype rules may only use other datatype rules, lexer rules and keywords.",
+            ));
+        }
+        Ok(())
+    }
+
     fn referenced_ecore(&self) -> bool {
         self.syntax.metamodels.iter().any(|entry| {
             entry.value.generated_name.is_none()
@@ -830,45 +1220,18 @@ impl Engine<'_> {
                 .any(|grammar| grammar.scope.referenced_ecore)
         })
     }
-    fn infer_types(&mut self) -> Result<()> {
+    fn scalar_rule_names(
+        &self,
+        local_names: &BTreeSet<&str>,
+    ) -> (BTreeSet<String>, BTreeMap<&'a str, usize>) {
         let syntax = self.syntax;
-        let parameterized = parameter_program::requires(syntax)
-            || self
-                .inherited
-                .is_some_and(|parent| parent.grammars().iter().any(|g| g.parameterized));
-        let mut names = BTreeSet::new();
-        for rule in &syntax.rules {
-            if self.durable_documents
-                && names
-                    .iter()
-                    .any(|name: &String| name.eq_ignore_ascii_case(&rule.value.name.value))
-            {
-                return Err(self.at(
-                    rule,
-                    "Grammar rule names must be distinct ignoring ASCII case",
-                ));
-            }
-            if !names.insert(rule.value.name.value.clone()) {
-                return Err(self.at(rule, "Duplicate grammar rule"));
-            }
-            if parameterized {
-                parameters::check_rule(self, rule)?;
-            }
-            if rule.value.kind == RuleKind::Fragment {
-                fragments::check_actions(self, &rule.value.body)?;
-            }
-        }
-        if !self.contextual_first_rule
-            && syntax
-                .rules
-                .first()
-                .is_some_and(|r| r.value.kind == RuleKind::Fragment)
-        {
-            return Err(self.error("The first rule must not be a parser fragment"));
-        }
         let mut scalar = syntax
             .rules
             .iter()
+            .filter(|r| {
+                !self.recovered_headers.contains(&r.start)
+                    || !matches!(&r.value.body.value, ElementKind::Sequence(items) if items.is_empty())
+            })
             .filter(|r| {
                 matches!(
                     r.value.kind,
@@ -878,21 +1241,11 @@ impl Engine<'_> {
             .map(|r| r.value.name.value.clone())
             .collect::<BTreeSet<_>>();
         for (name, target) in &self.rules {
-            if !names.contains(name) && !self.class(target) {
+            if !local_names.contains(name.as_str()) && !self.class(target) {
                 scalar.insert(name.clone());
             }
         }
-        for rule in &syntax.rules {
-            if let Some(ty) = &rule.value.return_type
-                && self
-                    .resolve(ty, None, ty)
-                    .ok()
-                    .and_then(|id| self.types.get(&id))
-                    .is_some_and(|info| info.kind != ClassifierKind::Class)
-            {
-                scalar.insert(rule.value.name.value.clone());
-            }
-        }
+        let generated_returns = self.explicit_scalar_returns(&mut scalar);
         loop {
             let rejected = syntax
                 .rules
@@ -913,9 +1266,60 @@ impl Engine<'_> {
                 scalar.remove(&name);
             }
         }
+        (scalar, generated_returns)
+    }
+
+    fn infer_types(&mut self) -> Result<()> {
+        let syntax = self.syntax;
+        if self.explicit_parser_calls {
+            syntax.validate_rule_names(
+                self.inherited
+                    .into_iter()
+                    .flat_map(|parent| parent.effective_rules().keys().map(String::as_str)),
+            )?;
+        }
+        let parameterized = parameter_program::requires(syntax)
+            || self
+                .inherited
+                .is_some_and(|parent| parent.grammars().iter().any(|g| g.parameterized));
+        let mut names: BTreeSet<&str> = BTreeSet::new();
+        for rule in &syntax.rules {
+            if self.durable_documents
+                && !self.explicit_parser_calls
+                && names
+                    .iter()
+                    .any(|name| name.eq_ignore_ascii_case(&rule.value.name.value))
+            {
+                return Err(self.at(
+                    rule,
+                    "Grammar rule names must be distinct ignoring ASCII case",
+                ));
+            }
+            if !names.insert(rule.value.name.value.as_str()) {
+                return Err(self.at(rule, "Duplicate grammar rule"));
+            }
+            if parameterized {
+                parameters::check_rule(self, rule)?;
+            }
+            if rule.value.kind == RuleKind::Fragment {
+                fragments::check_actions(self, &rule.value.body)?;
+            }
+        }
+        if !self.contextual_first_rule
+            && syntax
+                .rules
+                .first()
+                .is_some_and(|r| r.value.kind == RuleKind::Fragment)
+        {
+            return Err(self.error("The first rule must not be a parser fragment"));
+        }
+        let (scalar, generated_returns) = self.scalar_rule_names(&names);
         for rule in &syntax.rules {
             let r = &rule.value;
             if r.wildcard {
+                if parameterized && self.explicit_parser_calls {
+                    parameters::check_override(self, rule)?;
+                }
                 self.check_fragment_override(rule, None)?;
                 continue;
             }
@@ -949,18 +1353,44 @@ impl Engine<'_> {
                 }
                 TypeId::builtin("EString")
             } else {
-                // An implicit local rule introduces its own classifier, even
-                // when a parent has a classifier with the same short name.
-                let namespace = self.default_namespace()?;
-                self.bind_type(
-                    TypeId {
-                        namespace,
-                        name: r.name.value.clone(),
-                    },
-                    Some(kind),
-                    &r.name,
-                    &r.name,
-                )?
+                // A type name without an alias is introduced in this grammar's
+                // metamodel scope. Inherited calls already carry their own types.
+                let existing = if self.local_metamodel_aliases || self.packages.is_empty() {
+                    self.existing_default_classifier(&r.name)?
+                } else {
+                    None
+                };
+                if let Some(id) = existing {
+                    self.require_kind(&id, Some(kind), &r.name)?;
+                    id
+                } else if self.packages.is_empty() {
+                    if self.explicit_parser_calls && r.kind == RuleKind::Enum {
+                        return Err(self.at(
+                            &r.name,
+                            format!(
+                                "Cannot create type for {} because its EPackage is unknown.",
+                                r.name.value
+                            ),
+                        ));
+                    }
+                    return Err(self.at(&r.name, "No imported classifier for the implicit return"));
+                } else {
+                    self.bind_type(
+                        TypeId {
+                            namespace: self.default_namespace().map_err(|error| {
+                                if self.local_metamodel_aliases {
+                                    self.at(&r.name, error.message)
+                                } else {
+                                    error
+                                }
+                            })?,
+                            name: r.name.value.clone(),
+                        },
+                        Some(kind),
+                        &r.name,
+                        &r.name,
+                    )?
+                }
             };
             if let Some(ty) = &r.return_type {
                 let origin = self.origin(ty, "TypeRef");
@@ -970,22 +1400,53 @@ impl Engine<'_> {
                     record.origins.push(origin);
                 }
             }
-            self.check_fragment_override(rule, Some(&id))?;
-            if let Some(prior) = self
+            if parameterized && self.explicit_parser_calls && self.class(&id) {
+                // Class-returning overrides participate in type hierarchy
+                // inference, which requires matching formal names.
+                parameters::check_override(self, rule)?;
+            }
+            let inherited = self
                 .inherited
-                .and_then(|p| p.effective_rules().get(&r.name.value))
-                .and_then(|p| p.target.as_ref())
+                .and_then(|p| p.effective_rules().get(&r.name.value));
+            self.check_rule_override(rule, &id, inherited)?;
+            if let Some(prior) = inherited.and_then(|binding| binding.target.as_ref())
+                && self.class(&id)
+                && self.class(prior)
             {
-                if self.class(&id) && self.class(prior) {
-                    self.add_parent(&id, prior, &r.body)?;
-                } else if &id != prior {
-                    return Err(self.at(rule, "Override changes the inherited datatype/category"));
-                }
+                self.add_parent(&id, prior, &r.body)?;
             }
             self.rules.insert(r.name.value.clone(), id);
         }
+        self.check_generated_scalar_order(&scalar, &generated_returns)?;
+        // Bind the default reference spelling in the declaring source scope
+        // before specialization can remove parameter declarations.
+        let implicit_reference_error = if self.explicit_parser_calls {
+            match self.binding("ID") {
+                None => Some((
+                    "Implicit cross-reference requires an ID rule in the grammar scope",
+                    false,
+                )),
+                Some(id) if id.kind == RuleKind::TerminalFragment => {
+                    Some(("Only terminal rules may use terminal fragments.", true))
+                }
+                Some(id) if id.target != Some(TypeId::builtin("EString")) => Some((
+                    "Implicit cross-reference requires ID to return EString",
+                    false,
+                )),
+                Some(id) if !id.parameters.is_empty() => Some((
+                    "Implicit cross-reference cannot supply arguments to ID",
+                    true,
+                )),
+                Some(_) => None,
+            }
+        } else {
+            None
+        };
         for rule in &syntax.rules {
-            self.seed_actions(&rule.value.body)?;
+            self.resolve_body_declarations(&rule.value.body, implicit_reference_error)?;
+            if self.explicit_parser_calls && rule.value.kind != RuleKind::Enum {
+                self.check_authored_call_kinds(&rule.value)?;
+            }
         }
         if parameterized {
             for rule in &syntax.rules {
@@ -999,6 +1460,102 @@ impl Engine<'_> {
         }
         Ok(())
     }
+    fn check_authored_call_kinds(&self, caller: &grammar::syntax::Rule) -> Result<()> {
+        let parser = matches!(caller.kind, RuleKind::Parser | RuleKind::Fragment);
+        let datatype = parser
+            && self
+                .rules
+                .get(&caller.name.value)
+                .is_some_and(|target| !self.class(target));
+        let mut pending = vec![(&caller.body, false)];
+        while let Some((element, assigned)) = pending.pop() {
+            // A predicate on a rule call is part of its authored range.
+            let call = match &element.value {
+                ElementKind::Predicate {
+                    element: operand, ..
+                } => &operand.value,
+                other => other,
+            };
+            if let ElementKind::Call { rule, .. } = call {
+                let kind = match (self.rule_kind(&rule.value), rule.value.as_str()) {
+                    (None, "super") => self
+                        .inherited
+                        .and_then(|parent| parent.effective_rules().get(&caller.name.value))
+                        .map(|binding| binding.kind),
+                    (kind, _) => kind,
+                };
+                match (parser, kind) {
+                    (true, Some(RuleKind::TerminalFragment)) => {
+                        return Err(
+                            self.at(rule, "Only terminal rules may use terminal fragments.")
+                        );
+                    }
+                    (true, Some(RuleKind::Fragment)) if assigned => {
+                        return Err(self.at(rule, "Fragments cannot supply assigned parser values"));
+                    }
+                    (false, Some(RuleKind::Parser | RuleKind::Fragment)) => {
+                        return Err(self.at(rule, "Cannot call parser rule from terminal rule."));
+                    }
+                    (false, Some(RuleKind::Enum)) => {
+                        return Err(self.at(rule, "Cannot call enum rule from terminal rule."));
+                    }
+                    (true, Some(RuleKind::Enum)) if datatype && caller.return_type.is_some() => {
+                        return Err(self.at(
+                            &caller.name,
+                            "Datatype parser bodies cannot call enum declarations",
+                        ));
+                    }
+                    (true, Some(RuleKind::Enum)) if !assigned => {
+                        return Err(self.at(element, "Cannot call enum rule without assignment."));
+                    }
+                    _ => {}
+                }
+                continue;
+            }
+            let assigned = match element.value {
+                ElementKind::Assignment { .. } => true,
+                // The spelling parses text, while the reference supplies the value.
+                ElementKind::CrossReference { .. } => false,
+                _ => assigned,
+            };
+            pending.extend(element.children().rev().map(|child| (child, assigned)));
+        }
+        Ok(())
+    }
+    fn used_first_rule_summary(&self) -> grammar::first_rule::Summary {
+        grammar::first_rule::Summary {
+            contains_non_datatype_parser: self.inherited.is_some_and(|parent| {
+                parent
+                    .grammars()
+                    .iter()
+                    .flat_map(|g| g.rules.values())
+                    .any(|r| {
+                        matches!(r.kind, RuleKind::Parser | RuleKind::Fragment)
+                            && !r
+                                .target
+                                .as_ref()
+                                .and_then(|target| self.types.get(target))
+                                .is_some_and(|ty| ty.kind != ClassifierKind::Class)
+                    })
+            }),
+        }
+    }
+
+    fn first_rule_issue(&self) -> Result<Option<grammar::first_rule::Issue>> {
+        let (summary, first) =
+            grammar::first_rule::classify(self.syntax, self.used_first_rule_summary(), |rule| {
+                if rule.value.wildcard {
+                    return Ok(false);
+                }
+                let target = self.rule_type(&rule.value.name)?;
+                self.types
+                    .get(&target)
+                    .map(|ty| ty.kind != ClassifierKind::Class)
+                    .ok_or_else(|| self.at(rule, "Missing resolved authored parser category"))
+            })?;
+        Ok(grammar::first_rule::check(first, summary.contains_non_datatype_parser).err())
+    }
+
     fn rule_type(&self, name: &Located<String>) -> Result<TypeId> {
         if let Some(scope) = &self.fragment_scope {
             return scope
@@ -1006,6 +1563,12 @@ impl Engine<'_> {
                 .get(&name.value)
                 .and_then(|rule| rule.target.clone())
                 .ok_or_else(|| self.at(name, "Unknown or wildcard value rule in fragment scope"));
+        }
+        if self.explicit_parser_calls && name.value.contains("::") {
+            return self
+                .binding(&name.value)
+                .and_then(|rule| rule.target)
+                .ok_or_else(|| self.at(name, format!("Unknown value rule {}", name.value)));
         }
         self.rules
             .get(&name.value)
@@ -1024,18 +1587,58 @@ impl Engine<'_> {
         }
         self.rule_type(name)
     }
-    fn seed_actions(&mut self, element: &Element) -> Result<()> {
+    fn resolve_body_declarations(
+        &mut self,
+        element: &Element,
+        implicit_reference_error: Option<(&str, bool)>,
+    ) -> Result<()> {
         match &element.value {
             ElementKind::Action { ty, .. } => {
                 self.resolve(ty, Some(ClassifierKind::Class), element)?;
             }
+            ElementKind::CrossReference { spelling: None, .. } => {
+                if let Some((message, opening_bracket_only)) = implicit_reference_error {
+                    let mut span = self.span(element);
+                    if opening_bracket_only {
+                        // The implicit ID call has no authored name or arguments.
+                        // Locate its call-site error at the opening bracket.
+                        span.end = span.start + 1;
+                    }
+                    return Err(Diagnostic::from_span(span, message));
+                }
+            }
+            ElementKind::CrossReference {
+                spelling: Some(spelling),
+                ..
+            } if self.explicit_parser_calls => {
+                if let ElementKind::Call { rule, .. } = &spelling.value {
+                    let selected = self.binding(&rule.value).ok_or_else(|| {
+                        self.at(
+                            rule,
+                            format!("Unknown cross-reference spelling rule {}", rule.value),
+                        )
+                    })?;
+                    if selected.kind == RuleKind::TerminalFragment {
+                        return Err(
+                            self.at(rule, "Only terminal rules may use terminal fragments.")
+                        );
+                    }
+                    if selected.target != Some(TypeId::builtin("EString")) {
+                        return Err(
+                            self.at(rule, "Cross-reference spelling requires an EString rule")
+                        );
+                    }
+                }
+            }
             ElementKind::Group(e)
             | ElementKind::Cardinality { element: e, .. }
             | ElementKind::Predicate { element: e, .. }
-            | ElementKind::Assignment { value: e, .. } => self.seed_actions(e)?,
+            | ElementKind::Assignment { value: e, .. } => {
+                self.resolve_body_declarations(e, implicit_reference_error)?;
+            }
             ElementKind::Unordered(items) if self.unordered_groups => {
                 for member in items {
-                    self.seed_actions(member)?;
+                    self.resolve_body_declarations(member, implicit_reference_error)?;
                 }
             }
             ElementKind::Sequence(items)
@@ -1044,7 +1647,7 @@ impl Engine<'_> {
                 elements: items, ..
             } => {
                 for e in items {
-                    self.seed_actions(e)?;
+                    self.resolve_body_declarations(e, implicit_reference_error)?;
                 }
             }
             _ => {}
@@ -1063,39 +1666,7 @@ impl Engine<'_> {
                 }
             }
             ElementKind::EnumLiteral { name, keyword } => {
-                let spelling = if let Some(value) = keyword {
-                    match &value.value {
-                        ElementKind::Keyword(s) => {
-                            s.to_scalar_string().map_err(|e| self.at(value, e))?
-                        }
-                        _ => return Err(self.at(value, "Enum inference requires a keyword")),
-                    }
-                } else {
-                    name.value.clone()
-                };
-                let origin = self.origin(element, "EnumLiteralDeclaration");
-                if let Some(record) = self.record_mut(id) {
-                    if let Some(literal) = record.literals.iter_mut().find(|l| l.name == name.value)
-                    {
-                        literal.origins.push(origin);
-                    } else {
-                        let value = i32::try_from(record.literals.len()).map_err(|_| {
-                            Diagnostic::new(
-                                "xtext",
-                                element.start,
-                                element.end,
-                                "Enum value overflow",
-                            )
-                            .with_span(origin.span.clone())
-                        })?;
-                        record.literals.push(Literal {
-                            name: name.value.clone(),
-                            literal: spelling,
-                            value,
-                            origins: vec![origin],
-                        });
-                    }
-                } else {
+                if self.record(id).is_none() {
                     let info = self
                         .types
                         .get(id)
@@ -1108,6 +1679,46 @@ impl Engine<'_> {
                     {
                         return Err(self.at(name, "Unknown imported enum literal"));
                     }
+                    return Ok(());
+                }
+                let origin = self.origin(element, "EnumLiteralDeclaration");
+                if let Some(record) = self.record_mut(id) {
+                    if let Some(literal) = record.literals.iter_mut().find(|l| l.name == name.value)
+                    {
+                        // Later alternatives reuse the first literal's model
+                        // spelling. Their keywords stay on the parser rule.
+                        literal.origins.push(origin);
+                        return Ok(());
+                    }
+                    let spelling = if let Some(keyword) = keyword {
+                        let report = |message| {
+                            Diagnostic::from_span(
+                                SourceSpan {
+                                    start: keyword.start,
+                                    end: keyword.end,
+                                    ..origin.span.clone()
+                                },
+                                message,
+                            )
+                        };
+                        match &keyword.value {
+                            ElementKind::Keyword(s) => s.to_scalar_string().map_err(|_| {
+                                report("Generated enum literal spelling contains an isolated UTF-16 unit")
+                            })?,
+                            _ => return Err(report("Enum inference requires a keyword")),
+                        }
+                    } else {
+                        name.value.clone()
+                    };
+                    let value = i32::try_from(record.literals.len()).map_err(|_| {
+                        Diagnostic::from_span(origin.span.clone(), "Enum value overflow")
+                    })?;
+                    record.literals.push(Literal {
+                        name: name.value.clone(),
+                        literal: spelling,
+                        value,
+                        origins: vec![origin],
+                    });
                 }
             }
             _ => return Err(self.at(element, "Unsupported enum inference element")),
@@ -1126,6 +1737,10 @@ impl Engine<'_> {
         if !self.class(child) || !self.class(parent) {
             return Err(self.at(element, "Model hierarchy requires class types"));
         }
+        if self.coalesce_generated_features && parent == &TypeId::builtin("EObject") {
+            // The universal reference type already accepts every class.
+            return Ok(());
+        }
         if let Some(record) = self.record_mut(child) {
             if !record.parents.contains(parent) {
                 record.parents.push(parent.clone());
@@ -1133,51 +1748,12 @@ impl Engine<'_> {
             return Ok(());
         }
         if let Some((index, key)) = self.types.get(child).and_then(|i| i.imported.as_ref())
-            && let Some(parent_key) = self.imports[*index].declarations.iter().find_map(|(k, d)| {
-                (d.namespace == parent.namespace && d.name == parent.name).then_some(k)
-            })
+            && let Some(parent_key) = self.key(&self.imports[*index], parent)
             && self.imports[*index].conforms(key, parent_key)
         {
             return Ok(());
         }
         Err(self.at(element, "Cannot add a supertype to an imported class"))
-    }
-    fn check_unordered_members(&self, element: &Element) -> Result<()> {
-        let mut pending = vec![(element, false)];
-        while let Some((member, assigned)) = pending.pop() {
-            match &member.value {
-                ElementKind::Action { .. } => {
-                    return Err(self.at(member, "Actions cannot occur inside unordered groups"));
-                }
-                ElementKind::Call { rule, .. } if !assigned => {
-                    if self
-                        .binding(&rule.value)
-                        .is_some_and(|binding| binding.kind == RuleKind::Fragment)
-                    {
-                        continue;
-                    }
-                    let ty = self.value_rule_type(rule)?;
-                    if self.class(&ty) {
-                        return Err(self.at(
-                            member,
-                            "Unassigned object calls cannot occur inside unordered groups",
-                        ));
-                    }
-                }
-                ElementKind::Assignment { value, .. } => pending.push((value, true)),
-                ElementKind::Group(value)
-                | ElementKind::Cardinality { element: value, .. }
-                | ElementKind::Predicate { element: value, .. } => pending.push((value, assigned)),
-                ElementKind::Unordered(items)
-                | ElementKind::Sequence(items)
-                | ElementKind::Alternatives(items)
-                | ElementKind::Guard {
-                    elements: items, ..
-                } => pending.extend(items.iter().map(|item| (item, assigned))),
-                _ => {}
-            }
-        }
-        Ok(())
     }
     fn hierarchy(
         &mut self,
@@ -1187,7 +1763,6 @@ impl Engine<'_> {
     ) -> Result<BTreeSet<TypeId>> {
         match &element.value {
             ElementKind::Unordered(items) if self.unordered_groups => {
-                self.check_unordered_members(element)?;
                 let mut result = current;
                 for member in items {
                     result = self.hierarchy(member, result, root)?;
@@ -1269,31 +1844,83 @@ pub fn infer_metamodels_with_conversions(
 ) -> Result<InferredMetamodels> {
     sources::infer_with_conversions(bundle, source, limits, Some(conversions))
 }
+
+/// Infer and materialize structural metadata with the selected text profile.
+/// Language hosts can inspect imported member identities before supplying
+/// the semantic providers required by executable compilation.
+pub fn infer_metamodels_with_profile(
+    bundle: &DefinitionBundle,
+    source: &SourceId,
+    limits: SourceLimits,
+    profile: grammar::Profile,
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+) -> Result<InferredMetamodels> {
+    sources::infer_with_profile(bundle, source, limits, profile, conversions)
+}
 // Immutable private source-validation selection. Public legacy/fixed helpers
 // retain their exact defaults; no wire context or runtime policy setter.
 #[derive(Clone, Copy, Default)]
-struct SourceValidation {
+struct SourceValidation<'a> {
+    materialized_imports: Option<&'a Schema>,
+    select_imported_entry: bool,
+    infer_generic_imports: bool,
     contextual_first_rule: bool,
     scoped_terminal_returns: bool,
+    local_metamodel_aliases: bool,
     scoped_hidden_tokens: bool,
+    reject_duplicate_hidden_tokens: bool,
+    validate_rule_bodies: bool,
+    authored_identifier_offsets: bool,
     durable_documents: bool,
     imported_assignment_compatibility: bool,
+    imported_action_current_types: bool,
+    coalesce_generated_features: bool,
+    explicit_parser_calls: bool,
     unordered_groups: bool,
 }
+struct SourceAdmissionContext<'a> {
+    syntax: Syntax,
+    diagnostics: Vec<Diagnostic>,
+    recovered_headers: BTreeSet<usize>,
+    parent: Option<&'a PreparedInference>,
+    failure: Option<grammar::SourceAdmissionFailure>,
+    missing_parent: bool,
+    retain_failed_declarations: bool,
+}
+
 fn infer_local(
     bundle: &DefinitionBundle,
     source: &SourceId,
     limits: SourceLimits,
-    inherited: Option<&PreparedInference>,
+    admission: SourceAdmissionContext<'_>,
     conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
-    validation: SourceValidation,
-) -> Result<PreparedInference> {
+    validation: SourceValidation<'_>,
+) -> SourceInferenceResult<PreparedInference> {
+    let SourceAdmissionContext {
+        mut syntax,
+        diagnostics: parse_diagnostics,
+        recovered_headers,
+        parent: inherited,
+        failure: parent_failure,
+        missing_parent,
+        retain_failed_declarations,
+    } = admission;
     let SourceValidation {
+        materialized_imports,
+        select_imported_entry,
+        infer_generic_imports,
         contextual_first_rule,
         scoped_terminal_returns,
+        local_metamodel_aliases,
         scoped_hidden_tokens,
+        reject_duplicate_hidden_tokens,
+        validate_rule_bodies,
+        authored_identifier_offsets: _,
         durable_documents,
         imported_assignment_compatibility,
+        imported_action_current_types,
+        coalesce_generated_features,
+        explicit_parser_calls,
         unordered_groups,
     } = validation;
     bundle
@@ -1303,13 +1930,16 @@ fn infer_local(
         .source(source)
         .map_err(|e| Diagnostic::new(&source.uri, 0, 1, e).with_context(source))?;
     for input in &bundle.sources {
-        if input.kind == SourceKind::Ecore {
+        if input.kind == SourceKind::Ecore
+            && !(infer_generic_imports && compiler::is_pinned_standard_ecore(input))
+        {
             return Err(Diagnostic::at_source(
                 &input.id,
                 0,
                 input.text.len(),
                 "Migrate Ecore explicitly before native inference",
-            ));
+            )
+            .into());
         }
         if input.text.len() > limits.source_bytes {
             return Err(Diagnostic::at_source(
@@ -1317,10 +1947,40 @@ fn infer_local(
                 0,
                 input.text.len(),
                 "Inference source size budget exceeded",
-            ));
+            )
+            .into());
         }
     }
-    let syntax = syntax::parse(original, limits)?;
+    let mut authored_diagnostics = Vec::new();
+    let mut grammar_name_diagnostics = Vec::new();
+    if validate_rule_bodies {
+        authored_diagnostics.extend(syntax.parser_annotation_diagnostics());
+        authored_diagnostics.extend(syntax.rule_body_diagnostics());
+    }
+    if explicit_parser_calls {
+        grammar_name_diagnostics.extend(syntax.grammar_name_diagnostics());
+        authored_diagnostics.extend(syntax.override_annotation_diagnostics(
+            |name| inherited.is_some_and(|parent| parent.effective_rules().contains_key(name)),
+            !missing_parent && !syntax.parents.is_empty(),
+        ));
+        if let Some(parent) = inherited {
+            authored_diagnostics.extend(syntax.final_override_diagnostics(|name| {
+                let owner = &parent.effective_rules().get(name)?.declaration.source;
+                parent
+                    .grammars()
+                    .iter()
+                    .find(|grammar| &grammar.source == owner && grammar.final_rules.contains(name))
+                    .map(|grammar| grammar.name.as_str())
+            }));
+        }
+    }
+    let qualified_calls = if explicit_parser_calls {
+        let inherited_super =
+            inherited.is_some_and(|parent| parent.effective_rules().contains_key("super"));
+        fragments::normalize_qualified_calls(&mut syntax, inherited_super)
+    } else {
+        BTreeSet::new()
+    };
     let mut inputs = bundle
         .sources
         .iter()
@@ -1346,12 +2006,14 @@ fn infer_local(
     ))
     .map_err(|e| Diagnostic::new(&source.uri, 0, 1, e.to_string()).with_context(source))?;
     let context = SourceId::for_text("intersect:inference-context:v1", &manifest).sha256;
-    let mut engine = Engine {
+    let new_engine = || Engine {
+        recovered_headers: &recovered_headers,
         syntax: &syntax,
+        qualified_calls: qualified_calls.clone(),
         source: original,
         bundle,
         limits,
-        context,
+        context: context.clone(),
         packages: vec![],
         aliases: BTreeMap::new(),
         types: BTreeMap::new(),
@@ -1363,68 +2025,294 @@ fn infer_local(
         fragment_scope: None,
         active_fragments: BTreeSet::new(),
         conversions,
+        materialized_imports,
+        infer_generic_imports,
+        generic_schemas: vec![],
         contextual_first_rule,
         scoped_terminal_returns,
+        local_metamodel_aliases,
         scoped_hidden_tokens,
         durable_documents,
         imported_assignment_compatibility,
+        imported_action_current_types,
+        coalesce_generated_features,
+        explicit_parser_calls,
         unordered_groups,
+        alias_feature_diagnostics: None,
     };
-    engine.initialize()?;
-    engine.infer_types()?;
-    if engine.scoped_hidden_tokens {
-        engine.check_hidden_policy()?;
-    }
-    if contextual_first_rule {
-        let used = grammar::first_rule::Summary {
-            contains_non_datatype_parser: inherited.is_some_and(|parent| {
-                parent
-                    .grammars()
-                    .iter()
-                    .flat_map(|g| g.rules.values())
-                    .any(|r| {
-                        matches!(r.kind, RuleKind::Parser | RuleKind::Fragment)
-                            && !r
-                                .target
-                                .as_ref()
-                                .and_then(|target| engine.types.get(target))
-                                .is_some_and(|ty| ty.kind != ClassifierKind::Class)
-                    })
-            }),
-        };
-        grammar::first_rule::validate(&syntax, used, |rule| {
-            if rule.value.wildcard {
-                return Ok(false);
-            }
-            let target = engine.rule_type(&rule.value.name)?;
-            engine
-                .types
-                .get(&target)
-                .map(|ty| ty.kind != ClassifierKind::Class)
-                .ok_or_else(|| engine.at(rule, "Missing resolved authored parser category"))
-        })?;
-    }
-    for rule in &syntax.rules {
-        if matches!(rule.value.kind, RuleKind::Parser | RuleKind::Fragment) && !rule.value.wildcard
-        {
-            let root = engine.rule_type(&rule.value.name)?;
-            if engine.class(&root) {
-                engine.hierarchy(&rule.value.body, BTreeSet::from([root.clone()]), &root)?;
-            }
+    let inherited_rejected = parent_failure.is_some();
+    let recover = || {
+        if inherited_rejected {
+            Vec::new()
+        } else {
+            new_engine().recover_alias_feature_diagnostics()
         }
+    };
+    let mut engine = new_engine();
+    let initialized = engine.initialize();
+    if parent_failure.is_some()
+        || !parse_diagnostics.is_empty()
+        || !grammar_name_diagnostics.is_empty()
+        || !authored_diagnostics.is_empty()
+        || initialized
+            .as_ref()
+            .is_ok_and(|diagnostics| !diagnostics.is_empty())
+    {
+        let mut diagnostics = if let Ok(metamodels) = &initialized {
+            engine.collect_authored_diagnostics(
+                parse_diagnostics,
+                grammar_name_diagnostics,
+                authored_diagnostics,
+                None,
+                recover,
+                metamodels,
+            )
+        } else {
+            parse_diagnostics
+                .into_iter()
+                .chain(grammar_name_diagnostics)
+                .chain(authored_diagnostics)
+                .collect()
+        }
+        .into_iter();
+        let own_report = diagnostics.next().map(|first| {
+            grammar::SourceAdmissionFailure::with_related(first, diagnostics.collect())
+        });
+        let report = match (parent_failure, own_report) {
+            (Some(mut parent), Some(own)) => {
+                parent.append(own);
+                parent
+            }
+            (Some(report), None) | (None, Some(report)) => report,
+            (None, None) => {
+                return Err(engine.error("Missing authored grammar diagnostics").into());
+            }
+        };
+        return Err(if initialized.is_ok() {
+            if retain_failed_declarations {
+                let _ = engine.infer_types();
+            }
+            engine.reject_with_declarations(report, retain_failed_declarations)
+        } else {
+            report.into()
+        });
     }
+    let metamodels = initialized?;
+    engine.infer_types().map_err(|primary| {
+        engine.reject_with_declarations(
+            engine.linking_diagnostics(primary, recover),
+            retain_failed_declarations,
+        )
+    })?;
+    let unordered_rules = if validate_rule_bodies {
+        engine.check_unordered_usage().map_err(|failure| {
+            engine.reject_with_declarations(failure, retain_failed_declarations)
+        })?
+    } else {
+        BTreeSet::new()
+    };
+    if engine.scoped_hidden_tokens {
+        engine
+            .check_hidden_policy(reject_duplicate_hidden_tokens)
+            .map_err(|failure| {
+                engine.reject_with_declarations(failure, retain_failed_declarations)
+            })?;
+    }
+    if contextual_first_rule
+        && let Some(issue) = engine.first_rule_issue().map_err(|error| {
+            engine.reject_with_declarations(error.into(), retain_failed_declarations)
+        })?
+    {
+        let authored_source = explicit_parser_calls.then_some(original.text.as_str());
+        let primary = issue.diagnostic(&syntax, authored_source);
+        let report = if explicit_parser_calls {
+            let mut diagnostics = engine
+                .collect_authored_diagnostics(
+                    Vec::new(),
+                    Vec::new(),
+                    Vec::new(),
+                    Some(issue),
+                    recover,
+                    &metamodels,
+                )
+                .into_iter();
+            match diagnostics.next() {
+                Some(first) => {
+                    grammar::SourceAdmissionFailure::with_related(first, diagnostics.collect())
+                }
+                None => primary.into(),
+            }
+        } else {
+            primary.into()
+        };
+        return Err(engine.reject_with_declarations(report, retain_failed_declarations));
+    }
+    engine.infer_hierarchy().map_err(|primary| {
+        engine.reject_with_declarations(
+            engine.linking_diagnostics(primary, recover),
+            retain_failed_declarations,
+        )
+    })?;
     engine.materialize_skeleton()?;
-    engine.infer_features()?;
+    engine.infer_features().map_err(|primary| {
+        engine.reject_with_declarations(
+            engine.linking_diagnostics(primary, recover),
+            retain_failed_declarations,
+        )
+    })?;
     engine.lift_features()?;
-    engine.finish()
+    let mut empty_packages = engine
+        .empty_generated_package_diagnostics(false)
+        .into_iter();
+    if let Some(first) = empty_packages.next() {
+        let report = grammar::SourceAdmissionFailure::with_related(first, empty_packages.collect());
+        return Err(engine.reject_with_declarations(report, retain_failed_declarations));
+    }
+    Ok(engine.finish(select_imported_entry, unordered_rules)?)
+}
+
+fn raw_class_projection(schema: &Schema, key: &str) -> bool {
+    schema.classes.contains_key(key)
+        && matches!(
+            schema.instantiations.get(key).map(|ty| ty.expression()),
+            Some(Type::Classifier { raw: true, .. })
+        )
 }
 
 impl Engine<'_> {
+    fn register_generic_schema(&mut self, schema: Schema) -> Result<()> {
+        let index = self.imports.len();
+        // Register the raw class view first so a grammar name resolves to
+        // the declaration even when multiple applied parents are retained.
+        let (raw, other): (Vec<_>, Vec<_>) = schema
+            .declarations
+            .iter()
+            .partition(|(key, _)| raw_class_projection(&schema, key));
+        for (key, declaration) in raw.into_iter().chain(other) {
+            let id = TypeId {
+                namespace: declaration.namespace.clone(),
+                name: declaration.name.clone(),
+            };
+            let kind = if schema.classes.contains_key(key) {
+                ClassifierKind::Class
+            } else if schema.enumerations.contains_key(key) {
+                ClassifierKind::Enumeration
+            } else {
+                ClassifierKind::Datatype
+            };
+            let info = Info {
+                kind,
+                generated: None,
+                imported: Some((index, key.clone())),
+            };
+            if let Some((owner, previous)) =
+                self.types.get(&id).and_then(|info| info.imported.as_ref())
+                && *owner == index
+            {
+                if kind == ClassifierKind::Class
+                    && raw_class_projection(&schema, previous)
+                    && schema.declarations.get(previous).is_some_and(|prior| {
+                        prior.source == declaration.source && prior.path == declaration.path
+                    })
+                {
+                    continue;
+                }
+                // Grammar names denote EClassifier declarations. Retain each
+                // application in the schema under its own runtime key.
+                let Some((prior, current)) = schema
+                    .datatypes
+                    .get(previous)
+                    .zip(schema.datatypes.get(key))
+                    .filter(|(prior, current)| prior.declaration() == current.declaration())
+                else {
+                    return Err(self.error(format!(
+                        "Multiple concrete runtime types for {}",
+                        id.identity()
+                    )));
+                };
+                if prior.application().is_none() || current.application().is_some() {
+                    continue;
+                }
+            }
+            self.types.insert(id, info);
+        }
+        self.generic_schemas.push(index);
+        self.imports.push(schema);
+        Ok(())
+    }
+    fn has_production_rule(&self) -> bool {
+        self.syntax.rules.iter().any(|rule| {
+            rule.value.kind == RuleKind::Parser
+                && self
+                    .rules
+                    .get(&rule.value.name.value)
+                    .is_some_and(|target| self.class(target))
+        }) || self.inherited.is_some_and(|parent| {
+            parent.effective_rules().values().any(|rule| {
+                rule.kind == RuleKind::Parser
+                    && rule
+                        .target
+                        .as_ref()
+                        .is_some_and(|target| self.class(target))
+            })
+        })
+    }
+
+    fn imported_class_declaration(
+        &self,
+        target: &TypeId,
+    ) -> Option<&intersect_model::definitions::schema::ClassifierDeclaration> {
+        let info = self.types.get(target)?;
+        if info.kind != ClassifierKind::Class {
+            return None;
+        }
+        let (index, key) = info.imported.as_ref()?;
+        self.imports[*index].declarations.get(key)
+    }
+
     fn materialize_skeleton(&mut self) -> Result<()> {
+        if self.local_metamodel_aliases && !self.has_production_rule() {
+            return Ok(());
+        }
         let generated = emit::sources(self)?;
         let Some((entry, namespace)) = &generated.selection else {
             return Ok(());
         };
+        // The pinned Ecore library declares generic types even when a generated
+        // metamodel only uses its scalars. Select concrete classes explicitly
+        // instead of lowering the whole reachable library as a flat schema.
+        let has_pinned_ecore = self.infer_generic_imports
+            && generated
+                .bundle
+                .sources
+                .iter()
+                .any(compiler::is_pinned_standard_ecore);
+        // A parent can infer EObject without an explicit Ecore import.
+        let has_reference_top = self.coalesce_generated_features
+            && (self
+                .inherited
+                .and_then(PreparedInference::model)
+                .is_some_and(|parent| parent.schema.reference_top.is_some())
+                || self
+                    .imports
+                    .iter()
+                    .any(|schema| schema.reference_top.is_some()));
+        if !self.generic_schemas.is_empty() || has_pinned_ecore || has_reference_top {
+            let requested = self.inferred_runtime_types(&generated.bundle, entry, false)?;
+            let schema = compiler::materialize_runtime_bundle_with_limits(
+                &generated.bundle,
+                entry,
+                namespace,
+                &requested,
+                self.conversions,
+                intersect_model::definitions::ecore::ParseLimits {
+                    source_bytes: self.limits.source_bytes,
+                },
+            )
+            .map_err(|e| emit::diagnostic(self, &generated.origins, &e))?;
+            self.skeleton = Some(schema);
+            return Ok(());
+        }
         let schema = compiler::compile_structure_bundle_with_limits_observed(
             &generated.bundle,
             entry,
@@ -1447,9 +2335,25 @@ impl Engine<'_> {
         Ok(())
     }
     fn key<'a>(&self, schema: &'a Schema, id: &TypeId) -> Option<&'a str> {
-        schema.declarations.iter().find_map(|(key, d)| {
-            (d.namespace == id.namespace && d.name == id.name).then_some(key.as_str())
-        })
+        let matches_name = |d: &intersect_model::definitions::schema::ClassifierDeclaration| {
+            d.namespace == id.namespace && d.name == id.name
+        };
+        if let Some((index, key)) = self.types.get(id).and_then(|info| info.imported.as_ref())
+            && let Some((candidate, declaration)) = schema.declarations.get_key_value(key)
+            && matches_name(declaration)
+            && self.imports[*index]
+                .declarations
+                .get(key)
+                .is_some_and(|imported| {
+                    imported.source == declaration.source && imported.path == declaration.path
+                })
+        {
+            return Some(candidate);
+        }
+        schema
+            .declarations
+            .iter()
+            .find_map(|(key, declaration)| matches_name(declaration).then_some(key.as_str()))
     }
     fn common_type(&self, types: &[TypeId], element: &Element) -> Result<TypeId> {
         let first = types
@@ -1463,6 +2367,10 @@ impl Engine<'_> {
                 element,
                 "Assignment alternatives have incompatible scalar/model types",
             ));
+        }
+        let eobject = TypeId::builtin("EObject");
+        if self.coalesce_generated_features && types.contains(&eobject) {
+            return Ok(eobject);
         }
         if let Some(schema) = &self.skeleton {
             return self.common_type_in_schema(schema, types, element);
@@ -1504,53 +2412,92 @@ impl Engine<'_> {
         types: &[TypeId],
         element: &Element,
     ) -> Result<TypeId> {
+        if self.coalesce_generated_features
+            && let [first, rest @ ..] = types
+        {
+            // Each alternative widens the type inferred so far in source order.
+            return rest.iter().try_fold(first.clone(), |current, next| {
+                self.select_common_model_type(schema, &[&current, next], element)
+            });
+        }
+        self.select_common_model_type(schema, &types.iter().collect::<Vec<_>>(), element)
+    }
+    fn select_common_model_type(
+        &self,
+        schema: &Schema,
+        types: &[&TypeId],
+        element: &Element,
+    ) -> Result<TypeId> {
+        let Some(actuals) = types
+            .iter()
+            .map(|ty| self.key(schema, ty))
+            .collect::<Option<Vec<_>>>()
+        else {
+            return Ok(TypeId::builtin("EObject"));
+        };
         let candidates = self
             .types
             .iter()
             .filter(|(_, info)| info.kind == ClassifierKind::Class)
             .filter_map(|(id, _)| {
                 let key = self.key(schema, id)?;
-                types
+                actuals
                     .iter()
-                    .all(|ty| {
-                        self.key(schema, ty)
-                            .is_some_and(|actual| schema.conforms(actual, key))
-                    })
-                    .then_some(id.clone())
+                    .all(|actual| schema.conforms(actual, key))
+                    .then_some((id, key))
             })
             .collect::<Vec<_>>();
-        let minimal = candidates
+        // A common ancestor on only one of the shared inheritance paths
+        // cannot represent all of them. Keep the lowest comparable ancestor.
+        let eligible = candidates
             .iter()
-            .filter(|id| {
-                !candidates.iter().any(|other| {
-                    other != *id
-                        && self
-                            .key(schema, other)
-                            .zip(self.key(schema, id))
-                            .is_some_and(|(a, b)| schema.conforms(a, b))
-                })
+            .filter(|(_, key)| {
+                !self.coalesce_generated_features
+                    || candidates.iter().all(|(_, other)| {
+                        schema.conforms(key, other) || schema.conforms(other, key)
+                    })
             })
-            .cloned()
+            .copied()
+            .collect::<Vec<_>>();
+        let minimal = eligible
+            .iter()
+            .filter(|(id, key)| {
+                !eligible
+                    .iter()
+                    .any(|(other, actual)| other != id && schema.conforms(actual, key))
+            })
+            .map(|(id, _)| *id)
             .collect::<Vec<_>>();
         match minimal.as_slice() {
-            [id] => Ok(id.clone()),
+            [id] => Ok((*id).clone()),
             [] => Ok(TypeId::builtin("EObject")),
             _ => Err(self.at(element, "Ambiguous common model type")),
         }
     }
     fn value_type(&mut self, element: &Element) -> Result<(TypeId, bool, bool)> {
         match &element.value {
-            ElementKind::Keyword(value) => {
-                value.to_scalar_string().map_err(|e| self.at(element, e))?;
-                Ok((TypeId::builtin("EString"), false, false))
-            }
+            ElementKind::Keyword(_) => Ok((TypeId::builtin("EString"), false, false)),
             ElementKind::Call { rule, .. } => {
                 let id = self.value_rule_type(rule)?;
                 let class = self.class(&id);
                 Ok((id, class, class))
             }
             ElementKind::CrossReference { ty, .. } => {
-                let id = self.resolve(ty, None, ty)?;
+                let id = match self.resolve(ty, None, ty) {
+                    Err(error)
+                        if self.alias_feature_diagnostics.is_some()
+                            && matches!(
+                                self.resolve_type_id(ty),
+                                Err(ClassifierLookupFailure::MissingAlias(_))
+                            ) =>
+                    {
+                        ty.value
+                            .split_once("::")
+                            .and_then(|(_, local)| self.scoped_classifier(local))
+                            .ok_or(error)?
+                    }
+                    result => result?,
+                };
                 if !self.class(&id) {
                     return Err(self.at(ty, "Cross-reference requires a class type"));
                 }
@@ -1663,13 +2610,52 @@ impl Engine<'_> {
             origins: vec![],
         }))
     }
+    fn scalar_assignment_codec(
+        &self,
+        target: &TypeId,
+    ) -> Option<intersect_model::definitions::scalars::Builtin> {
+        if target.namespace == ECORE {
+            return intersect_model::definitions::scalars::Builtin::named(&target.name);
+        }
+        self.imports
+            .iter()
+            .chain(self.skeleton.iter())
+            .find_map(|schema| {
+                let key = self.key(schema, target)?;
+                let datatype = schema.datatypes.get(key)?;
+                datatype.codec().ok()
+            })
+    }
+
+    fn same_scalar_codec(&self, left: &TypeId, right: &TypeId) -> bool {
+        self.scalar_assignment_codec(left)
+            .zip(self.scalar_assignment_codec(right))
+            .is_some_and(|(left, right)| left == right)
+    }
+
     // Imported features retain their authored uniqueness. The grammar's +=
     // creation default is not an additional constraint on that sealed feature.
-    fn imported_assignment_shape(&self, expected: &Feature, actual: &Feature) -> bool {
+    fn imported_assignment_shape(
+        &self,
+        expected: &Feature,
+        actual: &Feature,
+        allow_reference_top_subtypes: bool,
+    ) -> bool {
+        let compatible_scalar = || {
+            self.scalar_assignment_codec(&expected.target)
+                .zip(self.scalar_assignment_codec(&actual.target))
+                .is_some_and(|(target, source)| {
+                    crate::rule_conversion::scalar_assignment_matches(
+                        grammar::Profile::NativeV82,
+                        target,
+                        source,
+                    )
+                })
+        };
         if expected.same_shape(actual)
             || (self.imported_assignment_compatibility
                 && expected.name == actual.name
-                && expected.target == actual.target
+                && (expected.target == actual.target || compatible_scalar())
                 && expected.reference == actual.reference
                 && expected.containment == actual.containment
                 && expected.many == actual.many)
@@ -1687,8 +2673,16 @@ impl Engine<'_> {
         {
             return false;
         }
+        // An assignment on an imported class can use the universal target's
+        // subtypes. A generated subclass must infer the inherited top exactly.
+        if allow_reference_top_subtypes
+            && self.imported_assignment_compatibility
+            && expected.target == TypeId::builtin("EObject")
+        {
+            return true;
+        }
         // Ordinary imported-class assignments are covariant. Reuse the exact
-        // selected schema hierarchy; scalar/nominal identities stay invariant.
+        // selected schema hierarchy for object assignments.
         self.imports
             .iter()
             .chain(self.skeleton.iter())
@@ -1721,13 +2715,72 @@ impl Engine<'_> {
     }
     fn add_feature(&mut self, owner: &TypeId, feature: Feature, element: &Element) -> Result<()> {
         if self.record(owner).is_none() {
-            let existing = self
-                .imported_feature(owner, &feature.name)?
-                .ok_or_else(|| self.at(element, "Cannot add a feature to an imported class"))?;
+            let Some(existing) = self.imported_feature(owner, &feature.name)? else {
+                if self.alias_feature_diagnostics.is_some() {
+                    self.record_alias_feature_error(
+                        owner,
+                        &feature.name,
+                        format!(
+                            "The type '{}' does not have a feature '{}'.",
+                            owner.name, feature.name
+                        ),
+                        element,
+                    );
+                    return Ok(());
+                }
+                return Err(self.at(element, "Cannot add a feature to an imported class"));
+            };
             if (self.imported_assignment_compatibility
                 && !self.imported_assignment_is_writable(owner, &feature.name)?)
-                || !self.imported_assignment_shape(&existing, &feature)
+                || !self.imported_assignment_shape(&existing, &feature, true)
             {
+                if self.alias_feature_diagnostics.is_some() {
+                    if existing.many != feature.many {
+                        self.record_alias_feature_error(
+                            owner,
+                            &feature.name,
+                            format!(
+                                "The existing feature '{}' has a different cardinality.",
+                                feature.name
+                            ),
+                            element,
+                        );
+                        return Ok(());
+                    }
+                    if existing.reference
+                        && feature.reference
+                        && existing.containment != feature.containment
+                    {
+                        // Check the target against the same authored hierarchy used
+                        // for admission before reporting the containment mismatch.
+                        let same_containment = Feature {
+                            containment: existing.containment,
+                            ..feature.clone()
+                        };
+                        let detail = if self.imported_assignment_shape(
+                            &existing,
+                            &same_containment,
+                            true,
+                        ) {
+                            let qualifier = if existing.containment { "" } else { "not " };
+                            format!(
+                                "The existing reference '{}' is {qualifier}a containment reference.",
+                                feature.name
+                            )
+                        } else {
+                            self.alias_feature_type_error(&existing, &feature)
+                        };
+                        self.record_alias_feature_error(owner, &feature.name, detail, element);
+                        return Ok(());
+                    }
+                    if existing.target != feature.target
+                        && !self.imported_assignment_shape(&existing, &feature, true)
+                    {
+                        let detail = self.alias_feature_type_error(&existing, &feature);
+                        self.record_alias_feature_error(owner, &feature.name, detail, element);
+                        return Ok(());
+                    }
+                }
                 return Err(self.at(
                     element,
                     "Grammar assignment conflicts with the imported feature",
@@ -1741,7 +2794,13 @@ impl Engine<'_> {
         {
             if !self
                 .schema_feature(schema, key, &feature.name)?
-                .is_some_and(|f| f.same_shape(&feature))
+                .is_some_and(|existing| {
+                    if self.coalesce_generated_features && feature.reference {
+                        self.imported_assignment_shape(&existing, &feature, false)
+                    } else {
+                        existing.same_shape(&feature)
+                    }
+                })
             {
                 return Err(self.at(
                     element,
@@ -1762,8 +2821,67 @@ impl Engine<'_> {
                 return Ok(());
             }
         }
+        let merge_assignments = self.coalesce_generated_features
+            && matches!(
+                element.value,
+                ElementKind::Assignment { .. } | ElementKind::Action { .. }
+            );
+        if merge_assignments
+            && !feature.reference
+            && let Some((inherited, existing)) =
+                self.inherited_generated_feature(owner, &feature)?
+            && existing.target != feature.target
+        {
+            // A compatible inherited field already exists when this
+            // assignment is visited. Keep its declared datatype identity.
+            let inherited = inherited.clone();
+            let source = self.source;
+            let existing = self
+                .record_mut(&inherited)
+                .and_then(|record| record.features.iter_mut().find(|f| f.name == feature.name))
+                .ok_or_else(|| {
+                    Diagnostic::at_source(&source.id, 0, 1, "Missing inherited inferred feature")
+                })?;
+            existing.add_origins(feature.origins);
+            return Ok(());
+        }
         let source = self.source.id.uri.clone();
         let provenance = self.span(element);
+        let existing = self.record(owner).and_then(|record| {
+            record
+                .features
+                .iter()
+                .enumerate()
+                .find(|(_, field)| field.name == feature.name)
+        });
+        let existing = match existing {
+            Some((index, prior))
+                if prior.same_shape(&feature)
+                    || (merge_assignments
+                        && !prior.reference
+                        && prior.same_configuration(&feature)
+                        && self.same_scalar_codec(&prior.target, &feature.target)) =>
+            {
+                Some((index, None))
+            }
+            Some((index, prior))
+                if merge_assignments && prior.reference && prior.same_configuration(&feature) =>
+            {
+                let target =
+                    self.common_type(&[prior.target.clone(), feature.target.clone()], element)?;
+                Some((index, Some(target)))
+            }
+            Some(_) => {
+                return Err(Diagnostic::new(
+                    &source,
+                    element.start,
+                    element.end,
+                    "Conflicting inferred feature type/cardinality/containment",
+                )
+                .with_span(provenance.clone()));
+            }
+            None => None,
+        };
         let record = self.record_mut(owner).ok_or_else(|| {
             Diagnostic::new(
                 &source,
@@ -1773,21 +2891,12 @@ impl Engine<'_> {
             )
             .with_span(provenance.clone())
         })?;
-        if let Some(existing) = record.features.iter_mut().find(|f| f.name == feature.name) {
-            if !existing.same_shape(&feature) {
-                return Err(Diagnostic::new(
-                    &source,
-                    element.start,
-                    element.end,
-                    "Conflicting inferred feature type/cardinality/containment",
-                )
-                .with_span(provenance.clone()));
+        if let Some((index, target)) = existing {
+            let existing = &mut record.features[index];
+            if let Some(target) = target {
+                existing.target = target;
             }
-            for origin in feature.origins {
-                if !existing.origins.contains(&origin) {
-                    existing.origins.push(origin);
-                }
-            }
+            existing.add_origins(feature.origins);
         } else {
             if record.features.len() >= 16_384 {
                 return Err(Diagnostic::new(
@@ -1811,7 +2920,6 @@ impl Engine<'_> {
     ) -> Result<BTreeSet<TypeId>> {
         match &element.value {
             ElementKind::Unordered(items) if self.unordered_groups => {
-                self.check_unordered_members(element)?;
                 let mut result = current;
                 for member in items {
                     result = self.features(member, result, root, None)?;
@@ -1843,7 +2951,32 @@ impl Engine<'_> {
                 operator,
             } => {
                 let location = matches!(e.value, ElementKind::Assignment { .. }).then_some(element);
-                let next = self.features(e, current.clone(), root, location)?;
+                let mut next = self.features(e, current.clone(), root, location)?;
+                if self.imported_action_current_types
+                    && matches!(
+                        e.value,
+                        ElementKind::Group(_) | ElementKind::Alternatives(_)
+                    )
+                {
+                    // A repeated compound element can feed its result back to
+                    // an action at the start of the next iteration.
+                    let alternatives = matches!(
+                        &e.value,
+                        ElementKind::Group(inner)
+                            if matches!(inner.value, ElementKind::Alternatives(_))
+                    ) || matches!(e.value, ElementKind::Alternatives(_));
+                    let optional = matches!(operator, '?' | '*');
+                    if optional && alternatives {
+                        next.extend(current.iter().cloned());
+                    }
+                    if matches!(operator, '*' | '+') && next != current {
+                        self.features(e, next.clone(), root, None)?;
+                    }
+                    if optional && !alternatives {
+                        next.extend(current);
+                    }
+                    return Ok(next);
+                }
                 Ok(if matches!(operator, '?' | '*') {
                     current
                 } else {
@@ -1855,10 +2988,28 @@ impl Engine<'_> {
                 operator,
                 value,
             } => {
+                if self.explicit_parser_calls
+                    && let Some(missing) =
+                        linking_diagnostics::implicit_assignment_type(operator, value)
+                    && !self
+                        .fragment_scope
+                        .as_ref()
+                        .map_or_else(|| self.referenced_ecore(), |scope| scope.referenced_ecore)
+                {
+                    return Err(self.at(element, format!("Cannot resolve type {missing}")));
+                }
                 let (target, reference, containment) = if operator == "?=" {
                     (TypeId::builtin("EBoolean"), false, false)
                 } else {
-                    self.value_type(value)?
+                    match self.value_type(value) {
+                        Err(error)
+                            if self.alias_feature_diagnostics.is_some()
+                                && error.message.starts_with("Unknown value rule ") =>
+                        {
+                            return Ok(current);
+                        }
+                        result => result?,
+                    }
                 };
                 let origin = self.origin(origin_override.unwrap_or(element), "Assignment");
                 for owner in &current {
@@ -1888,19 +3039,29 @@ impl Engine<'_> {
                 let id = self.resolve(ty, None, ty)?;
                 if let Some(feature) = feature {
                     let origin = self.origin(element, "Action");
-                    self.add_feature(
-                        &id,
-                        Feature {
-                            name: feature.value.clone(),
-                            target: root.clone(),
-                            reference: true,
-                            containment: true,
-                            many: operator.as_deref() == Some("+="),
-                            unique: true,
-                            origins: vec![origin],
-                        },
-                        element,
-                    )?;
+                    // Imported features must accept each type held by current
+                    // before the action replaces it with the new object.
+                    let targets =
+                        if self.imported_action_current_types && self.record(&id).is_none() {
+                            current
+                        } else {
+                            BTreeSet::from([root.clone()])
+                        };
+                    for target in targets {
+                        self.add_feature(
+                            &id,
+                            Feature {
+                                name: feature.value.clone(),
+                                target,
+                                reference: true,
+                                containment: true,
+                                many: operator.as_deref() == Some("+="),
+                                unique: true,
+                                origins: vec![origin.clone()],
+                            },
+                            element,
+                        )?;
+                    }
                 }
                 Ok(BTreeSet::from([id]))
             }
@@ -1926,6 +3087,20 @@ impl Engine<'_> {
             _ => Err(self.at(element, "Unsupported model feature inference element")),
         }
     }
+    fn infer_hierarchy(&mut self) -> Result<()> {
+        for rule in &self.syntax.rules {
+            if matches!(rule.value.kind, RuleKind::Parser | RuleKind::Fragment)
+                && !rule.value.wildcard
+            {
+                let root = self.rule_type(&rule.value.name)?;
+                if self.class(&root) {
+                    self.hierarchy(&rule.value.body, BTreeSet::from([root.clone()]), &root)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn infer_features(&mut self) -> Result<()> {
         let syntax = self.syntax;
         for rule in &syntax.rules {
@@ -1979,6 +3154,253 @@ impl Engine<'_> {
         active.remove(owner);
         Ok(result)
     }
+    fn inferred_feature_accepts(&self, field: &Feature, incoming: &Feature) -> bool {
+        if field.same_shape(incoming) {
+            return true;
+        }
+        if !field.same_configuration(incoming) {
+            return false;
+        }
+        if !field.reference {
+            return self.same_scalar_codec(&field.target, &incoming.target);
+        }
+        field.target == TypeId::builtin("EObject")
+            || self.skeleton.as_ref().is_some_and(|schema| {
+                self.key(schema, &incoming.target)
+                    .zip(self.key(schema, &field.target))
+                    .is_some_and(|(incoming, field)| schema.conforms(incoming, field))
+            })
+    }
+
+    fn inherited_generated_feature(
+        &self,
+        child: &TypeId,
+        feature: &Feature,
+    ) -> Result<Option<(&TypeId, &Feature)>> {
+        let Some(class) = self.record(child) else {
+            return Ok(None);
+        };
+        let mut pending: Vec<_> = class.parents.iter().collect();
+        let mut seen = BTreeSet::new();
+        let mut owner = None;
+        while let Some(candidate) = pending.pop() {
+            if !seen.insert(candidate) {
+                continue;
+            }
+            let Some(record) = self.record(candidate) else {
+                if self.imported_feature(candidate, &feature.name)?.is_some() {
+                    return Ok(None);
+                }
+                continue;
+            };
+            if let Some(inherited) = record
+                .features
+                .iter()
+                .find(|field| field.name == feature.name)
+            {
+                if !inherited.same_configuration(feature)
+                    || (!inherited.reference && !self.inferred_feature_accepts(inherited, feature))
+                    || owner.is_some()
+                {
+                    return Ok(None);
+                }
+                owner = Some((candidate, inherited));
+            } else {
+                pending.extend(&record.parents);
+            }
+        }
+        Ok(owner)
+    }
+
+    fn coalesce_inherited_generated_features(
+        &mut self,
+        classes: &[TypeId],
+        element: &Element,
+    ) -> Result<()> {
+        let source = self.source;
+        // Merge each ancestor before its descendants so widening follows the
+        // same inherited feature through a chain of generated classes.
+        let mut pending: Vec<_> = classes
+            .iter()
+            .rev()
+            .cloned()
+            .map(|id| (id, false))
+            .collect();
+        let mut visited = BTreeSet::new();
+        while let Some((child, ready)) = pending.pop() {
+            let Some(record) = self.record(&child) else {
+                continue;
+            };
+            if !ready {
+                if visited.insert(child.clone()) {
+                    pending.push((child, true));
+                    pending.extend(record.parents.iter().rev().cloned().map(|id| (id, false)));
+                }
+                continue;
+            }
+            let mut inherited = Vec::new();
+            for (index, feature) in record.features.iter().enumerate() {
+                if let Some((owner, original)) =
+                    self.inherited_generated_feature(&child, feature)?
+                {
+                    let target = if feature.reference {
+                        self.common_type(
+                            &[original.target.clone(), feature.target.clone()],
+                            element,
+                        )?
+                    } else {
+                        // A pre-existing child declaration supplies the
+                        // datatype when it is merged into the ancestor.
+                        feature.target.clone()
+                    };
+                    inherited.push((index, owner.clone(), target));
+                }
+            }
+            for (index, owner, target) in inherited.into_iter().rev() {
+                let duplicate = self
+                    .record_mut(&child)
+                    .ok_or_else(|| {
+                        Diagnostic::at_source(&source.id, 0, 1, "Missing inferred subclass")
+                    })?
+                    .features
+                    .remove(index);
+                let original = self
+                    .record_mut(&owner)
+                    .and_then(|ancestor| {
+                        ancestor
+                            .features
+                            .iter_mut()
+                            .find(|field| field.name == duplicate.name)
+                    })
+                    .ok_or_else(|| {
+                        Diagnostic::at_source(
+                            &source.id,
+                            0,
+                            1,
+                            "Missing inferred inherited feature",
+                        )
+                    })?;
+                original.target = target;
+                original.add_origins(duplicate.origins);
+            }
+        }
+        Ok(())
+    }
+
+    fn lift_declared_features(&mut self, classes: &[TypeId]) -> Result<()> {
+        let indexes: BTreeMap<_, _> = classes
+            .iter()
+            .enumerate()
+            .map(|(index, class)| (class, index))
+            .collect();
+        let mut children = vec![Vec::new(); classes.len()];
+        let mut roots = Vec::new();
+        for (index, class) in classes.iter().enumerate() {
+            let record = self
+                .record(class)
+                .ok_or_else(|| self.error("Missing generated class"))?;
+            let mut generated_parent = false;
+            for parent in &record.parents {
+                if let Some(&parent) = indexes.get(parent) {
+                    children[parent].push(index);
+                    generated_parent = true;
+                }
+            }
+            if !generated_parent {
+                roots.push(index);
+            }
+        }
+        let element = Located {
+            start: self.syntax.start,
+            end: self.syntax.end,
+            value: ElementKind::Keyword(syntax::SyntaxString(vec![])),
+        };
+        let mut pending: Vec<_> = roots
+            .into_iter()
+            .rev()
+            .map(|index| (index, false))
+            .collect();
+        let mut visited = BTreeSet::new();
+        let mut removals = BTreeMap::<usize, BTreeSet<String>>::new();
+        while let Some((index, ready)) = pending.pop() {
+            let children = &children[index];
+            if !ready {
+                if visited.insert(index) {
+                    pending.push((index, true));
+                    pending.extend(children.iter().rev().map(|&child| (child, false)));
+                }
+                continue;
+            }
+            let [first, others @ ..] = children.as_slice() else {
+                continue;
+            };
+            let parent = &classes[index];
+            let types: Vec<_> = children
+                .iter()
+                .map(|&child| classes[child].clone())
+                .collect();
+            if self.common_type(&types, &element)? != *parent {
+                continue;
+            }
+            let fields = self
+                .record(&classes[*first])
+                .ok_or_else(|| self.error("Missing generated subclass"))?
+                .features
+                .clone();
+            'feature: for mut field in fields {
+                for &child in others {
+                    let Some(other) =
+                        self.effective_feature(&classes[child], &field.name, &mut BTreeSet::new())?
+                    else {
+                        continue 'feature;
+                    };
+                    if !self.inferred_feature_accepts(&other, &field) {
+                        continue 'feature;
+                    }
+                    for origin in other.origins {
+                        if !field.origins.contains(&origin) {
+                            field.origins.push(origin);
+                        }
+                    }
+                }
+                let parent_field =
+                    self.effective_feature(parent, &field.name, &mut BTreeSet::new())?;
+                if parent_field
+                    .as_ref()
+                    .is_some_and(|existing| !self.inferred_feature_accepts(existing, &field))
+                {
+                    continue;
+                }
+                // A child shared by two parents must remain visible to both.
+                for &child in children {
+                    if self.record(&classes[child]).is_some_and(|record| {
+                        record
+                            .features
+                            .iter()
+                            .any(|declared| self.inferred_feature_accepts(&field, declared))
+                    }) {
+                        removals
+                            .entry(child)
+                            .or_default()
+                            .insert(field.name.clone());
+                    }
+                }
+                if let Some(existing) = parent_field {
+                    field.target = existing.target;
+                }
+                self.add_feature(parent, field, &element)?;
+            }
+        }
+        for (child, fields) in removals {
+            if let Some(record) = self.record_mut(&classes[child]) {
+                record
+                    .features
+                    .retain(|field| !fields.contains(&field.name));
+            }
+        }
+        self.coalesce_inherited_generated_features(classes, &element)
+    }
+
     fn lift_features(&mut self) -> Result<()> {
         let classes = self
             .packages
@@ -1987,8 +3409,11 @@ impl Engine<'_> {
             .filter(|c| c.kind == ClassifierKind::Class)
             .map(|c| c.id.clone())
             .collect::<Vec<_>>();
-        // A lift removes at least one local feature or installs a new parent
-        // declaration. The finite class/feature inventory bounds this fixed point.
+        if self.coalesce_generated_features {
+            return self.lift_declared_features(&classes);
+        }
+        // Each lift installs a parent declaration at most once and the
+        // class/feature inventory bounds the loop.
         let mut lifted = BTreeSet::new();
         loop {
             let mut changed = false;
@@ -2060,11 +3485,62 @@ impl Engine<'_> {
         }
         Ok(())
     }
-    fn finish(self) -> Result<PreparedInference> {
-        if self.packages.iter().any(|p| p.classifiers.is_empty()) {
-            return Err(self.error("Pinned Xtext generated packages may not be empty"));
+    fn describe_grammar(
+        &self,
+        rules: BTreeMap<String, RuleBinding>,
+        generated: Option<&emit::Generated>,
+        unordered_rules: BTreeSet<String>,
+    ) -> GrammarInference {
+        GrammarInference {
+            parameterized: parameter_program::requires(self.syntax),
+            final_rules: self
+                .syntax
+                .rules
+                .iter()
+                .filter(|rule| rule.value.annotations.iter().any(|a| a.value == "Final"))
+                .map(|rule| rule.value.name.value.clone())
+                .collect(),
+            source: self.source.id.clone(),
+            name: self.syntax.name.value.clone(),
+            metamodels: self.packages.clone(),
+            generated_sources: generated
+                .map(|sources| sources.sources.clone())
+                .unwrap_or_default(),
+            generated_origins: generated
+                .map(|sources| sources.origins.clone())
+                .unwrap_or_default(),
+            rules,
+            scope: self.local_scope(),
+            unordered_rules,
         }
-        let generated = emit::sources(&self)?;
+    }
+
+    fn finish(
+        self,
+        select_imported_entry: bool,
+        unordered_rules: BTreeSet<String>,
+    ) -> Result<PreparedInference> {
+        if let Some((index, _)) = self
+            .packages
+            .iter()
+            .enumerate()
+            .find(|(_, package)| package.classifiers.is_empty())
+        {
+            let message = "Pinned Xtext generated packages may not be empty";
+            let declaration = self
+                .syntax
+                .metamodels
+                .iter()
+                .filter(|entry| entry.value.generated_name.is_some())
+                .nth(index);
+            return Err(match declaration {
+                Some(declaration) if self.local_metamodel_aliases => {
+                    self.at(&declaration.value.uri, message)
+                }
+                _ => self.error(message),
+            });
+        }
+        let mut generated = emit::sources(&self)?;
         let mut effective_rules = self
             .inherited
             .map(|p| p.effective_rules().clone())
@@ -2092,61 +3568,110 @@ impl Engine<'_> {
             .inherited
             .map(|p| p.grammars().to_vec())
             .unwrap_or_default();
-        grammars.push(GrammarInference {
-            parameterized: parameter_program::requires(self.syntax),
-            source: self.source.id.clone(),
-            name: self.syntax.name.value.clone(),
-            metamodels: self.packages.clone(),
-            generated_sources: generated.sources.clone(),
-            generated_origins: generated.origins.clone(),
-            rules: local_rules,
-            scope: self.local_scope(),
-        });
+        grammars.push(self.describe_grammar(local_rules, Some(&generated), unordered_rules));
         let mut inherited_origins = self
             .inherited
             .map(|p| p.inherited_origins().to_vec())
             .unwrap_or_default();
         inherited_origins.extend(self.inherited_origins.iter().cloned());
-        let Some((entry, namespace)) = generated.selection else {
-            return Ok(PreparedInference::Library(LibraryInference {
+        let imported_target = if generated.selection.is_none() && select_imported_entry {
+            self.syntax
+                .rules
+                .first()
+                .and_then(|rule| effective_rules.get(&rule.value.name.value))
+                .filter(|rule| rule.kind == RuleKind::Parser)
+                .and_then(|rule| rule.target.as_ref())
+        } else {
+            None
+        };
+        let imported_entry = imported_target.and_then(|target| {
+            if target != &TypeId::builtin("EObject") {
+                return self.imported_class_declaration(target);
+            }
+            // EObject supplies the rule type. Anchor the schema in an
+            // authored model package and retain all selected classifiers.
+            effective_rules
+                .values()
+                .filter(|rule| rule.kind == RuleKind::Parser)
+                .filter_map(|rule| {
+                    let declaration = self.imported_class_declaration(rule.target.as_ref()?)?;
+                    Some((rule, declaration))
+                })
+                .min_by_key(|(rule, _)| {
+                    (
+                        rule.declaration.source != self.source.id,
+                        rule.declaration.start,
+                    )
+                })
+                .map(|(_, declaration)| declaration)
+                .or_else(|| {
+                    self.imports.iter().find_map(|schema| {
+                        schema.declarations.iter().find_map(|(key, declaration)| {
+                            (declaration.namespace == schema.uri
+                                && schema.classes.contains_key(key))
+                            .then_some(declaration)
+                        })
+                    })
+                })
+        });
+        let uses_imported_entry = imported_entry.is_some();
+        let mut selection = generated.selection.or_else(|| {
+            imported_entry.map(|entry| (entry.source.clone(), entry.namespace.clone()))
+        });
+        if selection.is_none() && imported_target == Some(&TypeId::builtin("EObject")) {
+            // A standalone parser has no authored model package. Give the
+            // existing materializer an empty Rcore package; the requested
+            // EObject still comes from the exact standard declaration.
+            let namespace = format!("urn:intersect:inferred:{}:standalone", self.context);
+            let mut source = DefinitionSource::new(
+                format!("intersect-inferred:{}:standalone.rcore", self.context),
+                SourceKind::Rcore,
+                format!(
+                    "rcore 1; package standalone version \"1\"; metamodel \"{namespace}\" prefix standalone {{}}"
+                ),
+            );
+            source.dependencies.push(self.source.id.clone());
+            selection = Some((source.id.clone(), namespace));
+            generated.bundle.sources.push(source);
+            generated
+                .bundle
+                .validate()
+                .map_err(|error| self.error(error))?;
+        }
+        // An authored library can generate datatype declarations without
+        // offering a production parser. Keep its sources for the consumer
+        // instead of materializing an empty object-class selection here.
+        let selection =
+            selection.filter(|_| !self.local_metamodel_aliases || self.has_production_rule());
+        let Some((entry, namespace)) = selection else {
+            return Ok(PreparedInference::Library(Box::new(LibraryInference {
                 source: self.source.id.clone(),
                 bundle: generated.bundle,
                 grammars,
                 effective_rules,
+                recovered_headers: BTreeSet::new(),
                 classifiers: self
                     .types
-                    .iter()
-                    .map(|(id, info)| (id.clone(), info.kind))
+                    .into_iter()
+                    .map(|(id, mut info)| {
+                        info.generated = None;
+                        if !self.infer_generic_imports {
+                            info.imported = None;
+                        }
+                        (id, info)
+                    })
                     .collect(),
-            }));
+                imports: if self.infer_generic_imports {
+                    self.imports
+                } else {
+                    vec![]
+                },
+                generic_schemas: self.generic_schemas,
+            })));
         };
-        let resources = ResourceSet::new_with_limits(
-            &generated.bundle,
-            intersect_model::definitions::ecore::ParseLimits {
-                source_bytes: self.limits.source_bytes,
-            },
-        )
-        .map_err(|e| self.error(e.to_string()))?;
-        let mut requested = Vec::new();
-        for (id, info) in &self.types {
-            if info.kind != ClassifierKind::Class || id.namespace == ECORE {
-                continue;
-            }
-            let declaration = resources
-                .resolve(&entry, &id.identity())
-                .map_err(|e| self.error(e))?;
-            requested.push(
-                intersect_model::definitions::generic_types::RuntimeType::new(
-                    intersect_model::definitions::generic_types::Type::Classifier {
-                        declaration,
-                        arguments: vec![],
-                        raw: false,
-                    },
-                )
-                .map_err(|e| self.error(e))?,
-            );
-        }
-        let schema = compiler::materialize_runtime_bundle_with_limits(
+        let requested =
+            self.inferred_runtime_types(&generated.bundle, &entry, uses_imported_entry)?;
+        let mut schema = compiler::materialize_runtime_bundle_with_limits(
             &generated.bundle,
             &entry,
             &namespace,
@@ -2157,6 +3682,17 @@ impl Engine<'_> {
             },
         )
         .map_err(|e| emit::diagnostic(&self, &generated.origins, &e))?;
+        if self.local_metamodel_aliases {
+            emit::retain_rule_enumerations(
+                &mut schema,
+                &generated.bundle,
+                &entry,
+                &grammars,
+                &self.types,
+                self.limits,
+            )
+            .map_err(|error| self.error(error))?;
+        }
         let diagnostic_origins = grammars
             .iter()
             .flat_map(|g| g.generated_origins.iter().cloned())
@@ -2175,7 +3711,94 @@ impl Engine<'_> {
             effective_rules,
             inherited_origins,
             diagnostic_origins,
+            has_generic_imports: !self.generic_schemas.is_empty(),
         })))
+    }
+
+    fn inferred_runtime_types(
+        &self,
+        bundle: &DefinitionBundle,
+        entry: &SourceId,
+        uses_imported_entry: bool,
+    ) -> Result<Vec<intersect_model::definitions::generic_types::RuntimeType>> {
+        let resources = ResourceSet::new_with_limits(
+            bundle,
+            intersect_model::definitions::ecore::ParseLimits {
+                source_bytes: self.limits.source_bytes,
+            },
+        )
+        .map_err(|e| self.error(e.to_string()))?;
+        let mut requested = Vec::new();
+        let eobject = TypeId::builtin("EObject");
+        if self.coalesce_generated_features
+            && (self.rules.values().any(|target| target == &eobject)
+                || self.inherited.is_some_and(|parent| {
+                    parent.effective_rules().values().any(|rule| {
+                        rule.kind == RuleKind::Parser && rule.target.as_ref() == Some(&eobject)
+                    })
+                }))
+        {
+            use intersect_model::definitions::{generic_types, schema};
+            let declaration =
+                schema::eobject_reference_top_declaration().map_err(|e| self.error(e))?;
+            requested.push(
+                generic_types::RuntimeType::new(generic_types::Type::Classifier {
+                    declaration,
+                    arguments: vec![],
+                    raw: false,
+                })
+                .map_err(|e| self.error(e))?,
+            );
+        }
+        for (id, info) in &self.types {
+            if info.kind != ClassifierKind::Class || id.namespace == ECORE {
+                continue;
+            }
+            if let Some((index, key)) = &info.imported
+                && let Some(projection) = self.imports[*index].instantiations.get(key)
+            {
+                requested.push(projection.clone());
+                continue;
+            }
+            let imported = info.imported.as_ref().and_then(|(index, key)| {
+                (uses_imported_entry || self.generic_schemas.contains(index))
+                    .then(|| self.imports[*index].declarations.get(key))
+                    .flatten()
+            });
+            let declaration = if let Some(declaration) = imported {
+                intersect_model::definitions::resources::DeclarationId {
+                    source: declaration.source.clone(),
+                    path: declaration.path.clone(),
+                }
+            } else {
+                resources
+                    .resolve(entry, &id.identity())
+                    .map_err(|e| self.error(e))?
+            };
+            requested.push(
+                intersect_model::definitions::generic_types::RuntimeType::new(
+                    intersect_model::definitions::generic_types::Type::Classifier {
+                        declaration,
+                        arguments: vec![],
+                        raw: false,
+                    },
+                )
+                .map_err(|e| self.error(e))?,
+            );
+        }
+        if self.infer_generic_imports && !self.imports.is_empty() {
+            generic_imports::expand_runtime_types(
+                bundle,
+                &resources,
+                &mut requested,
+                self.conversions,
+                intersect_model::definitions::ecore::ParseLimits {
+                    source_bytes: self.limits.source_bytes,
+                },
+            )
+            .map_err(|error| self.error(error))?;
+        }
+        Ok(requested)
     }
 }
 
@@ -2224,7 +3847,68 @@ impl InferenceRequest {
         conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
         behavior: Option<&SourceId>,
     ) -> std::result::Result<InferredLanguage, Vec<Diagnostic>> {
-        if selected.is_some_and(|profile| profile != grammar::Profile::NativeV82) {
+        self.compile_with_options(
+            limits,
+            selected,
+            Default::default(),
+            settings,
+            conversions,
+            behavior,
+        )
+    }
+
+    /// Compile a NativeV82 source recipe with Xtext's case-insensitive parser keywords.
+    /// Terminal rules retain their authored character sets.
+    pub fn compile_with_case_insensitive_keywords(
+        &self,
+        limits: SourceLimits,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+        behavior: Option<&SourceId>,
+    ) -> std::result::Result<InferredLanguage, Vec<Diagnostic>> {
+        self.compile_with_generator_options(
+            limits,
+            grammar::GeneratorOptions {
+                case_insensitive_keywords: true,
+                ..Default::default()
+            },
+            settings,
+            conversions,
+            behavior,
+        )
+    }
+
+    /// Compile NativeV82 source with explicit runtime parser-generator options.
+    pub fn compile_with_generator_options(
+        &self,
+        limits: SourceLimits,
+        options: grammar::GeneratorOptions,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+        behavior: Option<&SourceId>,
+    ) -> std::result::Result<InferredLanguage, Vec<Diagnostic>> {
+        self.compile_with_options(
+            limits,
+            Some(grammar::Profile::NativeV82),
+            options,
+            settings,
+            conversions,
+            behavior,
+        )
+    }
+
+    pub(crate) fn compile_with_options(
+        &self,
+        limits: SourceLimits,
+        selected: Option<grammar::Profile>,
+        options: grammar::GeneratorOptions,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+        behavior: Option<&SourceId>,
+    ) -> std::result::Result<InferredLanguage, Vec<Diagnostic>> {
+        if selected.is_some_and(|profile| profile != grammar::Profile::NativeV82)
+            || (options != grammar::GeneratorOptions::default() && selected.is_none())
+        {
             return Err(vec![Diagnostic::at_source(
                 &self.grammar,
                 0,
@@ -2232,16 +3916,23 @@ impl InferenceRequest {
                 "Explicit general inference requires NativeV82",
             )]);
         }
-        if self.version != 1 {
-            return Err(vec![
-                Diagnostic::new(
-                    &self.grammar.uri,
-                    0,
-                    1,
-                    "Unsupported inference request version",
-                )
-                .with_context(&self.grammar),
-            ]);
+        self.validate_version()?;
+        if behavior.is_none()
+            && settings
+                .iter()
+                .flat_map(|contract| &contract.sources)
+                .any(|id| {
+                    self.bundle
+                        .source(id)
+                        .is_ok_and(|source| source.kind == SourceKind::RcoreBehavior)
+                })
+        {
+            return Err(vec![Diagnostic::at_source(
+                &self.grammar,
+                0,
+                1,
+                "Inferred settings referencing Rcore behavior require an explicit behavior source",
+            )]);
         }
         if let Some(id) = behavior {
             self.bundle
@@ -2283,25 +3974,158 @@ impl InferenceRequest {
             }
         }
         let definitions = match selected {
-            Some(profile) => sources::prepare_with_profile_and_conversions(
+            Some(profile) => sources::infer_with_profile_report(
                 &self.bundle,
                 &self.grammar,
                 limits,
                 profile,
                 conversions,
             )
-            .and_then(PreparedInference::into_model),
+            .map_err(grammar::SourceAdmissionFailure::into_diagnostics),
             None => {
                 sources::infer_with_conversions(&self.bundle, &self.grammar, limits, conversions)
+                    .map_err(|e| vec![e])
             }
-        }
-        .map_err(|e| vec![e])?;
+        }?;
         let program = parameter_program::prepare(&definitions, limits).map_err(|e| vec![e])?;
         let profile = selected.unwrap_or(if program.is_some() {
             grammar::Profile::NativeV57
         } else {
             grammar::Profile::NativeV56
         });
+        let policy = crate::package::CompilationSourcePolicy {
+            structure_bytes: limits.source_bytes,
+            xtext_bytes: limits.source_bytes,
+            xtext_declarations: limits.declarations,
+        };
+        let mut package = compiler::compile_inferred_structure(
+            crate::package::BundleCompilation {
+                materialized_types: definitions.materialized_types.clone(),
+                bundle: definitions.bundle.clone(),
+                ecore: definitions.entry_source.clone(),
+                namespace: definitions.namespace.clone(),
+                xtext: None,
+                rcore_behavior: behavior.unwrap_or(&definitions.entry_source).clone(),
+            },
+            profile,
+            settings,
+            conversions,
+            policy,
+            behavior.is_some(),
+        )
+        .map_err(|errors| {
+            errors
+                .into_iter()
+                .map(|error| emit::project_diagnostic(error, &definitions.diagnostic_origins))
+                .collect::<Vec<_>>()
+        })?;
+        if profile == grammar::Profile::NativeV82 {
+            emit::copy_rule_enumerations(&mut package.schema, &definitions.schema)
+                .map_err(|error| vec![Diagnostic::at_source(&self.grammar, 0, 1, error)])?;
+        }
+        let (mut grammar, generated) = self.compile_grammar(
+            &definitions,
+            program,
+            &mut package.schema,
+            profile,
+            options,
+            limits,
+            settings,
+            conversions,
+        )?;
+        // Inference retains the generator option in its original recipe.
+        grammar.case_insensitive_keywords = false;
+        grammar.parser_backtracking = false;
+        grammar.parser_lookahead = None;
+        package.grammar = Some(grammar);
+        for source in generated {
+            package
+                .sources
+                .insert(format!("generated:xtext:{}", source.id.uri), source.text);
+        }
+        package
+            .sources
+            .insert("xtext".into(), definitions.original.text.clone());
+        package.compilation = None;
+        package.xtext_inference = Some(crate::package::XtextInferenceInputs {
+            profile: selected,
+            case_insensitive_keywords: options.case_insensitive_keywords,
+            parser_backtracking: options.parser_backtracking,
+            parser_lookahead: options.parser_lookahead,
+            version: self.version,
+            bundle: self.bundle.clone(),
+            grammar: self.grammar.clone(),
+            behavior: behavior.cloned(),
+        });
+        Ok(InferredLanguage {
+            request: self.clone(),
+            definitions,
+            package,
+        })
+    }
+
+    /// Check declarative grammar admission with NativeV82 using freshly inferred
+    /// structural definitions. The result reports grammar diagnostics independently
+    /// of the host's model behavior. Use executable compilation to check both.
+    pub fn validate_grammar(
+        &self,
+        limits: SourceLimits,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    ) -> std::result::Result<(), Vec<Diagnostic>> {
+        self.validate_version()?;
+        let profile = grammar::Profile::NativeV82;
+        let definitions = sources::infer_with_profile_report(
+            &self.bundle,
+            &self.grammar,
+            limits,
+            profile,
+            conversions,
+        )
+        .map_err(grammar::SourceAdmissionFailure::into_diagnostics)?;
+        let program =
+            parameter_program::prepare(&definitions, limits).map_err(|error| vec![error])?;
+        let mut schema = definitions.schema.clone();
+        self.compile_grammar(
+            &definitions,
+            program,
+            &mut schema,
+            profile,
+            Default::default(),
+            limits,
+            settings,
+            conversions,
+        )
+        .map(|_| ())
+    }
+
+    fn validate_version(&self) -> std::result::Result<(), Vec<Diagnostic>> {
+        if self.version != 1 {
+            return Err(vec![
+                Diagnostic::new(
+                    &self.grammar.uri,
+                    0,
+                    1,
+                    "Unsupported inference request version",
+                )
+                .with_context(&self.grammar),
+            ]);
+        }
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)] // Shared grammar compilation for syntax admission and strict replay.
+    fn compile_grammar(
+        &self,
+        definitions: &InferredMetamodels,
+        program: Option<parameter_program::Program>,
+        schema: &mut Schema,
+        profile: grammar::Profile,
+        options: grammar::GeneratorOptions,
+        limits: SourceLimits,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    ) -> std::result::Result<(grammar::Grammar, Vec<DefinitionSource>), Vec<Diagnostic>> {
         let mut diagnostic_origins = definitions.diagnostic_origins.clone();
         if let Some(program) = &program {
             diagnostic_origins.extend(program.origins.iter().cloned());
@@ -2342,40 +4166,6 @@ impl InferenceRequest {
             bindings: program_bindings,
             producers: program_producers,
         };
-        let policy = crate::package::CompilationSourcePolicy {
-            structure_bytes: limits.source_bytes,
-            xtext_bytes: limits.source_bytes,
-            xtext_declarations: limits.declarations,
-        };
-        // Read semantics are checked before grammar admission through the same
-        // structural compiler. Computed-write requirements are then consumed by
-        // the shared grammar compiler, without bypassing missing read providers.
-        let compile = if behavior.is_some() {
-            compiler::compile_bundle_with_imported_semantics
-        } else {
-            compiler::compile_bundle_with_context
-        };
-        let mut package = compile(
-            crate::package::BundleCompilation {
-                materialized_types: definitions.materialized_types.clone(),
-                bundle: definitions.bundle.clone(),
-                ecore: definitions.entry_source.clone(),
-                namespace: definitions.namespace.clone(),
-                xtext: None,
-                rcore_behavior: behavior.unwrap_or(&definitions.entry_source).clone(),
-            },
-            profile,
-            &[],
-            conversions,
-            policy,
-            policy,
-        )
-        .map_err(|errors| {
-            errors
-                .into_iter()
-                .map(|error| emit::project_diagnostic(error, &diagnostic_origins))
-                .collect::<Vec<_>>()
-        })?;
         let validate = |bundle: &DefinitionBundle, entry: &SourceId, limits: SourceLimits| {
             let original = self
                 .bundle
@@ -2404,66 +4194,42 @@ impl InferenceRequest {
             )
             .map(|_| ())
         };
-        let grammar = if selected.is_some() {
-            grammar::compile_source_program_with_borrowed_authored_validation(
-                program_bundle,
-                program_entry,
-                &mut package.schema,
-                profile,
-                limits,
-                settings,
-                &grammar::BorrowedAuthoredSourceProgramAdapter {
-                    program: &source_program,
-                    validate_authored: &validate,
-                },
-            )
+        let program_profile = if options == grammar::GeneratorOptions::default() {
+            profile
         } else {
-            grammar::compile_source_program(
-                program_bundle,
-                program_entry,
-                &mut package.schema,
-                profile,
-                limits,
-                settings,
-                &source_program,
-            )
+            grammar::Profile::NativeV82
         };
-        package.grammar = Some(
-            grammar.map_err(|error| vec![emit::project_diagnostic(error, &diagnostic_origins)])?,
-        );
-        if let Some(program) = program {
-            let grammar = package.grammar.as_mut().ok_or_else(|| {
-                vec![Diagnostic::at_source(
-                    &self.grammar,
-                    0,
-                    1,
-                    "Inference compiler returned no text grammar",
-                )]
-            })?;
-            grammar.parameterized_rules = program.parameterized_rules;
-            grammar.parameterized_rules.remove(&grammar.entry);
-            for source in program.generated {
-                package
-                    .sources
-                    .insert(format!("generated:xtext:{}", source.id.uri), source.text);
-            }
-        }
-        package
-            .sources
-            .insert("xtext".into(), definitions.original.text.clone());
-        package.compilation = None;
-        package.xtext_inference = Some(crate::package::XtextInferenceInputs {
-            profile: selected,
-            version: self.version,
-            bundle: self.bundle.clone(),
-            grammar: self.grammar.clone(),
-            behavior: behavior.cloned(),
-        });
-        Ok(InferredLanguage {
-            request: self.clone(),
-            definitions,
-            package,
-        })
+        let validate_authored: Option<&grammar::AuthoredSourceValidator<'_>> =
+            (program_profile == grammar::Profile::NativeV82).then_some(&validate);
+        let mut grammar = grammar::compile_source_program_context(
+            program_bundle,
+            program_entry,
+            schema,
+            program_profile,
+            limits,
+            settings,
+            grammar::SourceProgramContext {
+                program: &source_program,
+                validate_authored,
+                authored_source_limits: limits,
+                options,
+                work_budget: grammar::GrammarAnalysisWorkBudget::default(),
+            },
+        )
+        .map_err(|error| {
+            error
+                .into_diagnostics()
+                .into_iter()
+                .map(|diagnostic| emit::project_diagnostic(diagnostic, &diagnostic_origins))
+                .collect::<Vec<_>>()
+        })?;
+        let generated = if let Some(mut program) = program {
+            program.attach_parameter_metadata(&mut grammar);
+            program.generated
+        } else {
+            Vec::new()
+        };
+        Ok((grammar, generated))
     }
 }
 impl InferredLanguage {
@@ -2488,18 +4254,14 @@ impl InferredLanguage {
         settings: &[intersect_model::definitions::setting::ComputedSettingContract],
         conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
     ) -> std::result::Result<Self, Vec<Diagnostic>> {
-        self.request.compile_with_selected_profile(
+        let inputs = self.package.xtext_inference.as_ref();
+        self.request.compile_with_options(
             limits,
-            self.package
-                .xtext_inference
-                .as_ref()
-                .and_then(|inputs| inputs.profile),
+            inputs.and_then(|inputs| inputs.profile),
+            inputs.map_or_else(Default::default, |inputs| inputs.generator_options()),
             settings,
             conversions,
-            self.package
-                .xtext_inference
-                .as_ref()
-                .and_then(|inputs| inputs.behavior.as_ref()),
+            inputs.and_then(|inputs| inputs.behavior.as_ref()),
         )
     }
 }
@@ -2508,6 +4270,7 @@ impl InferredLanguage {
 mod nominal_feature_identity_controls {
     use super::*;
     use intersect_model::definitions::resources::DeclarationId;
+
     #[test]
     fn exact_standard_and_same_name_source_declarations() {
         let standard = compiler::standard_datatype_source();

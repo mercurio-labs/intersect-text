@@ -712,6 +712,7 @@ impl<'grammar> LiveCallerPrediction<'grammar> {
                 decision,
                 recursive_first: self.program.recursive_decisions.contains(&key),
                 boundary,
+                scoped_predicate: None,
             };
             // Only the already admitted/owner-validated Strict Native80 scope
             // selects the same transient strategy used to seal/revalidate it.

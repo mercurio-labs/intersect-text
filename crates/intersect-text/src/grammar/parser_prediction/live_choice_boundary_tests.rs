@@ -1,6 +1,5 @@
 // Genuine native source -> final recursive flags -> private owner -> ordinary Live.
-fn live_choice_compilation() -> Result<crate::grammar::CompiledRuntimeGrammar, String>
-{
+fn live_choice_compilation() -> Result<crate::grammar::CompiledRuntimeGrammar, String> {
     deferred_source_choice_text_compilation(&live_choice_source())
 }
 fn live_choice_source() -> String {
@@ -439,6 +438,7 @@ fn input_checked_live_choice_shared_pool_foreign_context_and_forged_boundary() -
                 stop: bound_stop,
                 returns: tail,
             }),
+            scoped_predicate: None,
         };
         let mut input = TraceReplay::new(&tokens);
         let mut work = Some(100_000);

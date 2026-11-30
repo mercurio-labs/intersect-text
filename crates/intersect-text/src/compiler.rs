@@ -16,6 +16,13 @@ pub(crate) use intersect_model::definitions::compiler::*;
 mod ordinary_compiler;
 pub use ordinary_compiler::*;
 
+pub(crate) fn is_pinned_standard_ecore(source: &DefinitionSource) -> bool {
+    source.kind == SourceKind::Ecore
+        && source.id.uri == intersect_model::definitions::ecore::ECORE
+        && source.dependencies.is_empty()
+        && source.id == *standard_datatype_source_id()
+}
+
 #[allow(clippy::too_many_arguments)]
 fn compile_default_context(
     compilation: BundleCompilation,
@@ -187,6 +194,14 @@ pub fn recompile_with_settings_and_source_policy(
     settings: &[intersect_model::definitions::setting::ComputedSettingContract],
     host: CompilationSourcePolicy,
 ) -> Result<Package, Vec<Diagnostic>> {
+    if package.xtext_inference.is_none()
+        && package
+            .grammar
+            .as_ref()
+            .is_some_and(|grammar| grammar.generator_options() != Default::default())
+    {
+        return crate::replay::recompile_with_context(package, settings, None, host);
+    }
     recompile_with_frontend(
         package,
         settings,
@@ -272,7 +287,7 @@ pub fn recompile_with_frontend(
             "Text package is missing authoritative grammar inputs; inferred packages require their original source request",
         )]);
     }
-    frontend(
+    let rebuilt = frontend(
         compilation,
         package
             .grammar
@@ -280,7 +295,22 @@ pub fn recompile_with_frontend(
             .map_or(grammar::Profile::default(), |g| g.profile),
         package.source_policy,
         settings,
-    )
+    )?;
+    let generator_options = |package: &Package| {
+        package
+            .grammar
+            .as_ref()
+            .map_or_else(Default::default, grammar::Grammar::generator_options)
+    };
+    if generator_options(package) != generator_options(&rebuilt) {
+        return Err(vec![Diagnostic::new(
+            "bundle",
+            0,
+            0,
+            "Replay frontend changed the retained generator options",
+        )]);
+    }
+    Ok(rebuilt)
 }
 
 /// Extract retained sources after source recompilation matches every cached field.

@@ -1,0 +1,477 @@
+--- a/crates/intersect-model/src/rcore_getters.rs
++++ b/crates/intersect-model/src/rcore_getters.rs
+@@ -28,6 +28,7 @@
+     entry: &'a SourceId,
+     getters: SourceGetters,
+     limits: ExecutionLimits,
++    conversions: Option<&'a ConversionRegistry<'a>>,
+ }
+ 
+ /// One live host implementation of a checked, receiver-only external getter.
+@@ -199,6 +200,28 @@
+         limits: ExecutionLimits,
+         source_limits: ParseLimits,
+     ) -> Result<Self, String> {
++        Self::from_checked_structure_with_conversions(
++            definition,
++            checked,
++            behavior,
++            None,
++            verification,
++            limits,
++            source_limits,
++        )
++    }
++
++    /// Activate checked getters using the caller's explicit conversion policies
++    /// for verification and subsequent reads.
++    pub fn from_checked_structure_with_conversions(
++        definition: ModelDefinitionView<'a>,
++        checked: CheckedStructure<'a>,
++        behavior: &'a SourceId,
++        conversions: Option<&'a ConversionRegistry<'a>>,
++        verification: &Limits,
++        limits: ExecutionLimits,
++        source_limits: ParseLimits,
++    ) -> Result<Self, String> {
+         checked.require_schema(definition.schema())?;
+         let cached = definition
+             .semantics()
+@@ -212,6 +235,7 @@
+             checked.sources(),
+             behavior,
+             &cached,
++            conversions,
+             verification,
+             limits,
+             source_limits,
+@@ -235,6 +259,7 @@
+             definition.sources(),
+             definition.behavior_source(),
+             &cached,
++            None,
+             verification,
+             limits,
+             source_limits,
+@@ -247,6 +272,7 @@
+         bundle: &'a DefinitionBundle,
+         entry: &'a SourceId,
+         cached: &[Derivation],
++        conversions: Option<&'a ConversionRegistry<'a>>,
+         verification: &Limits,
+         limits: ExecutionLimits,
+         source_limits: ParseLimits,
+@@ -263,15 +289,22 @@
+         if expected.is_empty() {
+             return Err("Selected Rcore entry declares no source getters".into());
+         }
+-        let getters =
+-            SourceGetters::compile_rules(schema, &expected, bundle, verification, source_limits)
+-                .map_err(|error| error.to_string())?;
++        let getters = SourceGetters::compile_rules(
++            schema,
++            &expected,
++            bundle,
++            conversions,
++            verification,
++            source_limits,
++        )
++        .map_err(|error| error.to_string())?;
+         Ok(Self {
+             schema,
+             bundle,
+             entry,
+             getters,
+             limits,
++            conversions,
+         })
+     }
+ 
+@@ -301,7 +334,10 @@
+         let getter = self.getters.selected(&actual, feature)?;
+         let result = scope_runtime::evaluate_getter(
+             getter,
+-            &ExecutionContext::new(self.bundle),
++            &ExecutionContext {
++                conversions: self.conversions,
++                ..ExecutionContext::new(self.bundle)
++            },
+             self.schema,
+             reads,
+             owner,
+--- a/crates/intersect-model/src/source_getters.rs
++++ b/crates/intersect-model/src/source_getters.rs
+@@ -10,7 +10,7 @@
+             ir_v2::{DataWire, Limits, ValueWire},
+             types::Scalar,
+         },
+-        rcore_getter::{VerifiedGetter, compile_getter},
++        rcore_getter::{VerifiedGetter, compile_getter_with_context},
+         scalars::Builtin,
+         schema::{Derivation, Expression, Feature, Package, Schema},
+     },
+@@ -40,6 +40,7 @@
+             &package.schema,
+             &package.semantics.derived,
+             bundle,
++            None,
+             limits,
+             source_limits,
+         )
+@@ -48,6 +49,7 @@
+         schema: &Schema,
+         rules: &[Derivation],
+         bundle: &DefinitionBundle,
++        conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
+         limits: &Limits,
+         source_limits: ParseLimits,
+     ) -> Result<Self, crate::rcore::RcoreError> {
+@@ -60,7 +62,14 @@
+             else {
+                 continue;
+             };
+-            let getter = compile_getter(bundle, source, *declaration, limits, source_limits)?;
++            let getter = compile_getter_with_context(
++                bundle,
++                source,
++                *declaration,
++                conversions,
++                limits,
++                source_limits,
++            )?;
+             let receiver = schema.class_key_for_type(getter.receiver())?;
+             let member = schema.feature_by_id(receiver, getter.member())?;
+             if receiver != rule.class || member.feature.name != rule.feature {
+--- a/crates/intersect-model/src/definitions/rcore_getter.rs
++++ b/crates/intersect-model/src/definitions/rcore_getter.rs
+@@ -1,6 +1,7 @@
+ //! Source-owned derived-feature contracts, compiled by the existing Rcore pipeline.
+ use super::{
+     bundle::{DefinitionBundle, SourceId, SourceSpan},
++    conversion::ConversionRegistry,
+     ecore::ParseLimits,
+     generic_types::RuntimeType,
+     rcore_behavior::{
+@@ -236,6 +237,16 @@
+     limits: &Limits,
+     source_limits: ParseLimits,
+ ) -> Result<VerifiedGetter, Vec<SyntaxDiagnostic>> {
++    compile_getter_with_context(bundle, entry, declaration, None, limits, source_limits)
++}
++pub(crate) fn compile_getter_with_context(
++    bundle: &DefinitionBundle,
++    entry: &SourceId,
++    declaration: usize,
++    conversions: Option<&ConversionRegistry<'_>>,
++    limits: &Limits,
++    source_limits: ParseLimits,
++) -> Result<VerifiedGetter, Vec<SyntaxDiagnostic>> {
+     let diagnostic = |span: &SourceSpan, message: String| {
+         vec![SyntaxDiagnostic {
+             span: span.clone(),
+@@ -243,7 +254,7 @@
+         }]
+     };
+     let (report, resources) =
+-        rcore_behavior::checking::check_with_resources(bundle, entry, None, source_limits)?;
++        rcore_behavior::checking::check_with_resources(bundle, entry, conversions, source_limits)?;
+     let selected = select_source_getter(&report, entry, declaration)?;
+     let feature = selected.feature;
+     let provider = selected.provider;
+@@ -266,7 +277,7 @@
+         limits,
+     )
+     .map_err(|e| diagnostic(&selected.span, e.to_string()))?;
+-    let executable = rcore_behavior::function_lowering::compile_function_with_source_limits(
++    let executable = rcore_behavior::function_lowering::compile_function_with_context(
+         bundle,
+         entry,
+         &EntrySelection {
+@@ -274,6 +285,7 @@
+             types: vec![],
+             arguments: vec![],
+         },
++        conversions,
+         limits,
+         source_limits,
+     )?;
+@@ -283,7 +295,8 @@
+         .get(program.entry.0 as usize)
+         .ok_or_else(|| diagnostic(&selected.span, "Missing verified getter entry".into()))?;
+     let mut table = TypeTable::default();
+-    let mut models = ModelTypes::with_source_resources(bundle, None, source_limits, resources);
++    let mut models =
++        ModelTypes::with_source_resources(bundle, conversions, source_limits, resources);
+     let wanted = ir_v2::import_types(&expected, &mut table, &mut models, limits)
+         .map_err(|e| diagnostic(&selected.span, e.to_string()))?;
+     let found = ir_v2::import_types(&program.types, &mut table, &mut models, limits)
+--- a/crates/intersect-model/src/definitions/rcore_behavior_function_lowering.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_function_lowering.rs
+@@ -57,7 +57,25 @@
+     limits: &Limits,
+     source_limits: crate::definitions::ecore::ParseLimits,
+ ) -> std::result::Result<VerifiedExecutable, Vec<SyntaxDiagnostic>> {
+-    compile(bundle, entry, selection, None, limits, false, source_limits)
++    compile_function_with_context(bundle, entry, selection, None, limits, source_limits)
++}
++pub(crate) fn compile_function_with_context(
++    bundle: &DefinitionBundle,
++    entry: &SourceId,
++    selection: &EntrySelection,
++    registry: Option<&ConversionRegistry<'_>>,
++    limits: &Limits,
++    source_limits: crate::definitions::ecore::ParseLimits,
++) -> std::result::Result<VerifiedExecutable, Vec<SyntaxDiagnostic>> {
++    compile(
++        bundle,
++        entry,
++        selection,
++        registry,
++        limits,
++        false,
++        source_limits,
++    )
+ }
+ /// Compile a source-authorized provider boundary. Only its entry may be external.
+ pub(crate) fn compile_contract(
+--- a/crates/intersect-model/src/definitions/rcore_behavior_check.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_check.rs
+@@ -116,7 +116,8 @@
+     limits: crate::definitions::ecore::ParseLimits,
+     store: Option<&super::model_types::RuntimeSchemaStore>,
+ ) -> Result<(TypeReport, crate::definitions::resources::ResourceSet), Vec<SyntaxDiagnostic>> {
+-    let (signatures, resources) = signatures::index_with_resources(bundle, entry, limits)?;
++    let (signatures, resources) =
++        signatures::index_with_resources(bundle, entry, limits, conversions)?;
+     check_prepared(bundle, conversions, limits, signatures, resources, store)
+ }
+ 
+--- a/crates/intersect-model/src/definitions/rcore_behavior_signatures.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_signatures.rs
+@@ -57,15 +57,16 @@
+     entry: &SourceId,
+     limits: crate::definitions::ecore::ParseLimits,
+ ) -> Result<Signatures, Vec<SyntaxDiagnostic>> {
+-    index_with_resources(bundle, entry, limits).map(|(signatures, _)| signatures)
++    index_with_resources(bundle, entry, limits, None).map(|(signatures, _)| signatures)
+ }
+ 
+ pub(crate) fn index_with_resources(
+     bundle: &DefinitionBundle,
+     entry: &SourceId,
+     limits: crate::definitions::ecore::ParseLimits,
++    conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
+ ) -> Result<(Signatures, ResourceSet), Vec<SyntaxDiagnostic>> {
+-    let (bound, resources) = bind_with_resources(bundle, entry, limits)?;
++    let (bound, resources) = bind_with_resources(bundle, entry, limits, conversions)?;
+     index_prepared(bound, resources)
+ }
+ 
+@@ -802,8 +803,9 @@
+             let expected = serde_json::to_value(&expected).map_err(|e| e.to_string())?;
+             let mut expected_polls = None;
+             for quantum in [1, 3, 256] {
+-                let (bound, resources) = bind_with_resources(&bundle, &id, Default::default())
+-                    .map_err(|e| format!("{e:?}"))?;
++                let (bound, resources) =
++                    bind_with_resources(&bundle, &id, Default::default(), None)
++                        .map_err(|e| format!("{e:?}"))?;
+                 let allocation = resources
+                     .document(&id)
+                     .ok()
+@@ -835,8 +837,9 @@
+                 assert_eq!(bundle.sources[0].text.as_ptr(), original);
+             }
+             for prefix in 0..expected_polls.ok_or("Missing signature poll count")? {
+-                let (bound, resources) = bind_with_resources(&bundle, &id, Default::default())
+-                    .map_err(|e| format!("{e:?}"))?;
++                let (bound, resources) =
++                    bind_with_resources(&bundle, &id, Default::default(), None)
++                        .map_err(|e| format!("{e:?}"))?;
+                 let mut future = Box::pin(index_prepared_retained(bound, resources));
+                 for _ in 0..prefix {
+                     assert!(
+--- a/crates/intersect-model/src/definitions/rcore_behavior_bindings.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_bindings.rs
+@@ -173,16 +173,17 @@
+     entry: &SourceId,
+     limits: crate::definitions::ecore::ParseLimits,
+ ) -> Result<BoundModules, Vec<SyntaxDiagnostic>> {
+-    bind_with_resources(bundle, entry, limits).map(|(bound, _)| bound)
++    bind_with_resources(bundle, entry, limits, None).map(|(bound, _)| bound)
+ }
+ 
+ pub(crate) fn bind_with_resources(
+     bundle: &DefinitionBundle,
+     entry: &SourceId,
+     limits: crate::definitions::ecore::ParseLimits,
++    conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
+ ) -> Result<(BoundModules, ResourceSet), Vec<SyntaxDiagnostic>> {
+     let (index, resources) = index_modules_with_resources(bundle, entry, limits)?;
+-    bind_prepared(bundle, index, resources, limits)
++    bind_prepared(bundle, index, resources, limits, conversions)
+ }
+ 
+ pub(super) fn bind_prepared(
+@@ -190,10 +191,12 @@
+     index: ModuleIndex,
+     resources: ResourceSet,
+     limits: crate::definitions::ecore::ParseLimits,
++    conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
+ ) -> Result<(BoundModules, ResourceSet), Vec<SyntaxDiagnostic>> {
+     let entry = index.entry.clone();
+     let bridge = MetadataBridge::default();
+-    let mut metadata = MetadataDriver::new(bundle, resources.clone(), limits);
++    let mut metadata =
++        MetadataDriver::with_conversions(bundle, resources.clone(), limits, conversions);
+     let future = bind_prepared_retained(index, resources, bridge.clone());
+     let mut future = std::pin::pin!(future);
+     loop {
+@@ -353,8 +356,9 @@
+                 })
+             }
+             Self::ModelFeature { expression, name } => {
+-                let projection = super::model_types::ModelTypes::new(bundle)?
+-                    .feature_projection(&expression, &name)?;
++                let projection =
++                    super::model_types::ModelTypes::with_source_limits(bundle, None, limits)?
++                        .feature_projection(&expression, &name)?;
+                 Ok(Target::Feature(projection.declaration))
+             }
+             Self::ContractFeature {
+--- a/crates/intersect-model/src/definitions/rcore_behavior_binding_metadata.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_binding_metadata.rs
+@@ -363,22 +363,34 @@
+         }
+     }
+ }
+-// Source-dependent queries retain no observer or executable registry lease.
++// Source-dependent queries borrow any conversion registry in the driver, never
++// in the pure AST future or its query replies.
+ pub(super) struct MetadataDriver<'a> {
+     bundle: &'a DefinitionBundle,
++    conversions: Option<&'a crate::definitions::conversion::ConversionRegistry<'a>>,
+     resources: ResourceSet,
+     limits: ParseLimits,
+     pending: Option<PendingQuery<'a>>,
+     failure: Option<MetadataDriverError>,
+ }
+ impl<'a> MetadataDriver<'a> {
++    #[cfg(test)]
+     pub(super) fn new(
+         bundle: &'a DefinitionBundle,
+         resources: ResourceSet,
+         limits: ParseLimits,
+     ) -> Self {
++        Self::with_conversions(bundle, resources, limits, None)
++    }
++    pub(super) fn with_conversions(
++        bundle: &'a DefinitionBundle,
++        resources: ResourceSet,
++        limits: ParseLimits,
++        conversions: Option<&'a crate::definitions::conversion::ConversionRegistry<'a>>,
++    ) -> Self {
+         Self {
+             bundle,
++            conversions,
+             resources,
+             limits,
+             pending: None,
+@@ -477,10 +489,11 @@
+                 }
+             }
+             MetadataQuery::ModelFeature { expression, name } => {
+-                match super::super::model_types::ModelFeaturePreparation::begin(
++                match super::super::model_types::ModelFeaturePreparation::begin_with_conversions(
+                     self.bundle,
+                     expression,
+                     name,
++                    self.conversions,
+                     self.limits,
+                     context,
+                 ) {
+--- a/crates/intersect-model/src/definitions/rcore_behavior_model_types.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_model_types.rs
+@@ -1633,7 +1633,7 @@
+         };
+         let prepared = allocation(&resources)?;
+         assert_ne!(prepared.0, input_text);
+-        let (bound, resources) = bindings::bind_prepared(&bundle, index, resources, limits)
++        let (bound, resources) = bindings::bind_prepared(&bundle, index, resources, limits, None)
+             .map_err(|e| format!("{e:?}"))?;
+         assert_eq!(allocation(&resources)?, prepared);
+         let (signatures, resources) =
+--- a/crates/intersect-model/src/definitions/rcore_runtime_schema_preparation.rs
++++ b/crates/intersect-model/src/definitions/rcore_runtime_schema_preparation.rs
+@@ -534,6 +534,7 @@
+ // retained here, outside the pure AST future and without executable providers.
+ pub(crate) struct ModelFeaturePreparation<'bundle> {
+     bundle: &'bundle DefinitionBundle,
++    conversions: Option<&'bundle crate::definitions::conversion::ConversionRegistry<'bundle>>,
+     source_limits: crate::definitions::ecore::ParseLimits,
+     sources: Option<Box<ResourceSetPreparation<'bundle>>>,
+     models: Option<ModelTypes<'bundle>>,
+@@ -549,10 +550,20 @@
+ const _: () =
+     assert!(std::mem::size_of::<ModelFeaturePreparation<'static>>() + 128 <= FEATURE_BYTES);
+ impl<'bundle> ModelFeaturePreparation<'bundle> {
++    #[cfg(test)]
+     pub(crate) fn begin(
+         bundle: &'bundle DefinitionBundle,
+         expression: ModelType,
+         name: String,
++        context: &InvocationContext<'_>,
++    ) -> Result<Self> {
++        Self::begin_with_conversions(bundle, expression, name, None, Default::default(), context)
++    }
++    pub(crate) fn begin_with_conversions(
++        bundle: &'bundle DefinitionBundle,
++        expression: ModelType,
++        name: String,
++        conversions: Option<&'bundle crate::definitions::conversion::ConversionRegistry<'bundle>>,
+         source_limits: crate::definitions::ecore::ParseLimits,
+         context: &InvocationContext<'_>,
+     ) -> Result<Self> {
+@@ -566,6 +577,7 @@
+             ResourceSetPreparation::begin_with_retained_bundle(bundle, source_limits, context)?;
+         Ok(Self {
+             bundle,
++            conversions,
+             source_limits,
+             sources: Some(Box::new(sources)),
+             models: None,
+@@ -604,7 +616,7 @@
+                     .finish()?;
+                 self.models = Some(ModelTypes::with_source_resources(
+                     self.bundle,
+-                    None,
++                    self.conversions,
+                     self.source_limits,
+                     sources,
+                 ));
+--- a/crates/intersect-model/src/definitions/rcore_runtime_schema_preparation_tests.rs
++++ b/crates/intersect-model/src/definitions/rcore_runtime_schema_preparation_tests.rs
+@@ -128,7 +128,6 @@
+                 &bundle,
+                 requested[0].clone(),
+                 name.into(),
+-                Default::default(),
+                 &InvocationContext::default(),
+             )
+             .unwrap();
+@@ -266,7 +265,6 @@
+         &bundle,
+         requested[0].clone(),
+         name.into(),
+-        Default::default(),
+         &InvocationContext::default(),
+     )
+     .unwrap();
+@@ -284,7 +282,6 @@
+         &bundle,
+         requested[0].clone(),
+         name.into(),
+-        Default::default(),
+         &InvocationContext::default(),
+     )
+     .unwrap();

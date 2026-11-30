@@ -1,0 +1,56 @@
+--- a/tools/pilot-oracle/PilotReferenceOracle.java
++++ b/tools/pilot-oracle/PilotReferenceOracle.java
+@@ -264,15 +264,48 @@
+                         if (!(owner.eClass().getEStructuralFeature(key) instanceof org.eclipse.emf.ecore.EReference ref)
+                             || ref.isMany() || ref.isDerived() || ref.isContainment()) continue;
+                         if (owner.eGet(ref, false) instanceof EObject target) {
+-                            declaredReferences.add(Map.of(
+-                                "ownerClass", ownerClass, "feature", key,
+-                                "declaredTarget", ref.getEReferenceType().getName(),
+-                                "observedClass", target.eClass().getName(), "proxy", target.eIsProxy(),
+-                                "hasContainer", target.eContainer() != null));
++                            var observed = new java.util.TreeMap<String, Object>();
++                            observed.put("ownerClass", ownerClass);
++                            observed.put("feature", key);
++                            observed.put("declaredTarget", ref.getEReferenceType().getName());
++                            observed.put("observedClass", target.eClass().getName());
++                            observed.put("proxy", target.eIsProxy());
++                            var abstractFeature = target.eClass().getEStructuralFeature("isAbstract");
++                            if (abstractFeature != null) observed.put("isAbstract", target.eGet(abstractFeature, false));
++                            declaredReferences.add(observed);
+                         }
+                     }
+                 }
+                 observation.add("declaredReferences", gson.toJsonTree(declaredReferences));
++                var effective = new ArrayList<Map<String, Object>>();
++                for (EObject owner : ordered) {
++                    String kind = owner.eClass().getName();
++                    if (kind.equals("MetadataUsage")) {
++                        var feature = owner.eClass().getEStructuralFeature("type");
++                        if (feature != null && owner.eGet(feature, false) instanceof List<?> targets) {
++                            for (Object entry : targets) {
++                                if (!(entry instanceof EObject target)) continue;
++                                var item = new java.util.TreeMap<String, Object>();
++                                item.put("ownerClass", kind);
++                                item.put("class", target.eClass().getName());
++                                item.put("proxy", target.eIsProxy());
++                                var abstractFeature = target.eClass().getEStructuralFeature("isAbstract");
++                                if (abstractFeature != null) item.put("isAbstract", target.eGet(abstractFeature, false));
++                                var name = target.eClass().getEStructuralFeature("name");
++                                if (name != null) item.put("name", target.eGet(name, false));
++                                effective.add(item);
++                            }
++                        }
++                    } else if (kind.equals("ConnectionUsage") || kind.equals("InterfaceUsage")) {
++                        for (String key : List.of("relatedFeature", "relatedElement", "connectorEnd")) {
++                            var feature = owner.eClass().getEStructuralFeature(key);
++                            if (feature != null && owner.eGet(feature, false) instanceof List<?> values) {
++                                effective.add(Map.of("ownerClass", kind, "feature", key, "count", values.size()));
++                            }
++                        }
++                    }
++                }
++                observation.add("effectiveReads", gson.toJsonTree(effective));
+                 if (includeConstruction) {
+                     observation.add("construction", gson.toJsonTree(construction));
+                     var rawPaths = new IdentityHashMap<EObject, String>();
