@@ -717,7 +717,17 @@ pub(super) fn lower<'a>(
     let mut entries = BTreeMap::new();
     let mut groups = BTreeMap::new();
     let mut plans = Vec::new();
+    // Only another unordered member can request the nonempty form of an
+    // optional group. Ordinary callers always use its regular entry.
+    let mut nested_entries = BTreeSet::new();
     if native_v82 {
+        for member in pending.iter().flat_map(|group| &group.members) {
+            super::visit_rule_calls(member, |name| {
+                if generated(name) {
+                    nested_entries.insert(name.to_owned());
+                }
+            });
+        }
         later_reserve += pending
             .iter()
             .map(Pending::compact_declaration_cost)
@@ -806,9 +816,10 @@ pub(super) fn lower<'a>(
             .collect();
         let all_optional = optional.iter().all(|value| *value);
         // Keep the conservative reservation for choosing the same lowering.
-        // A compact group with required members emits only one entry.
-        let unused_companion = native_v82 && compact.is_some() && !all_optional;
-        needed += reservation - usize::from(unused_companion);
+        let provisional = group.provisional_name();
+        let emit_companion = compact.is_none()
+            || all_optional && (!native_v82 || nested_entries.contains(&provisional));
+        needed += reservation - usize::from(native_v82 && !emit_companion);
         if needed > remaining {
             return Err("Unordered generated declaration budget exceeded".into());
         }
@@ -819,8 +830,16 @@ pub(super) fn lower<'a>(
             format!("{}.required", group.prefix)
         };
         groups.insert(entry.clone(), (all_optional, required.clone()));
-        entries.insert(group.provisional_name(), entry.clone());
-        plans.push((group, entry, compact, optional, all_optional, required));
+        entries.insert(provisional, entry.clone());
+        plans.push((
+            group,
+            entry,
+            compact,
+            optional,
+            all_optional,
+            required,
+            emit_companion,
+        ));
     }
     resolve_entries(&mut parent.body, &entries);
     let mut rules = Vec::new();
@@ -828,7 +847,7 @@ pub(super) fn lower<'a>(
         .try_reserve(needed)
         .map_err(|_| "Unordered rule allocation failed")?;
     let mut expression_budget = remaining.saturating_mul(64);
-    for (mut group, entry, compact, optional, all_optional, required) in plans {
+    for (mut group, entry, compact, optional, all_optional, required, emit_companion) in plans {
         if compact.is_some() {
             let mut branches = Vec::new();
             for (index, (member, optional)) in std::mem::take(&mut group.members)
@@ -858,11 +877,13 @@ pub(super) fn lower<'a>(
             }
             let mut body = expression(Kind::Alternative(branches), &group.range);
             body.cardinality = '+';
-            if all_optional {
+            if emit_companion {
                 rules.push((
                     required.clone(),
                     fragment(parent, copied(&body, &mut expression_budget)?),
                 ));
+            }
+            if all_optional {
                 body.cardinality = '*';
             }
             rules.push((entry.clone(), fragment(parent, body)));

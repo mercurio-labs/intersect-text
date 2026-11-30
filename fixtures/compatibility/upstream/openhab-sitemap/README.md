@@ -27,8 +27,8 @@ The smallest grant that admits the unchanged grammar is 224. Its compiled
 package retains 215 parser rules, including 177 generated rules for 18
 unordered groups and their members, plus eight terminals and the shadowed
 inherited `ID` terminal. The default grant of 128 still rejects it during
-unordered lowering. A grant of 223 completes lowering and fails the
-retained declaration check after composition.
+unordered lowering. Grants from 217 through 223 complete lowering and fail
+the retained declaration check after composition.
 
 The expanded replay adds 58 inputs covering empty and partially filled
 required widget options, subsequent widget recovery, nested frames,

@@ -3192,8 +3192,10 @@ The [exact grant replay](../fixtures/xtext/unordered/exact-declaration-grant-obs
 compares nine inputs across four generated Xtext grammars. NativeV82 charges
 compact groups with required members for the rules they emit. A grammar with
 42 such groups admits at 127 declarations, within the default grant of 128.
-The all-optional control still needs an extra declaration for its required
-entry during lowering. Unchanged Sitemap still requires a grant of 224.
+A standalone all-optional group also admits at four declarations. Compact
+lowering emits its nonempty entry only when the group is nested in an
+unordered member that could call it. Unchanged Sitemap completes lowering at
+217 declarations and still requires 224 after composition.
 
 Java runs only in the comparison harness. Intersect's native and WASM paths
 apply the same grammar rules. Hosts select source-bound providers explicitly
