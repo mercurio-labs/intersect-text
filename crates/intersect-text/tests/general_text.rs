@@ -8550,6 +8550,14 @@ pub fn native_v82_generated_enum_return_order_matches_xtext() {
 pub fn native_v82_local_metamodel_scope_matches_generated_xtext() {
     check_generated_models(
         include_str!(
+            "../../../fixtures/xtext/grammar-admission/package-less-library-observations.json"
+        ),
+        5,
+        15,
+        true,
+    );
+    check_generated_models(
+        include_str!(
             "../../../fixtures/xtext/grammar-admission/inherited-ecore-scope-observations.json"
         ),
         26,

@@ -394,6 +394,30 @@ def main():
         ),
         encoding="utf-8",
     )
+    if any(row.get("entry_only_setup") for row in observations):
+        if not all(
+            row.get("entry_only_setup") is True
+            and row.get("library_parents") is True
+            and "resource_sets" not in row
+            for row in observations
+        ):
+            raise AssertionError("Entry-only setup requires a grammar library replay")
+        # Generated standalone setup initializes each parent validator. A
+        # package-less library contributes no packages to register. Initialize
+        # the standard Xtext infrastructure and the actual entry's generated
+        # injector and registration, then use the same parser and resource.
+        runtime.write_text(
+            replace_once(
+                runtime.read_text(encoding="utf-8"),
+                "var injector=setup.createInjectorAndDoEMFRegistration();",
+                "new XtextStandaloneSetup().createInjectorAndDoEMFRegistration();"
+                "var injector=(com.google.inject.Injector)setup.getClass()"
+                '.getMethod("createInjector").invoke(setup);'
+                'setup.getClass().getMethod("register",com.google.inject.Injector.class)'
+                ".invoke(setup,injector);",
+            ),
+            encoding="utf-8",
+        )
     if any(row.get("library_parents") or row.get("standard_ecore_genmodel")
            or row.get("case_insensitive_keywords") or row.get("parser_backtracking")
            or "parser_lookahead" in row for row in observations):

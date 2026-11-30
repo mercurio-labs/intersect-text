@@ -784,10 +784,14 @@ zero-import WASM checks on paired follow-up commit
 `319b9b96886b20870036d2befb8c34983d613c80`.
 [Inherited Ecore observations](../fixtures/xtext/grammar-admission/inherited-ecore-scope-observations.json)
 
-Five exploratory library grammars without generated parent packages passed
-Xtext generation and compilation. The Java validator stopped at runtime
-initialization because it had no registered EPackages. The executable
-library controls declare enum packages in their parents.
+Five grammars with package-less parent libraries pass Xtext generation
+and compilation. Their default standalone setup stops when a parent
+validator has no registered EPackages. The oracle now initializes the
+standard Xtext infrastructure and the generated entry injector directly.
+The same generated default parser and resource loader then compare 15
+inputs, including five valid models, empty input, and trailing input.
+The Intersect comparisons include recovered models, exact messages and
+UTF-16 ranges. [Package-less library observations](../fixtures/xtext/grammar-admission/package-less-library-observations.json)
 
 The staged Text sources with Model `319b9b96886b20870036d2befb8c34983d613c80`
 passed 1,143 native tests with two ignored, 209 zero-import WASM tests, and
