@@ -770,15 +770,24 @@ compares only messages and ranges.
 [Alias collisions](../fixtures/xtext/grammar-admission/mixed-metamodel-alias-linking-observations.json),
 [Missing dependency](../fixtures/xtext/grammar-admission/dependency-admission-linking-observations.json)
 
-The inherited Ecore replay checks 14 grammar graphs. Implicit terminal and
+The inherited Ecore replay checks 26 grammar graphs. Implicit terminal and
 parser datatype rules inherit their parent's Ecore import even when the
 parent's model uses none of the standard classifiers. Explicit aliases
-still resolve in the declaring grammar. The replay compares nine constructed
-models and eight diagnostics, including datatype creation after an unresolved
-terminal alias. The focused native and zero-import WASM checks pass on the
-paired follow-up commit `54334c1267e1b01e4512c0848126c209077822d1` with Model
+still resolve in the declaring grammar. The replay compares 16 constructed
+models and 19 diagnostics, including datatype creation after an unresolved
+terminal alias. The transitive controls cover datatype and terminal libraries,
+terminal fragments, and a missing terminal type in a grammar with only a
+named generated package. The new rejection controls also match Xtext's raw
+diagnostic emission order. The expanded replay passes the focused native and
+zero-import WASM checks on paired follow-up commit
+`78551d4f8265de4cff5388dfedf899720dac2675` with Model
 `319b9b96886b20870036d2befb8c34983d613c80`.
 [Inherited Ecore observations](../fixtures/xtext/grammar-admission/inherited-ecore-scope-observations.json)
+
+Five exploratory library grammars without generated parent packages passed
+Xtext generation and compilation. The Java validator stopped at runtime
+initialization because it had no registered EPackages. The executable
+library controls declare enum packages in their parents.
 
 The staged Text sources with Model `319b9b96886b20870036d2befb8c34983d613c80`
 passed 1,143 native tests with two ignored, 209 zero-import WASM tests, and

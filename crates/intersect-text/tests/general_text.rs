@@ -8552,8 +8552,8 @@ pub fn native_v82_local_metamodel_scope_matches_generated_xtext() {
         include_str!(
             "../../../fixtures/xtext/grammar-admission/inherited-ecore-scope-observations.json"
         ),
-        14,
-        9,
+        26,
+        16,
         true,
     );
     let alias_failures = include_str!(
