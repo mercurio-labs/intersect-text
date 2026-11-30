@@ -1318,6 +1318,17 @@ document root and supplies 1,758 leaves for comparison, including leaves
 retained when model construction fails.
 [Parser continuation observations](../fixtures/xtext/recursive-terminals/parser-continuation-observations.json)
 
+Two further grammars combine recursive terminals and parser fragments with
+case-insensitive keywords, rule-local hidden tokens, and backtracking at
+lookahead limits of four and seven tokens. The replay covers 14 accepted
+models and eight rejected inputs. The rejected inputs compare recovery
+models and ten diagnostic messages and UTF-16 ranges, including a malformed
+recursive token followed by a parser error. A configuration with inherited
+hidden tokens and backtracking disabled stops at Java parser generation
+with ANTLR error 211 for the shared recursive alternatives.
+[Scoped parser recursion observations](../fixtures/xtext/recursive-terminals/scoped-parser-recursion-observations.json)
+[Generator refusal](../fixtures/xtext/recursive-terminals/scoped-parser-recursion-generation-observations.json)
+
 Fresh pinned Xtext verification and the focused native and zero-import WASM
 replays passed on the maintained dependency pair. Java was unavailable to
 both Intersect runtimes.

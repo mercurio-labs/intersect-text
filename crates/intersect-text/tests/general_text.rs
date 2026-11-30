@@ -11319,6 +11319,14 @@ pub fn native_v82_terminal_quantifiers_match_generated_xtext_models() {
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 pub fn native_v82_recursive_terminals_match_generated_xtext() {
+    check_generated_models(
+        include_str!(
+            "../../../fixtures/xtext/recursive-terminals/scoped-parser-recursion-observations.json"
+        ),
+        2,
+        22,
+        true,
+    );
     let scoped_returns =
         include_str!("../../../fixtures/xtext/recursive-terminals/scoped-return-observations.json");
     check_generated_models_with_unbounded(scoped_returns, 4, 120, true, true);
