@@ -278,6 +278,32 @@ to both sets of evidence. [Raw order evidence](#hidden-list-admission)
    gaps in this register. Keep the all-grammar objective open while those
    gaps remain. Scope the support statement to the recorded comparisons.
 
+### November 30 parity handoff
+
+The Text branch for review is `codex/xtext-parity`. Its tested code and
+fixtures are at `74d91811ea6dccf8a6a953a3bc9e388ac0a5ce2b`. It uses the
+GitHub-resolvable Model pin `11c33990a50cb4074d4f97619687a6b33358e560`.
+The native Text suite passed 1,146 tests with two ignored, and all 212
+shared tests passed in zero-import WASM. The latest two mixed-recursion
+replays cover 50 executable cases. They compare accepted and recovered
+models, parser diagnostics, and UTF-16 ranges against Java Xtext 2.38.0.
+[Recursive terminal recovery](#recursive-terminal-recovery-in-parser-continuations)
+
+For local continuation, `codex/xtext-parity-paired` at
+`c2df6de970de4b970fd940b9a489925406995dad` uses the staged Model revision
+`319b9b96886b20870036d2befb8c34983d613c80`. The focused mixed-recursion
+replays pass on that pair in native Rust and zero-import WASM. The staged
+Model revision was still unavailable at the canonical GitHub URL on
+November 30. The local pair can be restored using the recorded
+[dependency checkout instructions](#current-local-paired-branches).
+
+This checkpoint leaves all-grammar parity open. The
+[gap register](#remaining-known-gaps) tracks staged Model behavior,
+grammar-admission and parser coverage, generator limits, the Pilot
+lifecycle and raw-read differences, and release qualification. Unchanged
+Sitemap still requires a host declaration grant of 224. Java remains
+confined to the comparison harness.
+
 ### Java assumptions check
 
 Use Java Xtext as the differential oracle. Check that the Rust path derives
