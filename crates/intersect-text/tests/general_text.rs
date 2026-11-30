@@ -8548,6 +8548,14 @@ pub fn native_v82_generated_enum_return_order_matches_xtext() {
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 pub fn native_v82_local_metamodel_scope_matches_generated_xtext() {
+    check_generated_models(
+        include_str!(
+            "../../../fixtures/xtext/grammar-admission/inherited-ecore-scope-observations.json"
+        ),
+        14,
+        9,
+        true,
+    );
     let alias_failures = include_str!(
         "../../../fixtures/xtext/grammar-admission/mixed-metamodel-alias-linking-observations.json"
     );

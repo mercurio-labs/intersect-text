@@ -14,7 +14,7 @@ use intersect_model::definitions::bundle::DefinitionSource;
 use intersect_model::definitions::bundle::SourceId;
 use intersect_model::definitions::bundle::SourceKind;
 use intersect_model::definitions::bundle::SourceSpan;
-use intersect_model::definitions::ecore::ECORE;
+use intersect_model::definitions::ecore::{ECORE, ImportError};
 use intersect_model::definitions::generic_types::Type;
 use intersect_model::definitions::resources::ResourceSet;
 use intersect_model::definitions::schema::Diagnostic;
@@ -700,6 +700,43 @@ impl<'a> Engine<'a> {
             }
         }
     }
+    fn standard_classifiers() -> std::result::Result<BTreeMap<TypeId, Info>, ImportError> {
+        let document = intersect_model::definitions::ecore::Document::parse(
+            compiler::standard_datatype_source(),
+        )?;
+        let mut types = BTreeMap::new();
+        for node in &document.root.children {
+            if node.name.local != "eClassifiers" {
+                continue;
+            }
+            let Some(name) = node
+                .attributes
+                .iter()
+                .find(|a| a.name.namespace.is_none() && a.name.local == "name")
+            else {
+                continue;
+            };
+            let category = node
+                .attributes
+                .iter()
+                .find_map(|a| a.type_name.as_ref())
+                .map(|n| n.local.as_str());
+            let kind = match category {
+                Some("EClass") => ClassifierKind::Class,
+                Some("EEnum") => ClassifierKind::Enumeration,
+                _ => ClassifierKind::Datatype,
+            };
+            types.insert(
+                TypeId::builtin(&name.value),
+                Info {
+                    kind,
+                    generated: None,
+                    imported: None,
+                },
+            );
+        }
+        Ok(types)
+    }
     fn initialize(&mut self) -> Result<MetamodelAdmissionDiagnostics> {
         let resources = ResourceSet::new_with_limits(
             self.bundle,
@@ -901,40 +938,10 @@ impl<'a> Engine<'a> {
                     classifiers: vec![],
                 });
             } else if uri == ECORE {
-                let document = intersect_model::definitions::ecore::Document::parse(
-                    compiler::standard_datatype_source(),
-                )
-                .map_err(|e| self.at(entry, e.to_string()))?;
-                for node in &document.root.children {
-                    if node.name.local != "eClassifiers" {
-                        continue;
-                    }
-                    let Some(name) = node
-                        .attributes
-                        .iter()
-                        .find(|a| a.name.namespace.is_none() && a.name.local == "name")
-                    else {
-                        continue;
-                    };
-                    let category = node
-                        .attributes
-                        .iter()
-                        .find_map(|a| a.type_name.as_ref())
-                        .map(|n| n.local.as_str());
-                    let kind = match category {
-                        Some("EClass") => ClassifierKind::Class,
-                        Some("EEnum") => ClassifierKind::Enumeration,
-                        _ => ClassifierKind::Datatype,
-                    };
-                    self.types.insert(
-                        TypeId::builtin(&name.value),
-                        Info {
-                            kind,
-                            generated: None,
-                            imported: None,
-                        },
-                    );
-                }
+                self.types.extend(
+                    Self::standard_classifiers()
+                        .map_err(|error| self.at(entry, error.to_string()))?,
+                );
             } else {
                 let binding = self.bundle.namespaces.iter().find(|b| b.namespace == *uri);
                 let mut candidates = vec![];
@@ -1041,6 +1048,19 @@ impl<'a> Engine<'a> {
                     );
                 }
                 self.imports.push(schema);
+            }
+        }
+        // A parent can import Ecore without using every standard classifier
+        // in its materialized schema. The implicit scalar scope still inherits
+        // that declared import, while explicit aliases remain source-local.
+        if self.explicit_parser_calls
+            && self.referenced_ecore()
+            && !self.types.contains_key(&TypeId::builtin("EString"))
+        {
+            for (id, info) in
+                Self::standard_classifiers().map_err(|error| self.error(error.to_string()))?
+            {
+                self.types.entry(id).or_insert(info);
             }
         }
         if syntax.rules.is_empty() {

@@ -858,7 +858,11 @@ impl Engine<'_> {
                 type_errors.push(self.at(name, unresolved.creation_error(local)));
             } else if matches!(rule.kind, RuleKind::Terminal | RuleKind::TerminalFragment)
                 && let Some(name) = &rule.return_type
-                && let Ok(id) = self.resolve_type_id(name)
+                && let Some(id) = match self.resolve_type_id(name) {
+                    Ok(id) => Some(id),
+                    Err(ClassifierLookupFailure::MissingAlias(_)) => self.alias_fallback_type(name),
+                    Err(_) => None,
+                }
                 && self.is_generated_namespace(&id.namespace)
                 && !self.types.contains_key(&id)
             {

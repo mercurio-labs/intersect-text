@@ -770,6 +770,16 @@ compares only messages and ranges.
 [Alias collisions](../fixtures/xtext/grammar-admission/mixed-metamodel-alias-linking-observations.json),
 [Missing dependency](../fixtures/xtext/grammar-admission/dependency-admission-linking-observations.json)
 
+The inherited Ecore replay checks 14 grammar graphs. Implicit terminal and
+parser datatype rules inherit their parent's Ecore import even when the
+parent's model uses none of the standard classifiers. Explicit aliases
+still resolve in the declaring grammar. The replay compares nine constructed
+models and eight diagnostics, including datatype creation after an unresolved
+terminal alias. The focused native and zero-import WASM checks pass on the
+paired follow-up commit `54334c1267e1b01e4512c0848126c209077822d1` with Model
+`319b9b96886b20870036d2befb8c34983d613c80`.
+[Inherited Ecore observations](../fixtures/xtext/grammar-admission/inherited-ecore-scope-observations.json)
+
 The staged Text sources with Model `319b9b96886b20870036d2befb8c34983d613c80`
 passed 1,143 native tests with two ignored, 209 zero-import WASM tests, and
 strict Text Clippy. The native and WASM checks made no JVM calls.
