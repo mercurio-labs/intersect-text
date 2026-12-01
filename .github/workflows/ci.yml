@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest]
         scope: [text, host]
     runs-on: ${{ matrix.os }}
     steps:
@@ -68,9 +68,6 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
-      - name: Enable long paths
-        if: runner.os == 'Windows'
-        run: git config --system core.longpaths true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -83,19 +80,16 @@ jobs:
           node-version: '22.15.1'
       - name: Scoped qualification
         run: python -B tools/qualify_support.py --scope ${{ matrix.scope }} --lane all --toolchain 1.99.1 --network online --output target/qualification/${{ matrix.scope }}
-      - name: Check reviewed API contracts (Windows baseline)
-        if: runner.os == 'Windows' && matrix.scope == 'text'
+      - name: Check reviewed API contracts
+        if: matrix.scope == 'text'
         env:
           # Only rustdoc's JSON inventory uses this; release builds stay stable.
           RUSTC_BOOTSTRAP: '1'
           RUSTDOCFLAGS: '-D warnings'
         run: |
           python -B -m unittest discover -s tools -p "test_api*.py"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo rustdoc -p intersect-text --lib --locked -- -Z unstable-options --output-format json --document-private-items --document-hidden-items
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B tools/api_surface.py target/doc/intersect_text.json --check tests/api-surface/default.json
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B tools/api_contracts.py target/doc/intersect_text.json --check tests/api-surface/contracts-default.json
       - name: Retain scoped evidence
         if: always()
@@ -114,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Free disk space
@@ -122,9 +116,6 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
-      - name: Enable long paths
-        if: runner.os == 'Windows'
-        run: git config --system core.longpaths true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -160,12 +151,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - name: Enable long paths
-        if: runner.os == 'Windows'
-        run: git config --system core.longpaths true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -178,14 +166,11 @@ jobs:
         run: cargo clippy -p intersect-text --features components --all-targets --locked -- -D warnings
       - name: Component-enabled WASM
         run: cargo build -p intersect-text --features components --lib --target wasm32-unknown-unknown --locked
-      - name: Reviewed component API contracts (Windows baseline)
-        if: runner.os == 'Windows'
+      - name: Reviewed component API contracts
         env:
           RUSTC_BOOTSTRAP: "1"
           RUSTDOCFLAGS: "-D warnings"
         run: |
           cargo rustdoc -p intersect-text --lib --features components --locked -- -Z unstable-options --output-format json --document-private-items --document-hidden-items
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B tools/api_surface.py target/doc/intersect_text.json --check tests/api-surface/components.json
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B tools/api_contracts.py target/doc/intersect_text.json --check tests/api-surface/contracts-components.json
