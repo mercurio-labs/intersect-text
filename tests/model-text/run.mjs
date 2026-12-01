@@ -8,7 +8,7 @@ assert.deepEqual(WebAssembly.Module.imports(module),[]);
 const instance=await WebAssembly.instantiate(module);
 const api=instance.exports;
 const count=api.intersect_model_text_case_count();
-assert.equal(count,212,'Frozen raw-WASM acceptance inventory changed');
+assert.equal(count,213,'Frozen raw-WASM acceptance inventory changed');
 for(let index=0;index<count;index++){
  const encoded=api.intersect_model_text_case_name(index);
  const pointer=Number(encoded&0xffffffffn),length=Number(encoded>>32n);

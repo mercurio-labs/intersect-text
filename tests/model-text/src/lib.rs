@@ -81,6 +81,7 @@ mod wasm {
         ("native_v82_scalar_containment_replacement_matches_generated_xtext", cases::native_v82_scalar_containment_replacement_matches_generated_xtext),
         ("native_v82_reports_independent_structural_and_link_issues", cases::native_v82_reports_independent_structural_and_link_issues),
         ("native_v82_opaque_datatype_text_provider_gap", cases::native_v82_opaque_datatype_text_provider_gap),
+        ("inferred_keyword_assignment_uses_the_supplied_scalar_converter", cases::inferred_keyword_assignment_uses_the_supplied_scalar_converter),
         ("native_v82_object_scalar_assignment_provider_gap", cases::native_v82_object_scalar_assignment_provider_gap),
         ("native_v82_nonserializable_scalars_match_generated_xtext", cases::native_v82_nonserializable_scalars_match_generated_xtext),
         ("native_v82_nominal_literals_match_generated_xtext", cases::native_v82_nominal_literals_match_generated_xtext),
