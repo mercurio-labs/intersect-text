@@ -155,6 +155,11 @@ pub struct FrozenOccurrence<'view, 'model> {
 /// The host supplies the candidate policy for scalar and exact spellings.
 /// The loader still runs the configured Rcore completion and validation phases.
 pub trait FrozenOccurrenceLinker {
+    /// Attribute defaults that name lookup needs before resolving proxies.
+    fn pre_link_defaults(&self) -> &[FeatureId] {
+        &[]
+    }
+
     fn link(
         &self,
         builder: ModelBuilder,
@@ -359,19 +364,30 @@ fn load(
         Ok(unique)
     };
     let builder = store.into_builder().map_err(|error| error.to_string())?;
-    let linked = match linker {
-        Some(linker) => linker.link(builder, &resolve),
-        None => builder.link(&|view: &LinkView<'_>, owner, feature, spelling: &str| {
-            resolve(FrozenOccurrence {
-                view,
-                owner,
-                feature,
-                spelling,
-                index: None,
-            })
-        }),
+    let defaults = linker.map_or(&[][..], |linker| linker.pre_link_defaults());
+    let prepared = if defaults.is_empty() {
+        Ok(builder)
+    } else {
+        builder.complete_pre_link_defaults(resolvers, defaults)
     };
-    observe("link_end");
+    let linked = prepared
+        .map_err(|errors| (LoadPhase::Defaults, errors))
+        .and_then(|builder| {
+            let linked = match linker {
+                Some(linker) => linker.link(builder, &resolve),
+                None => builder.link(&|view: &LinkView<'_>, owner, feature, spelling: &str| {
+                    resolve(FrozenOccurrence {
+                        view,
+                        owner,
+                        feature,
+                        spelling,
+                        index: None,
+                    })
+                }),
+            };
+            observe("link_end");
+            linked.map_err(|errors| (LoadPhase::Link, errors))
+        });
     let mut reported = BTreeMap::new();
     for (key, diagnostic) in outcomes.into_inner() {
         *reported.entry(key).or_insert(0usize) += 1;
@@ -397,7 +413,7 @@ fn load(
     };
     let linked = match linked {
         Ok(linked) => linked,
-        Err(mut found) => {
+        Err((phase, mut found)) => {
             // Model records the unresolved proxy even when the resolver has
             // already reported it. Consume one record per occurrence and
             // carry through distinct failures, including reference cycles.
@@ -417,7 +433,7 @@ fn load(
                 *count -= 1;
                 false
             });
-            diagnostics.extend(violations(LoadPhase::Link, &found.0));
+            diagnostics.extend(violations(phase, &found.0));
             return Ok(result(None, diagnostics));
         }
     };

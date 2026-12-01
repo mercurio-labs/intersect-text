@@ -1151,6 +1151,7 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
             | grammar::Profile::NativeV81
             | grammar::Profile::NativeV82
     );
+    package_imports.scalar_conversions = conversions;
     package_imports.validate_authored = validate_authored;
     package_imports.work_budget = work_budget;
     if profile.has_terminal_cardinality_decisions() {
@@ -1163,7 +1164,13 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
     // Only the private inspection runtime owner retains these actual ordinary
     // compiler outputs. Strict/public/materialized paths preserve old behavior.
     let capture_inputs = matches!(finish, SemanticFinish::Inspection) && runtime.is_some();
-    let mut compiled = intersect_model::definitions::model_definition::CompiledStructure::prepare(
+    use intersect_model::definitions::model_definition::CompiledStructure;
+    let prepare = if profile == grammar::Profile::NativeV82 {
+        CompiledStructure::prepare_with_deferred_opaque_attributes
+    } else {
+        CompiledStructure::prepare
+    };
+    let mut compiled = prepare(
         intersect_model::definitions::model_definition::StructureSelection {
             bundle: compilation.bundle,
             entry: compilation.ecore,

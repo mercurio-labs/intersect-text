@@ -38,6 +38,7 @@ fn linking_metadata_reuse_keeps_live_reads_decisions_failures_and_callback_order
             actual: &str,
             _exact_name: Option<&Value>,
             _authored: &AuthoredReferences<'_>,
+            _allow_class_views: bool,
         ) -> Result<PendingCandidates, String> {
             self.events
                 .push(format!("lookup:{actual}:{}", request.spelling));

@@ -1,6 +1,7 @@
 //! Language-neutral installation point for language-owned scoping policies.
 //! This module implements no KerML/SysML name, namespace or import algorithm.
 use crate::{grammar::Profile, package::Package};
+use intersect_model::core::storage::ResolvedReferenceOccurrences;
 use intersect_model::core::{
     query::QueryBudget,
     storage::{ModelRead, Query},
@@ -232,8 +233,12 @@ pub(crate) trait PendingPolicy<S: crate::storage::ModelStore> {
         owner: &str,
         exact_name: Option<&Value>,
         authored: &AuthoredReferences<'_>,
+        allow_class_views: bool,
     ) -> Result<PendingCandidates, String>;
     fn before_candidate(&mut self) -> Result<(), String>;
+    fn allows_class_views(&self) -> bool {
+        false
+    }
     fn setting_budget(&mut self) -> Option<&mut QueryBudget> {
         None
     }
@@ -314,6 +319,7 @@ impl<S: crate::storage::ModelStore> PendingPolicy<S> for LegacyPending<'_, '_, '
         owner_class: &str,
         exact_name: Option<&Value>,
         authored: &AuthoredReferences<'_>,
+        allow_class_views: bool,
     ) -> Result<PendingCandidates, String> {
         let (ids, require_authored_target) = if let Some(context) = self.context.as_deref_mut() {
             context.work.charge()?;
@@ -329,7 +335,14 @@ impl<S: crate::storage::ModelStore> PendingPolicy<S> for LegacyPending<'_, '_, '
                     .index
                     .as_ref()
                     .ok_or("Missing prepared Xtext resource scope")?
-                    .candidates(scope, request, owner_class, exact_name, context.work)?;
+                    .candidates(
+                        scope,
+                        request,
+                        owner_class,
+                        exact_name,
+                        allow_class_views,
+                        context.work,
+                    )?;
                 (ids, false)
             } else {
                 (
@@ -362,27 +375,44 @@ impl<S: crate::storage::ModelStore> PendingPolicy<S> for LegacyPending<'_, '_, '
         }
         Ok(())
     }
+    fn allows_class_views(&self) -> bool {
+        self.profile == Profile::NativeV82
+            && self
+                .context
+                .as_ref()
+                .is_none_or(|context| context.resolver.xtext_resource_scope().is_some())
+    }
     fn setting_budget(&mut self) -> Option<&mut QueryBudget> {
         self.context
             .as_deref_mut()
             .map(|context| &mut *context.work)
     }
 }
+pub(crate) struct PendingLinkOptions {
+    pub reuse_metadata: bool,
+    pub preserve_occurrences: bool,
+}
+
 pub(crate) fn link_pending<S: crate::storage::ModelStore, P: PendingPolicy<S>>(
     schema: &intersect_model::definitions::schema::Schema,
     pending: Vec<crate::Pending>,
     store: &mut S,
     policy: &mut P,
     output: &mut crate::StoredEvaluation,
-    reuse_metadata: bool,
+    options: PendingLinkOptions,
     computed: Option<ComputedReferences<'_, '_>>,
-) -> Result<(), String> {
+) -> Result<ResolvedReferenceOccurrences, String> {
+    let allow_class_views = options.preserve_occurrences && policy.allows_class_views();
     let mut access = OrdinaryPendingAccess {
         store,
         policy,
         computed,
+        occurrence_schema: options.preserve_occurrences.then_some(schema),
+        allow_class_views,
+        occurrences: ResolvedReferenceOccurrences::default(),
     };
-    link_pending_with_access(schema, pending, &mut access, output, reuse_metadata)
+    link_pending_with_access(schema, pending, &mut access, output, options.reuse_metadata)?;
+    Ok(access.occurrences)
 }
 
 pub(crate) struct ComputedReferences<'a, 'sources> {
@@ -402,8 +432,18 @@ pub(crate) trait PendingAccess {
         actual: &str,
         exact_name: Option<&Value>,
         authored: &AuthoredReferences<'_>,
+        allow_class_views: bool,
     ) -> Result<PendingCandidates, String>;
     fn before_candidate(&mut self) -> Result<(), String>;
+    fn candidate_view(
+        &mut self,
+        _: &crate::Pending,
+        _: &str,
+        _: &str,
+    ) -> Result<Option<String>, String> {
+        Ok(None)
+    }
+    fn record_view(&mut self, _: &crate::Pending, _: &str, _: String) {}
     fn resolve(
         &mut self,
         pending: &crate::Pending,
@@ -421,6 +461,9 @@ struct OrdinaryPendingAccess<
     store: &'a mut S,
     policy: &'a mut P,
     computed: Option<ComputedReferences<'services, 'sources>>,
+    occurrence_schema: Option<&'a Schema>,
+    allow_class_views: bool,
+    occurrences: ResolvedReferenceOccurrences,
 }
 impl<S: crate::storage::ModelStore, P: PendingPolicy<S>> PendingAccess
     for OrdinaryPendingAccess<'_, '_, '_, S, P>
@@ -437,12 +480,42 @@ impl<S: crate::storage::ModelStore, P: PendingPolicy<S>> PendingAccess
         actual: &str,
         exact_name: Option<&Value>,
         authored: &AuthoredReferences<'_>,
+        allow_class_views: bool,
     ) -> Result<PendingCandidates, String> {
-        self.policy
-            .candidates(self.store, request, actual, exact_name, authored)
+        self.policy.candidates(
+            self.store,
+            request,
+            actual,
+            exact_name,
+            authored,
+            self.allow_class_views && allow_class_views,
+        )
     }
     fn before_candidate(&mut self) -> Result<(), String> {
         self.policy.before_candidate()
+    }
+    fn candidate_view(
+        &mut self,
+        reference: &crate::Pending,
+        owner: &str,
+        actual: &str,
+    ) -> Result<Option<String>, String> {
+        if self.allow_class_views
+            && reference.computed.is_none()
+            && let Some(schema) = self.occurrence_schema
+        {
+            return generic_reference_view(schema, owner, &reference.field, actual);
+        }
+        Ok(None)
+    }
+    fn record_view(&mut self, pending: &crate::Pending, target: &str, raw: String) {
+        self.occurrences.record_reference_view(
+            pending.owner.to_string(),
+            pending.field.to_string(),
+            pending.index.unwrap_or(0),
+            target.to_owned(),
+            raw,
+        );
     }
     fn resolve(
         &mut self,
@@ -485,8 +558,41 @@ impl<S: crate::storage::ModelStore, P: PendingPolicy<S>> PendingAccess
             return result;
         }
         self.store
-            .resolve_reference(&pending.owner, &pending.field, pending.index, target)
+            .resolve_reference(&pending.owner, &pending.field, pending.index, target)?;
+        if let Some(index) = pending.index
+            && let Some(schema) = self.occurrence_schema
+        {
+            let member = schema.effective_feature(actual, &pending.field)?;
+            if member.feature.reference && !member.feature.containment && member.feature.unique {
+                self.occurrences
+                    .record(&pending.owner, &pending.field, index, target);
+            }
+        }
+        Ok(())
     }
+}
+
+fn generic_reference_view(
+    schema: &Schema,
+    owner: &str,
+    name: &str,
+    class: &str,
+) -> Result<Option<String>, String> {
+    if schema.instantiations.is_empty() {
+        return Ok(None);
+    }
+    let field = schema.effective_feature(owner, name)?.feature;
+    if !field.reference || field.containment {
+        return Ok(None);
+    }
+    let Some(raw) =
+        crate::grammar::assignment_class_view(schema, Profile::NativeV82, class, &field.target)
+    else {
+        return Ok(None);
+    };
+    Ok(schema
+        .reference_conforms_with_class_view(owner, name, class, raw)?
+        .then(|| raw.to_owned()))
 }
 
 #[derive(Default)]
@@ -548,6 +654,7 @@ pub(crate) fn link_pending_with_access<A: PendingAccess>(
             &owner_class,
             reference.exact_spelling.as_deref(),
             &authored,
+            reference.computed.is_none(),
         )?;
         for id in candidates.ids {
             access.before_candidate()?;
@@ -565,8 +672,12 @@ pub(crate) fn link_pending_with_access<A: PendingAccess>(
                     None => schema.reference_conforms(&owner_class, &reference.field, &class),
                 };
                 match conforms {
-                    Ok(true) => targets.push(id),
-                    Ok(false) => {}
+                    Ok(true) => targets.push((id, None)),
+                    Ok(false) => match access.candidate_view(reference, &owner_class, &class) {
+                        Ok(Some(raw)) => targets.push((id, Some(raw))),
+                        Ok(None) => {}
+                        Err(message) => unresolved = Some(message),
+                    },
                     Err(message) => unresolved = Some(message),
                 }
             }
@@ -591,13 +702,16 @@ pub(crate) fn link_pending_with_access<A: PendingAccess>(
             );
             continue;
         }
-        let target = &targets[0];
-        access.resolve(reference, &owner_class, target)?;
+        let (target, raw) = targets.pop().ok_or("Missing chosen link target")?;
+        access.resolve(reference, &owner_class, &target)?;
+        if let Some(raw) = raw {
+            access.record_view(reference, &target, raw);
+        }
         output.references.push(crate::Reference {
             uri: reference.uri.to_string(),
             start: reference.start,
             end: reference.end,
-            target: target.clone(),
+            target,
         });
     }
     Ok(())

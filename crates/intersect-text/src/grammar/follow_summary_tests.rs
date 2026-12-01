@@ -18,6 +18,7 @@ fn grammar(body: Expr) -> Grammar {
         parameterized_rules: Default::default(),
         final_rules: Default::default(),
         computed_settings: vec![],
+        assignment_conversions: Default::default(),
         profile: Profile::NativeV70,
         name: "Summaries".into(),
         entry: "F".into(),

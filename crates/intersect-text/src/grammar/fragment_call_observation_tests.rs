@@ -185,6 +185,7 @@ fn grammar(nested: bool, width: usize) -> (Grammar, DefinitionSource, Definition
             parameterized_rules: Default::default(),
             final_rules: Default::default(),
             computed_settings: vec![],
+            assignment_conversions: Default::default(),
             profile: Profile::NativeV69,
             name: "CallObservation".into(),
             entry: "A".into(),

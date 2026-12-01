@@ -14,8 +14,13 @@ use intersect_model::definitions::bundle::DefinitionSource;
 use intersect_model::definitions::bundle::SourceId;
 use intersect_model::definitions::bundle::SourceKind;
 use intersect_model::definitions::bundle::SourceSpan;
-use intersect_model::definitions::ecore::{ECORE, ImportError};
+use intersect_model::definitions::conversion::ConversionRegistry;
+use intersect_model::definitions::declarations::DeclarationCollection;
+use intersect_model::definitions::ecore::{ECORE, ImportError, ObservedImportError, ParseLimits};
 use intersect_model::definitions::generic_types::Type;
+use intersect_model::definitions::model_definition::{
+    CompiledStructure, PhysicalInputCapture, StructureSelection,
+};
 use intersect_model::definitions::resources::ResourceSet;
 use intersect_model::definitions::schema::Diagnostic;
 use intersect_model::definitions::schema::DiagnosticOrigin;
@@ -71,6 +76,21 @@ impl From<Diagnostic> for RejectedInference {
     fn from(error: Diagnostic) -> Self {
         Self::from(grammar::SourceAdmissionFailure::from(error))
     }
+}
+
+pub(crate) fn prepare_deferred_opaque_schema(
+    selection: StructureSelection<'_>,
+    conversions: Option<&ConversionRegistry<'_>>,
+    limits: ParseLimits,
+) -> std::result::Result<Schema, ImportError> {
+    CompiledStructure::prepare_with_deferred_opaque_attributes(
+        selection,
+        DeclarationCollection::None,
+        PhysicalInputCapture::None,
+        conversions,
+        limits,
+    )
+    .map(CompiledStructure::into_schema)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -221,11 +241,11 @@ pub struct InferredMetamodels {
 // A declaration library has no structural selection. It carries the same
 // source-bound classifications into its child without a fabricated Schema.
 struct LibraryInference {
+    recovered_headers: BTreeSet<(SourceId, usize)>,
     source: SourceId,
     bundle: DefinitionBundle,
     grammars: Vec<GrammarInference>,
     effective_rules: BTreeMap<String, RuleBinding>,
-    recovered_headers: BTreeSet<(SourceId, usize)>,
     classifiers: BTreeMap<TypeId, Info>,
     imports: Vec<Schema>,
     generic_schemas: Vec<usize>,
@@ -1017,7 +1037,16 @@ impl<'a> Engine<'a> {
                                 self.register_generic_schema(schema)?;
                                 continue;
                             }
-                            return Err(self.at(entry, error.to_string()));
+                            self.prepare_inferred_structure(
+                                StructureSelection {
+                                    bundle: self.bundle,
+                                    entry: &candidates[0],
+                                    namespace: uri,
+                                    materialized_types: &[],
+                                },
+                                limits,
+                            )
+                            .map_err(|_| self.at(entry, error.to_string()))?
                         }
                         Err(error) => return Err(self.at(entry, error.to_string())),
                     }
@@ -2290,6 +2319,25 @@ impl Engine<'_> {
         self.imports[*index].declarations.get(key)
     }
 
+    fn prepare_inferred_structure(
+        &self,
+        selection: StructureSelection<'_>,
+        limits: ParseLimits,
+    ) -> std::result::Result<Schema, ImportError> {
+        if self.infer_generic_imports {
+            prepare_deferred_opaque_schema(selection, self.conversions, limits)
+        } else {
+            compiler::materialize_runtime_bundle_with_limits(
+                selection.bundle,
+                selection.entry,
+                selection.namespace,
+                selection.materialized_types,
+                self.conversions,
+                limits,
+            )
+        }
+    }
+
     fn materialize_skeleton(&mut self) -> Result<()> {
         if self.local_metamodel_aliases && !self.has_production_rule() {
             return Ok(());
@@ -2317,39 +2365,41 @@ impl Engine<'_> {
                     .imports
                     .iter()
                     .any(|schema| schema.reference_top.is_some()));
-        if !self.generic_schemas.is_empty() || has_pinned_ecore || has_reference_top {
-            let requested = self.inferred_runtime_types(&generated.bundle, entry, false)?;
-            let schema = compiler::materialize_runtime_bundle_with_limits(
+        let requested = if !self.generic_schemas.is_empty() || has_pinned_ecore || has_reference_top
+        {
+            Some(self.inferred_runtime_types(&generated.bundle, entry, false)?)
+        } else {
+            None
+        };
+        let limits = ParseLimits {
+            source_bytes: self.limits.source_bytes,
+        };
+        let schema = if self.infer_generic_imports || requested.is_some() {
+            self.prepare_inferred_structure(
+                StructureSelection {
+                    bundle: &generated.bundle,
+                    entry,
+                    namespace,
+                    materialized_types: requested.as_deref().unwrap_or_default(),
+                },
+                limits,
+            )
+            .map_err(ObservedImportError::Import)
+        } else {
+            compiler::compile_structure_bundle_with_limits_observed(
                 &generated.bundle,
                 entry,
                 namespace,
-                &requested,
                 self.conversions,
-                intersect_model::definitions::ecore::ParseLimits {
-                    source_bytes: self.limits.source_bytes,
-                },
+                &Default::default(),
+                limits,
             )
-            .map_err(|e| emit::diagnostic(self, &generated.origins, &e))?;
-            self.skeleton = Some(schema);
-            return Ok(());
         }
-        let schema = compiler::compile_structure_bundle_with_limits_observed(
-            &generated.bundle,
-            entry,
-            namespace,
-            self.conversions,
-            &Default::default(),
-            intersect_model::definitions::ecore::ParseLimits {
-                source_bytes: self.limits.source_bytes,
-            },
-        )
-        .map_err(|e| match e {
-            intersect_model::definitions::ecore::ObservedImportError::Import(error) => {
+        .map_err(|error| match error {
+            ObservedImportError::Import(error) => {
                 emit::diagnostic(self, &generated.origins, &error)
             }
-            intersect_model::definitions::ecore::ObservedImportError::Observation(message) => {
-                self.error(message)
-            }
+            ObservedImportError::Observation(message) => self.error(message),
         })?;
         self.skeleton = Some(schema);
         Ok(())
@@ -2653,23 +2703,46 @@ impl Engine<'_> {
             .is_some_and(|(left, right)| left == right)
     }
 
+    fn typed_assignment_target(
+        &self,
+        owner: &TypeId,
+        name: &str,
+    ) -> Option<&intersect_model::definitions::datatypes::Datatype> {
+        let (index, class) = self.types.get(owner)?.imported.as_ref()?;
+        let schema = &self.imports[*index];
+        if !schema.feature_domains(class, name).is_empty() {
+            return None;
+        }
+        let field = schema.effective_feature(class, name).ok()?.feature;
+        let datatype = schema.datatypes.get(&field.target)?;
+        (Some(datatype.declaration()) == field.datatype.as_ref() && datatype.codec().is_err())
+            .then_some(datatype)
+    }
+
     // Imported features retain their authored uniqueness. The grammar's +=
     // creation default is not an additional constraint on that sealed feature.
     fn imported_assignment_shape(
         &self,
+        owner: &TypeId,
         expected: &Feature,
         actual: &Feature,
         allow_reference_top_subtypes: bool,
     ) -> bool {
         let compatible_scalar = || {
-            self.scalar_assignment_codec(&expected.target)
-                .zip(self.scalar_assignment_codec(&actual.target))
-                .is_some_and(|(target, source)| {
-                    crate::rule_conversion::scalar_assignment_matches(
-                        grammar::Profile::NativeV82,
-                        target,
-                        source,
-                    )
+            let Some(source) = self.scalar_assignment_codec(&actual.target) else {
+                return false;
+            };
+            if let Some(target) = self.scalar_assignment_codec(&expected.target) {
+                return crate::rule_conversion::scalar_assignment_matches(
+                    grammar::Profile::NativeV82,
+                    target,
+                    source,
+                );
+            }
+            self.conversions
+                .zip(self.typed_assignment_target(owner, &expected.name))
+                .is_some_and(|(registry, target)| {
+                    registry.supports_scalar_conversion(target, source) == Ok(true)
                 })
         };
         if expected.same_shape(actual)
@@ -2750,10 +2823,26 @@ impl Engine<'_> {
                 }
                 return Err(self.at(element, "Cannot add a feature to an imported class"));
             };
-            if (self.imported_assignment_compatibility
-                && !self.imported_assignment_is_writable(owner, &feature.name)?)
-                || !self.imported_assignment_shape(&existing, &feature, true)
-            {
+            let writable = !self.imported_assignment_compatibility
+                || self.imported_assignment_is_writable(owner, &feature.name)?;
+            if !writable || !self.imported_assignment_shape(owner, &existing, &feature, true) {
+                if self.imported_assignment_compatibility
+                    && writable
+                    && self.conversions.is_none()
+                    && existing.target != feature.target
+                    && !existing.reference
+                    && !feature.reference
+                    && !existing.containment
+                    && !feature.containment
+                    && existing.many == feature.many
+                    && self.scalar_assignment_codec(&feature.target).is_some()
+                    && self.typed_assignment_target(owner, &feature.name).is_some()
+                {
+                    return Err(self.at(
+                        element,
+                        "Explicit conversion registry required for typed assignment",
+                    ));
+                }
                 if self.alias_feature_diagnostics.is_some() {
                     if existing.many != feature.many {
                         self.record_alias_feature_error(
@@ -2778,6 +2867,7 @@ impl Engine<'_> {
                             ..feature.clone()
                         };
                         let detail = if self.imported_assignment_shape(
+                            owner,
                             &existing,
                             &same_containment,
                             true,
@@ -2794,7 +2884,7 @@ impl Engine<'_> {
                         return Ok(());
                     }
                     if existing.target != feature.target
-                        && !self.imported_assignment_shape(&existing, &feature, true)
+                        && !self.imported_assignment_shape(owner, &existing, &feature, true)
                     {
                         let detail = self.alias_feature_type_error(&existing, &feature);
                         self.record_alias_feature_error(owner, &feature.name, detail, element);
@@ -2816,7 +2906,7 @@ impl Engine<'_> {
                 .schema_feature(schema, key, &feature.name)?
                 .is_some_and(|existing| {
                     if self.coalesce_generated_features && feature.reference {
-                        self.imported_assignment_shape(&existing, &feature, false)
+                        self.imported_assignment_shape(owner, &existing, &feature, false)
                     } else {
                         existing.same_shape(&feature)
                     }
@@ -3691,17 +3781,20 @@ impl Engine<'_> {
         };
         let requested =
             self.inferred_runtime_types(&generated.bundle, &entry, uses_imported_entry)?;
-        let mut schema = compiler::materialize_runtime_bundle_with_limits(
-            &generated.bundle,
-            &entry,
-            &namespace,
-            &requested,
-            self.conversions,
-            intersect_model::definitions::ecore::ParseLimits {
-                source_bytes: self.limits.source_bytes,
-            },
-        )
-        .map_err(|e| emit::diagnostic(&self, &generated.origins, &e))?;
+        let limits = ParseLimits {
+            source_bytes: self.limits.source_bytes,
+        };
+        let mut schema = self
+            .prepare_inferred_structure(
+                StructureSelection {
+                    bundle: &generated.bundle,
+                    entry: &entry,
+                    namespace: &namespace,
+                    materialized_types: &requested,
+                },
+                limits,
+            )
+            .map_err(|error| emit::diagnostic(&self, &generated.origins, &error))?;
         if self.local_metamodel_aliases {
             emit::retain_rule_enumerations(
                 &mut schema,

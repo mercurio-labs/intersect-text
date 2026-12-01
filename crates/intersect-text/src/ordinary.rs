@@ -532,11 +532,13 @@ fn ordinary_materialized_imports(
     Ok(
         if profile == grammar::Profile::NativeV82 && !compilation.materialized_types.is_empty() {
             Some(
-                compiler::materialize_runtime_bundle_with_limits(
-                    &compilation.bundle,
-                    &compilation.ecore,
-                    &compilation.namespace,
-                    &compilation.materialized_types,
+                crate::inference::prepare_deferred_opaque_schema(
+                    intersect_model::definitions::model_definition::StructureSelection {
+                        bundle: &compilation.bundle,
+                        entry: &compilation.ecore,
+                        namespace: &compilation.namespace,
+                        materialized_types: &compilation.materialized_types,
+                    },
                     conversions,
                     intersect_model::definitions::ecore::ParseLimits {
                         source_bytes: structure_bytes,

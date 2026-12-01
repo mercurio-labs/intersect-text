@@ -3569,7 +3569,7 @@ const GEF_DOT_FONT_NAME_CUSTOM: &str = include_str!(
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 pub fn unchanged_eclipse_gef_dot_font_name_uses_explicit_datatype_providers() {
-    check_eclipse_gef_dot_font_name(GEF_DOT_FONT_NAME_CUSTOM, false);
+    check_eclipse_gef_dot_font_name(GEF_DOT_FONT_NAME_CUSTOM, true);
 }
 
 #[allow(dead_code)]
@@ -3579,7 +3579,7 @@ pub fn unchanged_eclipse_gef_dot_font_name_preserves_empty_family() {
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 pub fn unchanged_eclipse_gef_dot_font_name_matches_default_xtext_conversion() {
-    check_eclipse_gef_dot_font_name(GEF_DOT_FONT_NAME_DEFAULT, false);
+    check_eclipse_gef_dot_font_name(GEF_DOT_FONT_NAME_DEFAULT, true);
 }
 
 #[allow(dead_code)]
@@ -3878,16 +3878,25 @@ fn check_eclipse_gef_dot_font_name(observations: &str, paired_model: bool) {
         )
     };
     if let Some((list_type, checked, provider)) = &operation_converter {
-        let errors = compile(&conversions).err().unwrap();
-        assert!(
-            errors.iter().any(|error| error
-                .message
-                .contains("No provider for this exact datatype application")),
-            "{errors:?}"
-        );
+        let without_operation_provider = compile(&conversions).unwrap().into_package();
         conversions
             .register_application(list_type, checked, provider)
             .unwrap();
+        let with_operation_provider = compile(&conversions).unwrap().into_package();
+        let operation_results = |package: &intersect_text::package::Package| {
+            package
+                .schema
+                .classes
+                .values()
+                .flat_map(|class| &class.operations)
+                .filter(|operation| operation.name == "getFontFamilies")
+                .map(|operation| operation.result.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            operation_results(&without_operation_provider),
+            operation_results(&with_operation_provider)
+        );
     }
     let package = compile(&conversions).unwrap().into_package();
     let operation = package
@@ -4165,12 +4174,92 @@ pub fn check_full_eclipse_gef_dot() {
             None,
         )
     };
-    let failure = compile(None).err().expect("DOT requires the ID provider");
-    assert!(failure.iter().any(|diagnostic| {
-        diagnostic
-            .message
-            .contains("an explicit provider is required")
-    }));
+    let without_provider = compile(None).unwrap().into_package();
+    let restored: Package = serde_json::from_value(json!(without_provider)).unwrap();
+    let language =
+        DocumentLanguage::prepare(&restored, Default::default(), AnalysisLimits::workbench())
+            .unwrap();
+    let limits = EvaluationLimits::workbench();
+    let run = |text: &str| {
+        let sources = [Source {
+            uri: "memory:graph.dot".into(),
+            text: text.into(),
+        }];
+        (
+            intersect_text::evaluate_with_limits(&restored, &sources, limits),
+            language.analyze_sources(&sources, None, limits).unwrap(),
+        )
+    };
+    let (unnamed, document) = run("graph { }");
+    assert!(unnamed.diagnostics.is_empty(), "{:?}", unnamed.diagnostics);
+    assert!(
+        document.diagnostics.is_empty(),
+        "{:?}",
+        document.diagnostics
+    );
+    assert_eq!(
+        document.valid_model.unwrap().model.elements,
+        unnamed.model.elements
+    );
+    let unnamed_projection = containment_order(
+        &restored.schema,
+        unnamed
+            .model
+            .resources
+            .values()
+            .flat_map(|res| res.roots.iter().map(String::as_str)),
+        unnamed
+            .model
+            .elements
+            .iter()
+            .map(|object| (object.id.as_str(), object.class.as_str(), &object.values)),
+    );
+    let unnamed_case = observation["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["text"] == "graph { }")
+        .unwrap();
+    assert_eq!(
+        json!(project_generated_graph(
+            &restored.schema,
+            unnamed_projection.into_iter()
+        )),
+        unnamed_case["model"]
+    );
+
+    let (named, document) = run("graph G { }");
+    let message = "Explicit conversion registry required for datatype rule";
+    let [issue] = named.diagnostics.as_slice() else {
+        panic!("{:?}", named.diagnostics);
+    };
+    assert_eq!((issue.start, issue.end), (6, 7));
+    assert_eq!(issue.message, format!("Invalid ID literal: {message}"));
+    assert!(document.valid_model.is_none());
+    let [issue] = document.snapshots[0].syntax_issues() else {
+        panic!("{:?}", document.diagnostics);
+    };
+    assert_eq!((issue.range.start, issue.range.end), (6, 7));
+    assert_eq!(issue.message, message);
+    let recovered = document.recovered.unwrap();
+    let projection = containment_order(
+        &restored.schema,
+        recovered
+            .resources
+            .values()
+            .flat_map(|res| res.roots.iter().map(String::as_str)),
+        recovered
+            .objects
+            .iter()
+            .map(|object| (object.id(), object.class(), object.values())),
+    );
+    assert_eq!(
+        json!(project_generated_graph(
+            &restored.schema,
+            projection.into_iter()
+        )),
+        unnamed_case["model"]
+    );
     let package = compile(Some(&conversions)).unwrap().into_package();
 
     let cases = observation["cases"].as_array().unwrap();
@@ -11836,7 +11925,7 @@ pub fn native_v82_nonserializable_scalars_match_generated_xtext() {
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 pub fn native_v82_opaque_datatype_text_provider_gap() {
-    check_opaque_datatype_text(false);
+    native_v82_opaque_datatype_text_match_generated_xtext();
 }
 
 // Also called by the paired-source replay while the locked Model lacks opaque
@@ -12037,14 +12126,17 @@ pub fn native_v82_object_scalar_assignment_provider_gap() {
         15,
         false,
     );
-    check_generated_models(
-        include_str!(
-            "../../../fixtures/xtext/object-scalar-assignment/mixed-branches-observations.json"
-        ),
-        6,
-        15,
-        true,
-    );
+    let mut mixed: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../../fixtures/xtext/object-scalar-assignment/mixed-branches-observations.json"
+    ))
+    .unwrap();
+    let incompatible = mixed
+        .iter_mut()
+        .find(|grammar| grammar["grammar"] == "audit.MixedObjectScalar.xtext")
+        .unwrap();
+    incompatible["pinned_intersect_admission_error"] =
+        "Assignment alternatives have incompatible scalar/model types".into();
+    check_generated_models(&serde_json::to_string(&mixed).unwrap(), 6, 15, true);
     check_generated_models(
         include_str!("../../../fixtures/xtext/object-scalar-assignment/combined-observations.json"),
         1,
@@ -12120,7 +12212,7 @@ pub fn native_v82_default_converters_follow_the_effective_rule() {
         true,
     );
     check_opaque_terminals_with_explicit_providers();
-    check_rule_scoped_opaque_conversion(false);
+    check_rule_scoped_opaque_conversion(true);
 }
 
 fn check_rule_scoped_opaque_conversion(applied_null_members: bool) {
@@ -12423,6 +12515,139 @@ fn check_rule_scoped_opaque_conversion(applied_null_members: bool) {
         .unwrap();
         let document = Arc::new(document);
         let adapter = XtextOpaqueDefaults::new(document.package(), &registry).unwrap();
+        if observations["metamodel"] == "crossed-links.ecore" {
+            use intersect_text::linking::{LinkingContext, UniqueNames, XtextResourceScope};
+            let scope = XtextResourceScope::new(&document);
+            for case in observations["cases"].as_array().unwrap() {
+                let source = Source {
+                    uri: "memory:/generic-links.model".into(),
+                    text: case["text"].as_str().unwrap().into(),
+                };
+                let sources = std::slice::from_ref(&source);
+                let limits = EvaluationLimits::workbench();
+                let builtin = document
+                    .analyze_sources_with_string_rules(
+                        sources,
+                        limits,
+                        &mut DocumentServices {
+                            conversions: Some(&registry),
+                            ..Default::default()
+                        },
+                        &adapter,
+                    )
+                    .unwrap();
+                assert!(
+                    builtin.diagnostics.is_empty(),
+                    "{}: {:?}",
+                    source.text,
+                    builtin.diagnostics
+                );
+                assert!(
+                    builtin.snapshots[0].syntax_issues().is_empty(),
+                    "{}",
+                    source.text
+                );
+                let valid = builtin.valid_model.as_ref().unwrap();
+                check_compact_evaluation(
+                    document.package(),
+                    &source,
+                    &registry,
+                    &adapter,
+                    Some(valid),
+                    None,
+                );
+                let mut budget = QueryBudget::new(100_000);
+                let scoped = document
+                    .analyze_sources_with_string_rules(
+                        sources,
+                        limits,
+                        &mut DocumentServices {
+                            conversions: Some(&registry),
+                            linking: Some(&mut LinkingContext {
+                                resolver: &scope,
+                                work: &mut budget,
+                            }),
+                            ..Default::default()
+                        },
+                        &adapter,
+                    )
+                    .unwrap();
+                assert!(
+                    scoped.diagnostics.is_empty(),
+                    "{}: {:?}",
+                    source.text,
+                    scoped.diagnostics
+                );
+                assert_eq!(
+                    scoped.valid_model.unwrap().model.elements,
+                    valid.model.elements
+                );
+                let mut graph =
+                    project_generated_graph(
+                        &document.package().schema,
+                        valid.model.elements.iter().map(|object| {
+                            (object.id.as_str(), object.class.as_str(), &object.values)
+                        }),
+                    );
+                for child in graph.iter_mut().skip(1) {
+                    let value = &mut child["values"]["value"];
+                    assert_eq!(value["kind"], "converted_application_v1");
+                    *value = value["converted"]["value"].take();
+                }
+                assert_eq!(json!(graph), case["model"], "{}", source.text);
+                let has_crossed_edge = graph[0]["values"]["strings"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|target| target["class"].as_str().unwrap().ends_with("#//IntBox"))
+                    || graph[0]["values"]["integers"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|target| target["class"].as_str().unwrap().ends_with("#//StringBox"));
+                let store = intersect_model::core::storage::ModelView::new(&valid.model).unwrap();
+                let detached = intersect_model::core::storage::validate_with_conversions(
+                    &store,
+                    &document.package().schema,
+                    &registry,
+                );
+                if has_crossed_edge {
+                    assert!(
+                        detached
+                            .unwrap_err()
+                            .starts_with("Reference type mismatch ")
+                    );
+
+                    let mut budget = QueryBudget::new(100_000);
+                    let strict = document
+                        .analyze_sources_with_string_rules(
+                            sources,
+                            limits,
+                            &mut DocumentServices {
+                                conversions: Some(&registry),
+                                linking: Some(&mut LinkingContext {
+                                    resolver: &UniqueNames,
+                                    work: &mut budget,
+                                }),
+                                ..Default::default()
+                            },
+                            &adapter,
+                        )
+                        .unwrap();
+                    assert_eq!(strict.diagnostics.len(), 2, "{:?}", strict.diagnostics);
+                    assert!(
+                        strict
+                            .diagnostics
+                            .iter()
+                            .all(|issue| issue.message.starts_with("Unresolved reference"))
+                    );
+                } else {
+                    detached.unwrap();
+                }
+            }
+            return;
+        }
+
         let entry_cases: Value = serde_json::from_str(include_str!(
             "../../../fixtures/xtext/opaque-datatype-text/applied-entry-observations.json"
         ))
@@ -12499,7 +12724,12 @@ fn check_rule_scoped_opaque_conversion(applied_null_members: bool) {
         }
         let inherited = matches!(
             observations["metamodel"].as_str(),
-            Some("inherited-applied.ecore" | "closed-parents.ecore")
+            Some(
+                "inherited-applied.ecore"
+                    | "closed-parents.ecore"
+                    | "crossed-scalar.ecore"
+                    | "crossed-scalar-opposites.ecore"
+            )
         );
         if inherited {
             let schema = &document.package().schema;
@@ -12616,6 +12846,34 @@ fn check_rule_scoped_opaque_conversion(applied_null_members: bool) {
                 case["accepted"] == true && linking.is_none_or(Vec::is_empty),
                 "{text}"
             );
+            if (observations["grammar"] == "audit.CrossedGenericParents.xtext"
+                || (observations["family"] == "crossed-scalar"
+                    && observations["grammar"] != "audit.ClosedScalarOpposites.xtext"))
+                && case["model"].as_array().unwrap().len() > 1
+            {
+                let model = &analysis.valid_model.as_ref().unwrap().model;
+                let store = intersect_model::core::storage::ModelView::new(model).unwrap();
+                let detached = intersect_model::core::storage::validate_with_conversions(
+                    &store,
+                    &document.package().schema,
+                    &registry,
+                );
+                assert!(
+                    detached
+                        .unwrap_err()
+                        .starts_with("Reference type mismatch ")
+                );
+            }
+            if observations["grammar"] == "audit.ClosedScalarOpposites.xtext" {
+                let model = &analysis.valid_model.as_ref().unwrap().model;
+                let store = intersect_model::core::storage::ModelView::new(model).unwrap();
+                intersect_model::core::storage::validate_with_conversions(
+                    &store,
+                    &document.package().schema,
+                    &registry,
+                )
+                .unwrap();
+            }
             if let Some(result) = &analysis.valid_model
                 && expected_model[0]["values"]["label"]
                     .as_array()
@@ -12831,8 +13089,7 @@ fn check_rule_scoped_opaque_conversion(applied_null_members: bool) {
             .sum::<usize>(),
         64
     );
-    let [scalar, shared_list, parameterized_list, nullable_list] = forwarded;
-    rows.extend([scalar, shared_list, parameterized_list]);
+    rows.extend(forwarded);
     let inherited: [Value; 2] = serde_json::from_str(include_str!(
         "../../../fixtures/xtext/opaque-datatype-text/inherited-applied-observations.json"
     ))
@@ -12858,9 +13115,39 @@ fn check_rule_scoped_opaque_conversion(applied_null_members: bool) {
     .unwrap();
     assert_eq!(closed["cases"].as_array().unwrap().len(), 3);
     rows.push(closed);
+    let [crossed]: [Value; 1] = serde_json::from_str(include_str!(
+        "../../../fixtures/xtext/opaque-datatype-text/crossed-parent-observations.json"
+    ))
+    .unwrap();
+    rows.push(crossed);
+    let [scalar]: [Value; 1] = serde_json::from_str(include_str!(
+        "../../../fixtures/xtext/opaque-datatype-text/crossed-scalar-observations.json"
+    ))
+    .unwrap();
+    assert_eq!(scalar["cases"].as_array().unwrap().len(), 5);
+    rows.push(scalar);
+    for fixture in [
+        include_str!("../../../fixtures/xtext/opaque-datatype-text/crossed-link-observations.json"),
+        include_str!("../../../fixtures/xtext/opaque-datatype-text/closed-links-observations.json"),
+    ] {
+        let [row]: [Value; 1] = serde_json::from_str(fixture).unwrap();
+        assert_eq!(row["cases"].as_array().unwrap().len(), 4);
+        rows.push(row);
+    }
+
+    for fixture in [
+        include_str!(
+            "../../../fixtures/xtext/opaque-datatype-text/closed-scalar-opposite-observations.json"
+        ),
+        include_str!(
+            "../../../fixtures/xtext/opaque-datatype-text/crossed-scalar-opposite-observations.json"
+        ),
+    ] {
+        let [row]: [Value; 1] = serde_json::from_str(fixture).unwrap();
+        rows.push(row);
+    }
 
     if applied_null_members {
-        rows.push(nullable_list);
         let [fragment]: [Value; 1] = serde_json::from_str(include_str!(
             "../../../fixtures/xtext/opaque-datatype-text/applied-fragment-observations.json"
         ))
@@ -12888,6 +13175,9 @@ fn check_rule_scoped_opaque_conversion(applied_null_members: bool) {
                 | "nested-applied-list.ecore"
                 | "inherited-applied.ecore"
                 | "closed-parents.ecore"
+                | "crossed-links.ecore"
+                | "crossed-scalar.ecore"
+                | "crossed-scalar-opposites.ecore"
         );
         let model = DefinitionSource::new(
             "memory:rule-scoped-opaque.ecore",
@@ -12905,6 +13195,15 @@ fn check_rule_scoped_opaque_conversion(applied_null_members: bool) {
                 "nested-applied-list.ecore" => include_str!(
                     "../../../fixtures/xtext/opaque-datatype-text/nested-applied-list.ecore"
                 ),
+                "crossed-scalar.ecore" => include_str!(
+                    "../../../fixtures/xtext/opaque-datatype-text/crossed-scalar.ecore"
+                ),
+                "crossed-scalar-opposites.ecore" => include_str!(
+                    "../../../fixtures/xtext/opaque-datatype-text/crossed-scalar-opposites.ecore"
+                ),
+                "crossed-links.ecore" => {
+                    include_str!("../../../fixtures/xtext/opaque-datatype-text/crossed-links.ecore")
+                }
                 "closed-parents.ecore" => include_str!(
                     "../../../fixtures/xtext/opaque-datatype-text/closed-parents.ecore"
                 ),
@@ -13682,7 +13981,7 @@ pub fn native_v82_repeated_reference_occurrences_match_the_resolved_xtext_graph(
     .unwrap();
     let mut compared = 0;
     let mut invalid = 0;
-    let mut publication_differences = 0;
+    let mut published_repetitions = 0;
     for observed in observations {
         let ecore = match observed["id"].as_str().unwrap() {
             "imported_refs_default_true" => include_str!(
@@ -13792,50 +14091,28 @@ pub fn native_v82_repeated_reference_occurrences_match_the_resolved_xtext_graph(
                 .iter()
                 .enumerate()
                 .any(|(index, target)| targets[..index].contains(target));
-            let graph = if feature.unique && repeated {
-                publication_differences += 1;
-                assert!(analysis.valid_model.is_none(), "{case}");
-                assert!(
-                    analysis.diagnostics.iter().any(|diagnostic| diagnostic
-                        .message
-                        .contains("Duplicate value: Model.refs")),
-                    "{case}"
-                );
-                project_generated_graph(
-                    &package.schema,
-                    analysis
-                        .recovered
-                        .as_ref()
-                        .unwrap()
-                        .objects
-                        .iter()
-                        .map(|object| (object.id(), object.class(), object.values())),
-                )
-            } else {
-                assert!(analysis.diagnostics.is_empty(), "{case}");
-                project_generated_graph(
-                    &package.schema,
-                    analysis
-                        .valid_model
-                        .as_ref()
-                        .unwrap()
-                        .model
-                        .elements
-                        .iter()
-                        .map(|object| (object.id.as_str(), object.class.as_str(), &object.values)),
-                )
-            };
+            if feature.unique && repeated {
+                published_repetitions += 1;
+            }
+            assert!(analysis.diagnostics.is_empty(), "{case}");
+            let graph = project_generated_graph(
+                &package.schema,
+                analysis
+                    .valid_model
+                    .as_ref()
+                    .unwrap()
+                    .model
+                    .elements
+                    .iter()
+                    .map(|object| (object.id.as_str(), object.class.as_str(), &object.values)),
+            );
             assert_eq!(json!(graph), *expected, "{case}");
             let direct = intersect_text::evaluate_with_limits(
                 &package,
                 std::slice::from_ref(&source),
                 EvaluationLimits::workbench(),
             );
-            assert_eq!(
-                direct.diagnostics.is_empty(),
-                !(feature.unique && repeated),
-                "{case}"
-            );
+            assert!(direct.diagnostics.is_empty(), "{case}");
             let graph = project_generated_graph(
                 &package.schema,
                 direct
@@ -13863,7 +14140,7 @@ pub fn native_v82_repeated_reference_occurrences_match_the_resolved_xtext_graph(
             compared += 1;
         }
     }
-    assert_eq!((compared, invalid, publication_differences), (12, 6, 4));
+    assert_eq!((compared, invalid, published_repetitions), (12, 6, 4));
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]

@@ -35,6 +35,7 @@ fn grammar(profile: Profile, rules: BTreeMap<String, Rule>) -> Grammar {
         parameterized_rules: Default::default(),
         final_rules: Default::default(),
         computed_settings: vec![],
+        assignment_conversions: Default::default(),
         profile,
         name: "SharedCalls".into(),
         entry: "A".into(),

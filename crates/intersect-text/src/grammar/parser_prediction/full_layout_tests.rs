@@ -278,7 +278,9 @@ const fn layout_pairs() -> [(usize, usize); 10] {
                 - size_of::<Option<Box<runtime_guarded::Requirement>>>()
                 - size_of::<Option<usize>>()
                 - size_of::<crate::grammar::GrammarAnalysisWorkBudget>()
-                - size_of::<BTreeMap<String, String>>() - size_of::<Option<u32>>(),
+                - size_of::<BTreeMap<String, String>>()
+                - size_of::<Option<u32>>()
+                - size_of::<BTreeMap<String, crate::grammar::AssignmentConversion>>(),
             size_of::<LegacyGrammar>(),
         ),
         (
@@ -314,7 +316,9 @@ const _: () = {
                 + size_of::<Option<Box<runtime_guarded::Requirement>>>()
                 + size_of::<Option<usize>>()
                 + size_of::<crate::grammar::GrammarAnalysisWorkBudget>()
-                + size_of::<BTreeMap<String, String>>() + size_of::<Option<u32>>()
+                + size_of::<BTreeMap<String, String>>()
+                + size_of::<Option<u32>>()
+                + size_of::<BTreeMap<String, crate::grammar::AssignmentConversion>>()
     );
     let pairs = layout_pairs();
     let mut i = 0;

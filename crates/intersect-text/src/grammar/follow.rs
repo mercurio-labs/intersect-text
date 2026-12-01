@@ -1255,6 +1255,7 @@ mod tests {
             parameterized_rules: Default::default(),
             final_rules: Default::default(),
             computed_settings: vec![],
+            assignment_conversions: Default::default(),
             profile: Profile::NativeV31,
             name: "FollowTest".into(),
             entry: "F00".into(),

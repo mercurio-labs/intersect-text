@@ -9974,6 +9974,7 @@ mod tests {
             parameterized_rules: Default::default(),
             final_rules: Default::default(),
             computed_settings: Vec::new(),
+            assignment_conversions: Default::default(),
             profile: Profile::NativeV5,
             name: "PredictionTest".into(),
             entry: "Entry".into(),

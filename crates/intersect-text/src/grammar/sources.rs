@@ -1048,6 +1048,7 @@ fn compose(
                 .clone();
         }
     }
+    grammar.admit_assignment_conversions(schema, state.package_imports.scalar_conversions);
     if !state.contracts.is_empty() {
         let producer = state
             .package_imports

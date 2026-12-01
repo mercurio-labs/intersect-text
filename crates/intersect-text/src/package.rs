@@ -338,9 +338,9 @@ impl<'a> From<&'a Package>
 // Logical accounting uses the portable 64-bit charge on both targets.
 const _: () = {
     let expected = if cfg!(target_pointer_width = "64") {
-        1736
+        1760
     } else {
-        880
+        892
     };
     assert!(std::mem::size_of::<Package>() + std::mem::size_of::<Box<Package>>() == expected);
 };

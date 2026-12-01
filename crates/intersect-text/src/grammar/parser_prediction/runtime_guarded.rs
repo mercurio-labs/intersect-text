@@ -352,7 +352,7 @@ mod implementation {
     const LIMIT: usize = 1_048_576;
     const MAX_KEYS: usize = 4096;
     // New direct heap payload plus the owning handle; no transitive buffer clone.
-    const OWNER_BYTES: usize = intersect_model::logical_size!(crate::package::Package, 1728)
+    const OWNER_BYTES: usize = intersect_model::logical_size!(crate::package::Package, 1752)
         + intersect_model::logical_size!(Box<crate::package::Package>, 8);
     // Fixed prepaid operations, detailed in owner-accounting.md. No key walk or
     // variable inspection is permitted in final publication.

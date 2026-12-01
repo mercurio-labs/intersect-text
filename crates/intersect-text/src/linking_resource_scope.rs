@@ -164,7 +164,7 @@ impl ReferenceCandidates for XtextResourceScope<'_> {
             .class(reference.owner)?
             .ok_or("Missing reference owner")?;
         self.prepare(store, &[], work)?
-            .candidates(self, reference, &owner_class, None, work)
+            .candidates(self, reference, &owner_class, None, false, work)
     }
 
     fn candidates_for_exact_name(
@@ -177,8 +177,14 @@ impl ReferenceCandidates for XtextResourceScope<'_> {
         let owner_class = store
             .class(reference.owner)?
             .ok_or("Missing reference owner")?;
-        self.prepare(store, &[], work)?
-            .candidates(self, reference, &owner_class, Some(name), work)
+        self.prepare(store, &[], work)?.candidates(
+            self,
+            reference,
+            &owner_class,
+            Some(name),
+            false,
+            work,
+        )
     }
 }
 
@@ -266,6 +272,7 @@ impl PreparedScope {
         request: &ReferenceRequest<'_>,
         owner_class: &str,
         exact_name: Option<&Value>,
+        allow_class_views: bool,
         work: &mut QueryBudget,
     ) -> Result<Vec<String>, String> {
         if request.spelling.is_empty() {
@@ -287,7 +294,16 @@ impl PreparedScope {
             work.charge()?;
             for candidate in names.get(key).into_iter().flatten() {
                 work.charge()?;
-                if schema.reference_conforms(owner_class, request.feature, &candidate.class)? {
+                if schema.reference_conforms(owner_class, request.feature, &candidate.class)?
+                    || (allow_class_views
+                        && super::generic_reference_view(
+                            schema,
+                            owner_class,
+                            request.feature,
+                            &candidate.class,
+                        )?
+                        .is_some())
+                {
                     work.charge_many(candidate.object.len())?;
                     return Ok(Some(candidate.object.clone()));
                 }

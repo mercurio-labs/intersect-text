@@ -638,6 +638,7 @@ mod tests {
             parameterized_rules: Default::default(),
             final_rules: Default::default(),
             computed_settings: vec![],
+            assignment_conversions: Default::default(),
         }
     }
     fn wrap_repeat(grammar: &mut Grammar) {

@@ -6,6 +6,7 @@ use intersect_model::definitions::{
     ecore::{ParseLimits, XSI},
     generic_resolution::Resolver,
     generic_types::{RuntimeType, Type},
+    model_definition::StructureSelection,
     resources::{DeclarationId, ResourceSet},
     schema::{Schema, eobject_reference_top_declaration},
 };
@@ -31,11 +32,13 @@ pub(super) fn materialize(
     else {
         return Ok(None);
     };
-    compiler::materialize_runtime_bundle_with_limits(
-        bundle,
-        entry,
-        namespace,
-        &selection,
+    super::prepare_deferred_opaque_schema(
+        StructureSelection {
+            bundle,
+            entry,
+            namespace,
+            materialized_types: &selection,
+        },
         conversions,
         limits,
     )

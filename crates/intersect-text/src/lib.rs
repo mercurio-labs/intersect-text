@@ -271,10 +271,13 @@ impl ParseError {
     }
 }
 // ModelStore savepoints own model rollback; this journal only restores parser-local references.
-struct Undo<'a> {
-    owner: usize,
-    field: &'a str,
-    unresolved: Option<usize>,
+enum Undo<'a> {
+    Scalar {
+        owner: usize,
+        field: &'a str,
+        unresolved: Option<usize>,
+    },
+    ContainmentView,
 }
 // Origin travels with the actual current-object slot, including rollback.
 // An assigned child value uses a separate slot and cannot replace caller origin.
@@ -499,6 +502,7 @@ struct Reuse<'source> {
     pending_names: PendingNames,
     // The undo index ties each scalar write to its parser transaction.
     assignment_ranges: Vec<(usize, AuthoredAssignmentRange)>,
+    containment_views: Vec<ContainmentWrite>,
     follow_calls: Option<Vec<&'source str>>,
     compact_diagnostic_calls: Option<Vec<&'source str>>,
     compact_repairs: Option<Vec<CompactRepair>>,
@@ -510,6 +514,15 @@ struct Reuse<'source> {
     /// Recently spelled element identities, by element index.
     identities: std::cell::RefCell<[RecentIdentity; 8]>,
 }
+struct ContainmentWrite {
+    undo: usize,
+    owner: String,
+    feature: String,
+    index: usize,
+    target: String,
+    raw: String,
+}
+
 struct CompactRepair {
     token: usize,
     diagnostic: Diagnostic,
@@ -1357,7 +1370,14 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
                 .undo
                 .pop()
                 .ok_or_else(|| ParseError::Storage("Missing parser undo entry".into()))?;
-            self.set_scalar_pending(undo.owner, undo.field, undo.unresolved)?;
+            if let Undo::Scalar {
+                owner,
+                field,
+                unresolved,
+            } = undo
+            {
+                self.set_scalar_pending(owner, field, unresolved)?;
+            }
         }
         if let (Some(document), RecoveryMark::Document(mark)) =
             (self.document.as_mut(), checkpoint.recovery)
@@ -1371,6 +1391,8 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
         self.datatype_span = checkpoint.datatype_span;
         self.pending.truncate(checkpoint.pending);
         self.rollback_assignment_ranges(checkpoint.undo);
+        let views = &mut self.nested_decisions.reuse.containment_views;
+        views.truncate(views.partition_point(|write| write.undo <= checkpoint.undo));
         self.depth = checkpoint.depth;
         Ok(())
     }
@@ -1899,6 +1921,57 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
             .matches(id, Query::Value(feature, value))
             .map_err(ParseError::Storage)
     }
+    fn record_containment_view(
+        &mut self,
+        owner: &str,
+        feature: &str,
+        index: usize,
+        value: &Value,
+    ) -> Result<(), ParseError> {
+        let schema = self.package.schema();
+        if schema.instantiations.is_empty() {
+            return Ok(());
+        }
+        let Some(owner_class) = self.store.class(owner).map_err(ParseError::Storage)? else {
+            return Ok(());
+        };
+        let field = schema
+            .effective_feature(&owner_class, feature)
+            .map_err(ParseError::Storage)?
+            .feature;
+        if !field.containment || !schema.instantiations.contains_key(&field.target) {
+            return Ok(());
+        }
+        let Some(target) = value.as_str() else {
+            return Ok(());
+        };
+        let Some(actual) = self.store.class(target).map_err(ParseError::Storage)? else {
+            return Ok(());
+        };
+        if let Some(raw) = grammar::assignment_class_view(
+            schema,
+            grammar::Profile::NativeV82,
+            &actual,
+            &field.target,
+        ) {
+            let raw = raw.to_owned();
+            self.step()?;
+            self.undo.push(Undo::ContainmentView);
+            self.nested_decisions
+                .reuse
+                .containment_views
+                .push(ContainmentWrite {
+                    undo: self.undo.len(),
+                    owner: owner.into(),
+                    feature: feature.into(),
+                    index,
+                    target: target.into(),
+                    raw,
+                });
+        }
+        Ok(())
+    }
+
     fn write_parsed_value(
         &mut self,
         id: &str,
@@ -2189,7 +2262,7 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
         self.steps = self.steps.saturating_add(budget.reads);
         result.map_err(ParseError::Storage)?;
         if !many && let Some(&previous) = self.scalar_pending.get(&(owner, feature)) {
-            self.undo.push(Undo {
+            self.undo.push(Undo::Scalar {
                 owner,
                 field: feature,
                 unresolved: Some(previous),
@@ -4011,7 +4084,7 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
                     && datatype.codec().is_ok()
                 {
                     datatype
-                        .parse(&text)
+                        .parse_with_registry(&text, self.conversions)
                         .and_then(|value| serde_json::to_value(value).map_err(|e| e.to_string()))
                 } else {
                     let spelling = match self.nominal_rule_spelling(name, datatype, &text) {
@@ -4096,9 +4169,12 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
                 for _ in 0..text.len().div_ceil(256).max(1) {
                     self.step()?;
                 }
-                let converted = codec
-                    .parse(&text)
-                    .map_err(|error| format!("Invalid {codec:?} rule literal: {error}"));
+                let converted = intersect_model::definitions::conversion::parse_builtin(
+                    codec,
+                    &text,
+                    self.conversions,
+                )
+                .map_err(|error| format!("Invalid {codec:?} rule literal: {error}"));
                 if codec == intersect_model::definitions::scalars::Builtin::EBigDecimal {
                     return self.complete_committed_scalar_conversion(
                         converted,
@@ -6372,9 +6448,12 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
             }
             self.step()?;
             return self.complete_scalar_conversion(
-                codec
-                    .parse(&t.text)
-                    .map_err(|error| format!("Invalid {codec:?} terminal literal: {error}")),
+                intersect_model::definitions::conversion::parse_builtin(
+                    codec,
+                    &t.text,
+                    self.conversions,
+                )
+                .map_err(|error| format!("Invalid {codec:?} terminal literal: {error}")),
                 conversion_start,
                 document::ConversionNode::MatchedTerminal,
             );
@@ -6399,6 +6478,7 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
         class: &str,
         feature: &str,
         value: Value,
+        source_codec: Option<intersect_model::definitions::scalars::Builtin>,
     ) -> Result<Value, ParseError> {
         use intersect_model::definitions::datatypes::DatatypeValue;
 
@@ -6426,14 +6506,14 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
             .get(class)
             .and_then(|fields| fields.get(feature))
             .and_then(|field| field.datatype.as_ref())
-            .and_then(|key| schema.datatypes.get(key));
+            .and_then(|key| Some((key, schema.datatypes.get(key)?)));
         let payload = if value.get("kind").and_then(Value::as_str) == Some("datatype") {
             let nominal: DatatypeValue = serde_json::from_value(value.clone())
                 .map_err(|error| ParseError::Storage(error.to_string()))?;
             let DatatypeValue::Datatype {
                 datatype: source, ..
             } = &nominal;
-            if target.is_some_and(|target| target.declaration() == source) {
+            if target.is_some_and(|(_, target)| target.declaration() == source) {
                 return Ok(value);
             }
             let source = schema
@@ -6450,7 +6530,33 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
         } else {
             return Ok(value);
         };
-        if let Some(target) = target {
+        if let Some((key, target)) = target {
+            if let Some(source) = source_codec
+                && let Some(binding) = self
+                    .package
+                    .grammar()
+                    .and_then(|grammar| grammar.assignment_conversions.get(key))
+                && binding.sources.contains(&source)
+            {
+                let registry = self.conversions.ok_or_else(|| {
+                    ParseError::Storage(
+                        "Typed assignment requires the selected conversion registry".into(),
+                    )
+                })?;
+                if !registry
+                    .contains_contract(&binding.contract)
+                    .map_err(ParseError::Storage)?
+                {
+                    return Err(ParseError::Storage(
+                        "Typed assignment conversion differs from the admitted contract".into(),
+                    ));
+                }
+                let value = registry
+                    .convert_scalar(target, source, &payload)
+                    .map_err(ParseError::Storage)?;
+                return serde_json::to_value(value)
+                    .map_err(|error| ParseError::Storage(error.to_string()));
+            }
             let bound = target.bind_value(payload).map_err(ParseError::Storage)?;
             serde_json::to_value(bound).map_err(|error| ParseError::Storage(error.to_string()))
         } else {
@@ -6472,7 +6578,12 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
             .class(&self.identity(owner))
             .map_err(ParseError::Storage)?
             .ok_or_else(|| ParseError::Storage("Missing parser owner".into()))?;
-        self.rebind_nominal_assignment(&class, feature, value)
+        let source = if value.is_boolean() {
+            intersect_model::definitions::scalars::Builtin::EBoolean
+        } else {
+            intersect_model::definitions::scalars::Builtin::EString
+        };
+        self.rebind_nominal_assignment(&class, feature, value, Some(source))
     }
 
     fn assignment_lexical_type(
@@ -6489,6 +6600,17 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
             return target.cloned();
         }
         let schema = self.package.schema();
+        if let Some(target) = target.and_then(|target| target.datatype.as_ref())
+            && let Some(grammar) = self.package.grammar()
+            && let Some(source) = grammar.assignment_source_codec(schema, terminal)
+            && grammar
+                .assignment_conversions
+                .get(target)
+                .is_some_and(|binding| binding.sources.contains(&source))
+        {
+            // A typed conversion consumes the declared terminal value.
+            return None;
+        }
         let nominal_source = self
             .package
             .grammar()
@@ -6587,7 +6709,7 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
                     }
                     .and_then(|value| datatype.bind_value(value))
                 } else {
-                    datatype.parse(text)
+                    datatype.parse_with_registry(text, self.conversions)
                 };
                 value.and_then(|value| serde_json::to_value(value).map_err(|e| e.to_string()))
             } else {
@@ -6930,6 +7052,8 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
         self.pending.truncate(checkpoint.pending);
         self.undo.truncate(checkpoint.undo);
         self.rollback_assignment_ranges(checkpoint.undo);
+        let views = &mut self.nested_decisions.reuse.containment_views;
+        views.truncate(views.partition_point(|write| write.undo <= checkpoint.undo));
         self.depth = checkpoint.depth;
         self.datatype_span = checkpoint.datatype_span;
         self.scalar_pending
@@ -7506,7 +7630,7 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
                     self.validate_generic_assignment(owner, feature, *many, None)?;
                     let index = if computed.is_some() {
                         if !many {
-                            self.undo.push(Undo {
+                            self.undo.push(Undo::Scalar {
                                 owner,
                                 field: feature,
                                 unresolved: self
@@ -7640,7 +7764,10 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
                         }
                         parsed
                     };
-                    self.rebind_nominal_assignment(&owner_class, feature, value)?
+                    let source_codec = grammar.and_then(|grammar| {
+                        grammar.assignment_source_codec(self.package.schema(), name)
+                    });
+                    self.rebind_nominal_assignment(&owner_class, feature, value, source_codec)?
                 } else if matches!(value.kind, Kind::Literal(_) | Kind::UnitLiteral(_)) {
                     let parsed = match (&value.kind, prefetched_span) {
                         (Kind::Literal(_), Some((start, end))) => {
@@ -7686,8 +7813,11 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
                 {
                     return Ok(field_value);
                 }
-                self.assignment_undo(owner, feature, *many)?;
+                let index = self.assignment_undo(owner, feature, *many)?.unwrap_or(0);
                 self.write_parsed_value(&owner_id, feature, *many, field_value.clone())?;
+                if self.uses_native_v82() && matches!(value.kind, Kind::Call(_)) {
+                    self.record_containment_view(&owner_id, feature, index, &field_value)?;
+                }
                 if let Some(before) = range_start {
                     self.record_assignment_range(&owner_id, feature, value, before)?;
                 }
@@ -8759,7 +8889,7 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
             return Ok(Some(length));
         }
         let unresolved = self.scalar_pending.get(&(owner, field)).copied();
-        self.undo.push(Undo {
+        self.undo.push(Undo::Scalar {
             owner,
             field,
             unresolved,
@@ -9402,26 +9532,40 @@ fn evaluate_staged_with_parse_context<
         accounting,
     )?;
     let syntax_clean = output.diagnostics.is_empty();
-    linking::link_pending(
+    let mut occurrences = linking::link_pending(
         package.schema,
         parsed.pending,
         store,
         &mut linking::LegacyPending::new(linking, sources, grammar.profile, package.schema),
         &mut output,
-        reuse_link_metadata,
+        linking::PendingLinkOptions {
+            reuse_metadata: reuse_link_metadata,
+            preserve_occurrences: grammar.profile == grammar::Profile::NativeV82,
+        },
         settings.map(|settings| linking::ComputedReferences {
             settings,
             conversions,
             budgets: parsed.setting_budgets,
         }),
     )?;
+    for write in parsed.containment_views {
+        occurrences.record_reference_view(
+            write.owner,
+            write.feature,
+            write.index,
+            write.target,
+            write.raw,
+        );
+    }
     let link_failed = syntax_clean && !output.diagnostics.is_empty();
     reconcile_stored_opposites(store, package.schema, grammar.profile, &mut output)?;
     if output.diagnostics.is_empty() {
-        let validation = match conversions {
-            Some(registry) => storage::validate_with_conversions(store, package.schema, registry),
-            None => storage::validate(store, package.schema),
-        };
+        let validation = storage::validate_with_resolved_occurrences(
+            store,
+            package.schema,
+            conversions,
+            &occurrences,
+        );
         if let Err(error) = validation {
             // Model's validator owns acceptance. A failed count or reciprocal
             // check still permits observation of the other supported issues.
@@ -9602,6 +9746,7 @@ fn parse_resources<'sources, S: ModelStore, C: draft::ParseContext<S>>(
 #[derive(Default)]
 struct ParsedResources<'a> {
     assignment_ranges: Vec<AuthoredAssignmentRange>,
+    containment_views: Vec<ContainmentWrite>,
     pending: Vec<Pending>,
     resources: BTreeSet<&'a str>,
     setting_budgets: BTreeMap<&'a str, query::QueryBudget>,
@@ -10125,7 +10270,7 @@ fn parse_resources_accounted<
                     });
                     rejected = Some(Diagnostic::new(&source.uri, start, end, message));
                     if document_mode {
-                        Ok((machine.pending, Value::Null, Vec::new()))
+                        Ok((machine.pending, Value::Null, Vec::new(), Vec::new()))
                     } else {
                         Err("Resource parse rejected".into())
                     }
@@ -10136,11 +10281,13 @@ fn parse_resources_accounted<
                         machine.pending,
                         result.map_err(ParseError::message)?,
                         ranges,
+                        std::mem::take(&mut machine.nested_decisions.reuse.containment_views),
                     ))
                 }
             });
             match parsed {
-                Ok((references, value, assignment_ranges)) => {
+                Ok((references, value, assignment_ranges, containment_views)) => {
+                    parsed_resources.containment_views.extend(containment_views);
                     parsed_resources
                         .assignment_ranges
                         .extend(assignment_ranges.into_iter().map(|(_, range)| range));
