@@ -267,7 +267,7 @@ fn choice_binding(
                 }
                 [1, *target, *expression_end]
             }
-            [Edge::Full { target, stop }] => {
+            [Edge::Full { target, stop, .. }] => {
                 let guard =
                     source_guard.ok_or("Runtime choice graph Full lacks visible source guard")?;
                 let Kind::SyntacticPredicate(operand) = &guard.kind else {
@@ -471,7 +471,9 @@ impl<'g> ChoiceHiddenClosure<'g, '_> {
             admit(&mut self.logical, bytes, self.work)?;
             let moves = stack
                 .len()
-                .checked_mul(1 + intersect_model::logical_size!(ChoiceHiddenVisit<'g>, 40).div_ceil(64))
+                .checked_mul(
+                    1 + intersect_model::logical_size!(ChoiceHiddenVisit<'g>, 40).div_ceil(64),
+                )
                 .ok_or("Runtime choice hidden scratch move overflow")?;
             for _ in 0..moves {
                 pay(self.work)?;
@@ -532,7 +534,12 @@ impl<'g> ChoiceHiddenClosure<'g, '_> {
                         | Kind::SyntacticPredicate(value) => {
                             self.push(&mut stack, ChoiceHiddenVisit::Expression(value, depth + 1))?;
                         }
-                        Kind::Action(_) | Kind::Capture { .. } | Kind::Literal(_) => {}
+                        Kind::Action(_)
+                        | Kind::Capture { .. }
+                        | Kind::Literal(_)
+                        | Kind::UnitLiteral(_)
+                        | Kind::UnitKeywordReference { .. }
+                        | Kind::KeywordReference { .. } => {}
                     }
                 }
                 ChoiceHiddenVisit::Children(items, index, depth) => {
@@ -725,7 +732,7 @@ fn required_source_entry_priority(
             let Kind::SyntacticPredicate(operand) = &guard.kind else {
                 return Err("Required priority source Full kind differs".into());
             };
-            let [super::super::Edge::Full { target, stop }] = state.edges.as_slice() else {
+            let [super::super::Edge::Full { target, stop, .. }] = state.edges.as_slice() else {
                 return Err("Required priority source Full differs from graph guard".into());
             };
             if scope.guards.get(&entry) != Some(&super::super::CompletionGuard::Full)
@@ -805,10 +812,10 @@ impl RuntimeGuardedAdmission {
             pay(work)?;
             if self.failed
                 || !matches!(self.owner, Owner::Unsealed)
-                || grammar.profile != Profile::NativeV80
+                || !grammar.profile.supports_guarded_runtime()
             {
                 return Err(
-                    "Conditional multiway choice requires fresh Native80 input-checked owner"
+                    "Conditional multiway choice requires a fresh input-checked NativeV80 or NativeV82 owner"
                         .into(),
                 );
             }
@@ -1122,7 +1129,7 @@ impl RuntimeGuardedAdmission {
             pay(work)?;
             if self.failed
                 || self.policy != RuntimeGuardedPolicy::InputCheckedCompletionScopes
-                || grammar.profile != Profile::NativeV80
+                || !grammar.profile.supports_guarded_runtime()
             {
                 return Err("Required Call needs its actual input-checked companion".into());
             }
@@ -1333,10 +1340,10 @@ mod hidden_closure_tests {
     #[test]
     fn input_checked_live_choice_hidden_worklist_separates_call_reachability_from_expr_depth()
     -> Result<(), String> {
+        use crate::grammar::backend_test_support::inspect_ecore_schema;
         use intersect_model::definitions::bundle::DefinitionSource;
         use intersect_model::definitions::bundle::SourceKind;
         use intersect_model::definitions::bundle::SourceSpan;
-        use crate::grammar::backend_test_support::inspect_ecore_schema;
         let schema = inspect_ecore_schema(
             r#"<e:EPackage xmlns:e="http://www.eclipse.org/emf/2002/Ecore" xmlns:x="http://www.w3.org/2001/XMLSchema-instance" name="h" nsURI="urn:hidden-worklist"><eClassifiers x:type="e:EClass" name="Root"/></e:EPackage>"#,
         ).map_err(|e| format!("{e:?}"))?;
@@ -1448,10 +1455,10 @@ mod hidden_closure_tests {
     }
     #[test]
     fn input_checked_live_choice_implicit_id_reference_hidden_closure() -> Result<(), String> {
+        use crate::grammar::backend_test_support::inspect_ecore_schema;
         use intersect_model::definitions::bundle::DefinitionSource;
         use intersect_model::definitions::bundle::SourceKind;
         use intersect_model::definitions::bundle::SourceSpan;
-        use crate::grammar::backend_test_support::inspect_ecore_schema;
         let schema = inspect_ecore_schema(
             r##"<e:EPackage xmlns:e="http://www.eclipse.org/emf/2002/Ecore" xmlns:x="http://www.w3.org/2001/XMLSchema-instance" name="h" nsURI="urn:hidden-closure"><eClassifiers x:type="e:EClass" name="Root"><eStructuralFeatures x:type="e:EReference" name="ref" eType="#//Root"/></eClassifiers></e:EPackage>"##,
         )

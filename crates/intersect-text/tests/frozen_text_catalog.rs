@@ -26,23 +26,19 @@ use intersect_text::{
 };
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 
-const DIR: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../fixtures/frozen-text-catalog"
-);
 const LIMITS: ParseLimits = ParseLimits {
     source_bytes: 1_000_000,
 };
-
-fn read(name: &str) -> Result<String, String> {
-    std::fs::read_to_string(format!("{DIR}/{name}")).map_err(|e| format!("{name}: {e}"))
-}
 
 #[test]
 fn catalog_language_parses_links_with_rcore_scoping_and_validates() -> Result<(), String> {
     // The language definition: metamodel and grammar, nothing else. The
     // grammar's parent is Xtext's unmodified common terminals.
-    let ecore = DefinitionSource::new("catalog.ecore", SourceKind::Ecore, read("catalog.ecore")?);
+    let ecore = DefinitionSource::new(
+        "catalog.ecore",
+        SourceKind::Ecore,
+        include_str!("../../../fixtures/frozen-text-catalog/catalog.ecore"),
+    );
     let mut terminals = DefinitionSource::new(
         "org/eclipse/xtext/common/Terminals.xtext",
         SourceKind::Xtext,
@@ -51,8 +47,11 @@ fn catalog_language_parses_links_with_rcore_scoping_and_validates() -> Result<()
         ),
     );
     terminals.dependencies.push(ecore.id.clone());
-    let mut grammar =
-        DefinitionSource::new("catalog.xtext", SourceKind::Xtext, read("catalog.xtext")?);
+    let mut grammar = DefinitionSource::new(
+        "catalog.xtext",
+        SourceKind::Xtext,
+        include_str!("../../../fixtures/frozen-text-catalog/catalog.xtext"),
+    );
     grammar
         .dependencies
         .extend([ecore.id.clone(), terminals.id.clone()]);
@@ -101,10 +100,19 @@ fn catalog_language_parses_links_with_rcore_scoping_and_validates() -> Result<()
     let mm = Arc::new(Metamodel::freeze(definition.schema()).map_err(|e| e.to_string())?);
     let mut store = FrozenStore::new(mm.clone());
     let mut proxies = 0;
-    for name in ["types.catalog", "shop.catalog"] {
+    for (name, text) in [
+        (
+            "types.catalog",
+            include_str!("../../../fixtures/frozen-text-catalog/types.catalog"),
+        ),
+        (
+            "shop.catalog",
+            include_str!("../../../fixtures/frozen-text-catalog/shop.catalog"),
+        ),
+    ] {
         let source = Source {
             uri: name.into(),
-            text: read(name)?,
+            text: text.into(),
         };
         let (evaluation, written, _) = language.parse_runtime_into(
             &source,
@@ -147,7 +155,7 @@ fn catalog_language_parses_links_with_rcore_scoping_and_validates() -> Result<()
     let mut scoping = DefinitionSource::new(
         "catalog-scoping.rcore",
         SourceKind::RcoreBehavior,
-        read("catalog-scoping.rcore")?,
+        include_str!("../../../fixtures/frozen-text-catalog/catalog-scoping.rcore"),
     );
     scoping.dependencies.push(structure.id.clone());
     let bundle = DefinitionBundle {

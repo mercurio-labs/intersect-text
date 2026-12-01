@@ -420,7 +420,7 @@ impl ParserPrediction {
             .states
             .get(binding.body)
             .ok_or("Dangling nonnullable Full entry")?;
-        let [Edge::Full { target, stop }] = entry.edges.as_slice() else {
+        let [Edge::Full { target, stop, .. }] = entry.edges.as_slice() else {
             return Err("Nonnullable repeat lost Full edge".into());
         };
         if *stop != binding.stop || entry.rule_stop || entry.accepting {
@@ -612,7 +612,7 @@ impl ParserPrediction {
             .states
             .get(binding.body)
             .ok_or("Dangling certified repeat guard entry")?;
-        let [Edge::Full { target, stop }] = entry.edges.as_slice() else {
+        let [Edge::Full { target, stop, .. }] = entry.edges.as_slice() else {
             return Err("Certified repeat has no exact Full edge".into());
         };
         if *stop != binding.stop || entry.rule_stop || entry.accepting {

@@ -1,0 +1,165 @@
+--- a/crates/intersect-model/src/definitions/compiler.rs
++++ b/crates/intersect-model/src/definitions/compiler.rs
+@@ -9,7 +9,7 @@
+ };
+ use serde_json::Value;
+ use sha2::{Digest, Sha256};
+-use std::collections::BTreeMap;
++use std::collections::{BTreeMap, BTreeSet};
+ 
+ #[path = "materialization.rs"]
+ mod materialization;
+@@ -769,10 +769,43 @@
+         // cloning the complete descendant graph; retained imported sources remain
+         // separate. Later materialization diagnostics use the same opening span.
+         standard_datatypes::route(root, &mut datatypes)?;
++        let mut stored_datatypes = BTreeSet::new();
++        if datatypes
++            .values()
++            .any(|datatype| can_retain_nonserializable_declaration(datatype, conversions))
++        {
++            for class in &root.children {
++                observation.work(1, &root.opening.source)?;
++                if class.attrs.get("xsi:type").map(String::as_str) != Some("ecore:EClass") {
++                    continue;
++                }
++                for member in &class.children {
++                    observation.work(1, &class.opening.source)?;
++                    if member.name == "eStructuralFeatures"
++                        && let Some(key) = member
++                            .attrs
++                            .get("eType")
++                            .and_then(|ty| ty.strip_prefix("#//"))
++                        && !stored_datatypes.contains(key)
++                        && datatypes.get(key).is_some_and(|datatype| {
++                            can_retain_nonserializable_declaration(datatype, conversions)
++                        })
++                    {
++                        observation.reserve(32, &class.opening.source)?;
++                        stored_datatypes.insert(key);
++                    }
++                }
++            }
++        }
+         let mut conversion_contracts = Vec::new();
+         let mut applied_conversion_contracts = Vec::new();
+-        for datatype in datatypes.values() {
++        for (key, datatype) in &datatypes {
+             observation.work(1, &root.opening.source)?;
++            if can_retain_nonserializable_declaration(datatype, conversions)
++                && !stored_datatypes.contains(key.as_str())
++            {
++                continue;
++            }
+             if let Some(application) = datatype.application() {
+                 let registry = conversions.ok_or_else(|| {
+                     root.unsupported("Explicit applied conversion registry required")
+@@ -1928,16 +1961,95 @@
+     Ok(semantics)
+ }
+ 
++// Nonserializable declarations can still identify imported types. A
++// registered provider is checked normally, and stored features require one.
++fn can_retain_nonserializable_declaration(
++    datatype: &crate::definitions::datatypes::Datatype,
++    conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
++) -> bool {
++    !datatype.serializable()
++        && datatype.application().is_none()
++        && matches!(
++            datatype.binding(),
++            crate::definitions::datatypes::Binding::Unsupported { .. }
++        )
++        && !conversions.is_some_and(|registry| registry.has_provider(datatype.declaration()))
++}
++
+ fn require_datatype_binding(
+     datatype: &crate::definitions::datatypes::Datatype,
+     conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
+ ) -> Result<(), String> {
++    if can_retain_nonserializable_declaration(datatype, conversions) {
++        return Ok(());
++    }
+     match datatype.codec() {
+         Ok(_) => Ok(()),
+         Err(error) => match conversions {
+             Some(registry) => registry.require_datatype(datatype),
+             None => Err(error),
+         },
++    }
++}
++
++#[cfg(test)]
++mod nonserializable_declaration_tests {
++    use super::*;
++    use crate::definitions::bundle::DefinitionBundle;
++
++    #[test]
++    fn nonserializable_declarations_preserve_value_use_checks() {
++        let compile = |serializable: bool, fields: &str| {
++            let modifiers = if serializable { "" } else { "nonserializable" };
++            let source = DefinitionSource::new(
++                "memory:opaque.rcore",
++                SourceKind::Rcore,
++                format!(
++                    r#"rcore 1; package opaque version "1";
++                    metamodel "urn:opaque" prefix o {{
++                        datatype Token instanceClass "example.Token" {modifiers} {{}}
++                        class Root {{ {fields} }}
++                    }}"#
++                ),
++            );
++            let id = source.id.clone();
++            let bundle = DefinitionBundle {
++                version: 1,
++                sources: vec![source],
++                namespaces: vec![],
++            };
++            compile_structure_bundle(&bundle, &id, "urn:opaque").map(|schema| (id, schema))
++        };
++        let (source, schema) = compile(false, "attr text: String [0,1];").unwrap();
++        let datatype = &schema.datatypes["Token"];
++        assert_eq!(datatype.declaration().source, source);
++        assert_eq!(datatype.instance_class_name(), Some("example.Token"));
++        assert!(!datatype.serializable());
++        assert!(datatype.codec().is_err());
++        assert!(schema.conversion_contracts.is_empty());
++        for field in [
++            "attr token: Token [0,1];",
++            "attr tokens: Token [0,*];",
++            "attr token: Token [0,1] transient;",
++        ] {
++            let error = compile(false, field).unwrap_err();
++            assert_eq!(error.kind, ErrorKind::Unsupported);
++            assert!(
++                error
++                    .message
++                    .contains("Explicit conversion registry required"),
++                "{error}"
++            );
++        }
++        let operation_error =
++            compile(false, "op useToken(value: Token [0,1]) -> Token [0,1];").unwrap_err();
++        assert_eq!(operation_error.kind, ErrorKind::InvalidDefinition);
++        assert!(
++            operation_error
++                .message
++                .contains("an explicit provider is required")
++        );
++        assert_eq!(compile(true, "").unwrap_err().kind, ErrorKind::Unsupported);
+     }
+ }
+ 
+--- a/crates/intersect-model/src/definitions/conversion.rs
++++ b/crates/intersect-model/src/definitions/conversion.rs
+@@ -853,6 +853,10 @@
+         }
+     }
+ 
++    pub(super) fn has_provider(&self, declaration: &DeclarationId) -> bool {
++        self.providers.contains_key(declaration)
++    }
++
+     /// Require the destination contract even when its current value is absent.
+     pub fn require(&self, datatype: &Datatype) -> Result<&ConversionContract, String> {
+         let result = self.require_unreported(datatype);

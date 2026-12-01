@@ -92,6 +92,7 @@ impl TextServices {
         });
         let mut context = SourceEditContext {
             owner: Arc::clone(&self.owner),
+            string_rules: None,
             services: DocumentServices {
                 entry: self.provider.entry(),
                 conversions: self.provider.conversions(),

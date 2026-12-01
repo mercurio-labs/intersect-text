@@ -1,0 +1,496 @@
+[
+  {
+    "grammar": "audit.CombinedRecursionLookahead4.xtext",
+    "source": "grammar audit.CombinedRecursionLookahead4 with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' ((members+=Shared 'then' 'red' name=ID 'finish') | (members+=Shared 'then' 'blue' name=ID) | members+=Short) 'end';\nShared returns k::Type hidden(WS): 'pick' 'tag' ('next' name=(NESTED | OTHER) | '[' Step ('+' Step)* ']');\nfragment Step returns k::Type hidden(WS, ML_COMMENT): ('[' Step ('+' Step)* ']' | 'next' name=(NESTED | OTHER));\nShort returns k::Type: 'pick' name=ID;\nterminal NESTED: '#' BLOCK '!';\nterminal OTHER: '#((z';\nterminal fragment BLOCK: '(' (BLOCK | 'x')* ')';\n",
+    "case_insensitive_keywords": true,
+    "parser_backtracking": true,
+    "parser_lookahead": 4,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "cases": [
+      {
+        "text": "root pick tag next #(x)! then blue B end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "B",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#(x)!",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PiCk TaG [ NEXT #((x))! ] ThEn RED RedName FiNiSh EnD",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "RedName",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#((x))!",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick tag [ [ next #((z ] + next #()! ] then blue B end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "B",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#()!",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick short end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "short",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick tag next #((z then red R finish end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "R",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#((z",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick tag [ /* comment */ next #()! ] then blue B end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "B",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#()!",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick tag [ next #(x)! ] then /* comment */ blue B end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "B",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#(x)!",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick tag [ next #((x))! ] then green G end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '#((x))!'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root pick tag [ next #((x)! ] then blue B end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "mismatched character '!' expecting ')'",
+            "utf16_start": 21,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "root pick tag [ next #((x))! + ] then blue B end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '#((x))!'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root pick tag [ next #((x))! ] then blue",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '#((x))!'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.CombinedRecursionLookahead7.xtext",
+    "source": "grammar audit.CombinedRecursionLookahead7 with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' ((members+=Shared 'then' 'red' name=ID 'finish') | (members+=Shared 'then' 'blue' name=ID) | members+=Short) 'end';\nShared returns k::Type hidden(WS): 'pick' 'tag' ('next' name=(NESTED | OTHER) | '[' Step ('+' Step)* ']');\nfragment Step returns k::Type hidden(WS, ML_COMMENT): ('[' Step ('+' Step)* ']' | 'next' name=(NESTED | OTHER));\nShort returns k::Type: 'pick' name=ID;\nterminal NESTED: '#' BLOCK '!';\nterminal OTHER: '#((z';\nterminal fragment BLOCK: '(' (BLOCK | 'x')* ')';\n",
+    "case_insensitive_keywords": true,
+    "parser_backtracking": true,
+    "parser_lookahead": 7,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "cases": [
+      {
+        "text": "root pick tag next #(x)! then blue B end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "B",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#(x)!",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ROOT PiCk TaG [ NEXT #((x))! ] ThEn RED RedName FiNiSh EnD",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "RedName",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#((x))!",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick tag [ [ next #((z ] + next #()! ] then blue B end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "B",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#()!",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick short end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "short",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick tag next #((z then red R finish end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "R",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#((z",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick tag [ /* comment */ next #()! ] then blue B end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "B",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#()!",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick tag [ next #(x)! ] then /* comment */ blue B end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "B",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "#(x)!",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root pick tag [ next #((x))! ] then green G end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'green'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root pick tag [ next #((x)! ] then blue B end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          },
+          {
+            "message": "mismatched character '!' expecting ')'",
+            "utf16_start": 21,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "root pick tag [ next #((x))! + ] then blue B end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root pick tag [ next #((x))! ] then blue",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'blue'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ]
+  }
+]

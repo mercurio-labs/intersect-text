@@ -1,0 +1,72 @@
+--- a/crates/intersect-kerml/src/frozen_load.rs
++++ b/crates/intersect-kerml/src/frozen_load.rs
+@@ -683,7 +683,48 @@
+             });
+         }
+     };
+-    let linked = builder.link(&SourceLocatedResolver(resolve));
++    let mut partial = None;
++    let linked =
++        builder.link_with_failure_view(&SourceLocatedResolver(resolve), |view, problems| {
++            if !diagnostics.is_empty()
++                || !problems
++                    .iter()
++                    .all(|problem| matches!(problem, Violation::Unresolved { .. }))
++            {
++                return;
++            }
++            let resources: std::collections::BTreeSet<_> =
++                sources.iter().map(|source| source.uri.as_str()).collect();
++            let objects = view.objects().filter(|object| {
++                view.resource(*object)
++                    .is_some_and(|uri| resources.contains(uri))
++            });
++            partial = Some(
++                resolvers
++                    .check_with_declared_proxy_types(view, objects)
++                    .map(|issues| {
++                        issues
++                            .into_iter()
++                            .map(|found| {
++                                let object = found.object;
++                                let span = view.span(object).filter(|(start, end)| start < end);
++                                LoadDiagnostic {
++                                    phase: LoadPhase::Check,
++                                    severity: found.issue.severity,
++                                    code: Some(found.issue.code),
++                                    rule: found.issue.rule,
++                                    feature: found.issue.feature,
++                                    message: found.issue.message,
++                                    resource: view.resource(object).map(str::to_owned),
++                                    object: view.identity(object).map(str::to_owned),
++                                    start: span.map(|(start, _)| start),
++                                    end: span.map(|(_, end)| end),
++                                }
++                            })
++                            .collect::<Vec<_>>()
++                    }),
++            );
++        });
+     observe("link_end");
+     let mut reported = BTreeMap::new();
+     for (key, diagnostic) in outcomes.into_inner() {
+@@ -720,6 +761,19 @@
+                 false
+             });
+             diagnostics.extend(violations(LoadPhase::Link, &found.0));
++            match partial {
++                Some(Ok(issues)) => {
++                    diagnostics.extend(issues);
++                    observe("check_end");
++                }
++                Some(Err(error)) => {
++                    diagnostics.push(LoadDiagnostic {
++                        code: Some("internal.partial_validation".into()),
++                        ..LoadDiagnostic::error(LoadPhase::Check, error.to_string())
++                    });
++                }
++                None => {}
++            }
+             return Ok(result(None, diagnostics));
+         }
+     };

@@ -1,0 +1,459 @@
+[
+  {
+    "grammar": "audit.BacktrackChoiceShadow.xtext",
+    "source": "grammar audit.BacktrackChoiceShadow with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackChoiceShadow\"\nModel: ('go' name=ID | 'go' other=ID);\n",
+    "inference": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    }
+  },
+  {
+    "grammar": "audit.BacktrackCallShadow.xtext",
+    "source": "grammar audit.BacktrackCallShadow with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackCallShadow\"\nModel: First | Second;\nFirst returns Model: 'go' name=ID;\nSecond returns Model: 'go' other=ID;\n",
+    "inference": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    }
+  },
+  {
+    "grammar": "audit.BacktrackOrdinaryPrefix.xtext",
+    "source": "grammar audit.BacktrackOrdinaryPrefix with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackOrdinaryPrefix\"\nModel: ('a' name=ID | 'a' 'mark' other=ID);\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "a x",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackOrdinaryPrefix#//Model",
+            "values": {
+              "name": "x",
+              "other": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "a mark x",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackOrdinaryPrefix#//Model",
+            "values": {
+              "name": null,
+              "other": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "a mark",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 2,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "a",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.BacktrackEarlierShort.xtext",
+    "source": "grammar audit.BacktrackEarlierShort with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackEarlierShort\"\nModel: ('x' short?='y' | 'x' long?='y' 'z');\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "x y",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackEarlierShort#//Model",
+            "values": {
+              "short": true,
+              "long": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "x y z",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackEarlierShort#//Model",
+            "values": {
+              "short": false,
+              "long": true
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "x y thing",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'x'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      },
+      {
+        "text": "x",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'x'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.BacktrackEarlierLong.xtext",
+    "source": "grammar audit.BacktrackEarlierLong with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackEarlierLong\"\nModel: ('x' long?='y' 'z' | 'x' short?='y');\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "x y",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackEarlierLong#//Model",
+            "values": {
+              "long": false,
+              "short": true
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "x y z",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackEarlierLong#//Model",
+            "values": {
+              "long": true,
+              "short": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "x y thing",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'x'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      },
+      {
+        "text": "x",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'x'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.BacktrackCallerFollow.xtext",
+    "source": "grammar audit.BacktrackCallerFollow with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackCallerFollow\"\nModel: item=Choice 'end';\nChoice: ('a' long?='end' | short?='a');\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackCallerFollow#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:backtrack:BacktrackCallerFollow#//Choice"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:backtrack:BacktrackCallerFollow#//Choice",
+            "values": {
+              "long": true,
+              "short": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 2,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "a end end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackCallerFollow#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:backtrack:BacktrackCallerFollow#//Choice"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:backtrack:BacktrackCallerFollow#//Choice",
+            "values": {
+              "long": true,
+              "short": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "a end other",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackCallerFollow#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          },
+          {
+            "message": "extraneous input 'other' expecting EOF",
+            "utf16_start": 6,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "a",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackCallerFollow#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:backtrack:BacktrackCallerFollow#//Choice"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:backtrack:BacktrackCallerFollow#//Choice",
+            "values": {
+              "long": false,
+              "short": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      }
+    ],
+    "antlr_recoveries": [
+      {
+        "code": 202,
+        "message": "the decision cannot distinguish between alternative(s) 1,2 for input such as \"'a' 'end' EOF EOF\""
+      }
+    ]
+  },
+  {
+    "grammar": "audit.BacktrackFailedAction.xtext",
+    "source": "grammar audit.BacktrackFailedAction with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackFailedAction\"\nModel: ({First} 'go' name=ID 'end' | {Second} 'go' name=ID 'finish');\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "go first end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackFailedAction#//First",
+            "values": {
+              "name": "first"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go second finish",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackFailedAction#//Second",
+            "values": {
+              "name": "second"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go unfinished",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'go'",
+            "utf16_start": 0,
+            "utf16_end": 2
+          }
+        ]
+      },
+      {
+        "text": "go other end more",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackFailedAction#//First",
+            "values": {
+              "name": "other"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'more' expecting EOF",
+            "utf16_start": 13,
+            "utf16_end": 17
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.BacktrackFirstPredicate.xtext",
+    "source": "grammar audit.BacktrackFirstPredicate with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackFirstPredicate\"\nModel: (->'go' 'now' name=ID | 'go' 'then' other=ID);\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "go now value",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackFirstPredicate#//Model",
+            "values": {
+              "name": "value",
+              "other": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go then value",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:backtrack:BacktrackFirstPredicate#//Model",
+            "values": {
+              "name": null,
+              "other": "value"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go value",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'go'",
+            "utf16_start": 0,
+            "utf16_end": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.BacktrackRecursiveBranches.xtext",
+    "source": "grammar audit.BacktrackRecursiveBranches with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackRecursiveBranches\"\nModel: (plain=Plain | marked=Marked);\nPlain: '(' child=Plain ')' | name=ID;\nMarked: '(' child=Marked ')' | name=ID '!';\n",
+    "inference": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 211,
+      "message": "[fatal] rule ruleModel has non-LL(*) decision due to recursive rule invocations reachable from alts 1,2.  Resolve by left-factoring or using syntactic predicates or using backtrack=true option."
+    }
+  },
+  {
+    "grammar": "audit.BacktrackRecursiveSuffix.xtext",
+    "source": "grammar audit.BacktrackRecursiveSuffix with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackRecursiveSuffix\"\nModel: ('start' left=Chain 'left' | 'start' right=Chain 'right');\nChain: '(' child=Chain ')' | name=ID;\n",
+    "inference": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 211,
+      "message": "[fatal] rule ruleModel has non-LL(*) decision due to recursive rule invocations reachable from alts 1,2.  Resolve by left-factoring or using syntactic predicates or using backtrack=true option."
+    }
+  },
+  {
+    "grammar": "audit.BacktrackCaseInsensitiveShadow.xtext",
+    "inference": true,
+    "case_insensitive_keywords": true,
+    "source": "grammar audit.BacktrackCaseInsensitiveShadow with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:backtrack:BacktrackCaseInsensitiveShadow\"\nModel: (flag='go' name=ID | otherFlag='GO' other=ID);\n",
+    "cases": [],
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    }
+  }
+]

@@ -1,0 +1,99 @@
+--- a/crates/intersect-model/src/definitions/schema.rs
++++ b/crates/intersect-model/src/definitions/schema.rs
+@@ -1748,6 +1748,33 @@
+             return Err("Reference is not an attribute".into());
+         }
+         if value.is_null() {
++            // A collection position distinguishes a null member from absence.
++            // A checked opaque provider validates present payloads. A null
++            // position carries no payload.
++            use crate::definitions::scalars::Builtin;
++            let nullable = match &field.datatype {
++                None => Builtin::named(&field.target).is_some_and(Builtin::nullable),
++                Some(declaration) => self
++                    .datatypes
++                    .get(&field.target)
++                    .filter(|datatype| {
++                        datatype.declaration() == declaration && datatype.application().is_none()
++                    })
++                    .is_some_and(|datatype| {
++                        datatype.codec().map_or_else(
++                            |_| {
++                                datatype.serializable()
++                                    && conversions.is_some_and(|registry| {
++                                        registry.has_provider(datatype.declaration())
++                                    })
++                            },
++                            Builtin::nullable,
++                        )
++                    }),
++            };
++            if field.upper != 1 && nullable {
++                return Ok(());
++            }
+             return Err("Null is absence, not a present attribute value".into());
+         }
+         if let Some(id) = &field.datatype {
+--- a/crates/intersect-model/src/core/storage/construction_shapes.rs
++++ b/crates/intersect-model/src/core/storage/construction_shapes.rs
+@@ -83,3 +83,60 @@
+             })
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::json;
++
++    #[test]
++    fn nullable_attribute_members_keep_their_collection_positions() -> StorageResult<()> {
++        let package = crate::compile_rcore(
++            r#"rcore 1; package null_members version "1";
++            metamodel "urn:null-members" prefix t {
++                datatype TextAlias instanceClass "java.lang.String" {}
++                datatype IntAlias instanceClass "int" {}
++                class Node {
++                    attr names: EString [1,2];
++                    attr numbers: EInt [0,*];
++                    attr labels: TextAlias [0,*];
++                    attr counts: IntAlias [0,*];
++                    ref links: Node [0,*];
++                }
++            }"#,
++        )
++        .map_err(|error| error.to_string())?;
++        let schema = package.schema();
++        let class = schema.language_class_key("Node")?;
++        let mut model = Model::default();
++        model.create(schema, "owner", class, "memory:/model", 0, 0)?;
++        model.elements[0]
++            .values
++            .insert("names".into(), json!([null]));
++        validate(&ModelView::new(&model)?, schema)?;
++
++        model.elements[0]
++            .values
++            .insert("names".into(), json!(["one", null]));
++        model.elements[0]
++            .values
++            .insert("labels".into(), json!([null]));
++        validate(&ModelView::new(&model)?, schema)?;
++        for (field, invalid, message) in [
++            ("names", json!([null, null]), "Duplicate value"),
++            ("numbers", json!([null]), "Null is absence"),
++            ("labels", json!([null, null]), "Duplicate value"),
++            ("counts", json!([null]), "Null is absence"),
++            ("links", json!([null]), "Reference must be an identity"),
++        ] {
++            let old = model.elements[0]
++                .values
++                .insert(field.into(), invalid)
++                .unwrap();
++            let error = validate(&ModelView::new(&model)?, schema).unwrap_err();
++            assert!(error.contains(message), "{field}: {error}");
++            model.elements[0].values.insert(field.into(), old);
++        }
++        Ok(())
++    }
++}

@@ -1,0 +1,84 @@
+--- a/crates/intersect-model/src/definitions/materialization_canonical_source_tests.rs
++++ b/crates/intersect-model/src/definitions/materialization_canonical_source_tests.rs
+@@ -128,6 +128,44 @@
+     }
+ }
+ #[test]
++fn canonical_scan_admits_only_the_exact_standard_ecore_library() {
++    use crate::definitions::compiler::{
++        compile_structure_bundle, require_canonical_sources, standard_datatype_source,
++    };
++
++    let (mut bundle, entry, _) = fixture();
++    let standard = standard_datatype_source();
++    bundle.sources.push(standard.clone());
++    require_canonical_sources(&bundle).unwrap();
++
++    let renamed = DefinitionSource::new("memory:/Ecore.ecore", SourceKind::Ecore, &standard.text);
++    let edited = DefinitionSource::new(
++        &standard.id.uri,
++        SourceKind::Ecore,
++        format!("{}\n", standard.text),
++    );
++    let mut changed_dependencies = standard.clone();
++    changed_dependencies.dependencies.push(entry.clone());
++    for source in [renamed, edited, changed_dependencies] {
++        let id = source.id.clone();
++        *bundle.sources.last_mut().unwrap() = source;
++        bundle.validate().unwrap();
++        let error = require_canonical_sources(&bundle).unwrap_err();
++        assert_eq!(error.kind, ErrorKind::Unsupported);
++        assert_eq!(error.span.source, id);
++    }
++
++    let mut forged = standard;
++    forged.text.push(' ');
++    *bundle.sources.last_mut().unwrap() = forged;
++    let error = compile_structure_bundle(&bundle, &entry, "urn:loading:a").unwrap_err();
++    assert!(
++        error.message.contains("Source content digest mismatch"),
++        "{error}"
++    );
++}
++
++#[test]
+ fn canonical_traversal_preserves_complete_schema_fees_observers_and_boundary_recovery() {
+     let (bundle, entry, types) = fixture();
+     let old_meter = Rc::new(Meter::default());
+--- a/crates/intersect-model/src/definitions/resource_compiler.rs
++++ b/crates/intersect-model/src/definitions/resource_compiler.rs
+@@ -13,7 +13,7 @@
+ use sha2::{Digest, Sha256};
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+-/// Ecore may be inspected or migrated, but cannot enter executable schema APIs.
++/// Executable structure uses Rcore and the exact installed Ecore datatype library.
+ pub(crate) fn require_canonical_sources(bundle: &DefinitionBundle) -> Result<(), ImportError> {
+     let mut preparation = CanonicalSourcePreparation::default();
+     while !preparation.advance(bundle)? {}
+@@ -31,7 +31,9 @@
+         let Some(source) = bundle.sources.get(self.index) else {
+             return Ok(true);
+         };
+-        if source.kind == SourceKind::Ecore {
++        if source.kind == SourceKind::Ecore
++            && !super::standard_datatypes::is_pinned_standard_ecore(source)
++        {
+             return Err(ImportError::new(
+                 ErrorKind::Unsupported,
+                 &crate::definitions::bundle::SourceSpan {
+--- a/crates/intersect-model/src/definitions/standard_datatypes.rs
++++ b/crates/intersect-model/src/definitions/standard_datatypes.rs
+@@ -21,6 +21,12 @@
+             ),
+         )
+     })
++}
++
++pub(crate) fn is_pinned_standard_ecore(source: &DefinitionSource) -> bool {
++    source.kind == SourceKind::Ecore
++        && source.id == *standard_datatype_source_id()
++        && source.dependencies.is_empty()
+ }
+ 
+ pub fn standard_datatype_source() -> DefinitionSource {

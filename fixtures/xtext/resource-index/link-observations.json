@@ -1,0 +1,858 @@
+[
+  {
+    "grammar": "audit.IndexLinksExplicit.xtext",
+    "metamodel": "index.ecore",
+    "source": "grammar audit.IndexLinksExplicit with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'pkg' name=ID? '{' (members+=Element)* '}';\nElement returns k::Element: Public | Hidden | Use;\n@Exported Public returns k::Special: 'public' name=ID;\nHidden returns k::Type: 'hidden' name=ID;\nUse returns k::Feature: 'use' name=ID '->' target=[k::Type|QName];\nQName returns ecore::EString: ID ('.' ID)*;\n",
+    "cases": [],
+    "antlr_errors": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "pkg P { public alpha hidden secret }",
+          "pkg Q { use q -> P.alpha use h -> P.secret use s -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "h",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "s",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha hidden secret use a -> alpha use b -> secret use c -> P.secret }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "secret",
+              "class": "Type",
+              "ordinal": 2
+            }
+          },
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "c",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "secret",
+              "class": "Type",
+              "ordinal": 2
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg P { public alpha }",
+          "pkg Q { use q -> P.alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha public alpha use a -> alpha use b -> P.alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg P { public alpha use q -> P.alpha use i -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "i",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg { public alpha hidden secret }",
+          "pkg Q { use q -> alpha use h -> secret }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "h",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg { public alpha hidden secret use q -> alpha use h -> secret }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "h",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "secret",
+              "class": "Type",
+              "ordinal": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.IndexLinksDefault.xtext",
+    "metamodel": "index.ecore",
+    "source": "grammar audit.IndexLinksDefault with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'pkg' name=ID? '{' (members+=Element)* '}';\nElement returns k::Element: Public | Hidden | Use;\nPublic returns k::Special: 'public' name=ID;\nHidden returns k::Type: 'hidden' name=ID;\nUse returns k::Feature: 'use' name=ID '->' target=[k::Type|QName];\nQName returns ecore::EString: ID ('.' ID)*;\n",
+    "cases": [],
+    "antlr_errors": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "pkg P { public alpha hidden secret }",
+          "pkg Q { use q -> P.alpha use h -> P.secret use s -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "h",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "secret",
+              "class": "Type",
+              "ordinal": 2
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "s",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha hidden secret use a -> alpha use b -> secret use c -> P.secret }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "secret",
+              "class": "Type",
+              "ordinal": 2
+            }
+          },
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "c",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "secret",
+              "class": "Type",
+              "ordinal": 2
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg P { public alpha }",
+          "pkg Q { use q -> P.alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha public alpha use a -> alpha use b -> P.alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg P { public alpha use q -> P.alpha use i -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "i",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg { public alpha hidden secret }",
+          "pkg Q { use q -> alpha use h -> secret }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "h",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "secret",
+              "class": "Type",
+              "ordinal": 2
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg { public alpha hidden secret use q -> alpha use h -> secret }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "h",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "secret",
+              "class": "Type",
+              "ordinal": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.NamespaceImports.xtext",
+    "metamodel": "namespace.ecore",
+    "source": "grammar audit.NamespaceImports with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'pkg' name=ID? '{' (members+=Element)* '}';\nElement returns k::Element: Public | Hidden | Use | Import | Namespace;\n@Exported Public returns k::Special: 'public' name=ID;\nHidden returns k::Type: 'hidden' name=ID;\nUse returns k::Feature: 'use' name=ID '->' target=[k::Type|QName];\nQName returns ecore::EString: ID ('.' ID)*;\nImport returns k::Import: 'import' importedNamespace=ImportName;\nImportName returns ecore::EString: ID ('.' ID)* ('.' '*')?;\nNamespace returns k::Namespace: 'namespace' name=ID '{' (children+=Element)* '}';\n",
+    "cases": [],
+    "antlr_errors": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "pkg P { public alpha hidden secret }",
+          "pkg Q { import P.* use a -> alpha use b -> secret use c -> P.alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "c",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg Q { import P.alpha use a -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg Q { public alpha import P.* use a -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg Z { public alpha }",
+          "pkg Q { import P.* import Z.* use a -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "a",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg Z { public alpha }",
+          "pkg Q { import Z.* import P.* use a -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "a",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg Z { public alpha }",
+          "pkg { public alpha }",
+          "pkg Q { import P.* import Z.* use a -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/3.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/2.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg Q { import P.* import P.alpha import P.* use a -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg Q { hidden local import Q.local use a -> local }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "local",
+              "class": "Type",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg Q { import P.* use a -> P . alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg Q { import P . * use a -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg Q { public alpha import Q use a -> Q.alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { namespace Inner { public alpha } }",
+          "pkg Q { import P.* namespace N { import Inner.* use a -> alpha } use b -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 2
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg Z { public alpha }",
+          "pkg Q { import P.* namespace N { import Z.* use a -> alpha } use b -> alpha }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { public alpha }",
+          "pkg Q { namespace N { import P.* use a -> alpha } namespace S { use b -> alpha } }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P {public alpha}",
+          "pkg Q {use q -> P.alpha}",
+          "pkg R {import P.* use r -> alpha}"
+        ],
+        "visible_resources": [
+          [],
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "r",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P {public alpha}",
+          "pkg P {public alpha}",
+          "pkg Q {import P.* use q -> alpha}"
+        ],
+        "visible_resources": [
+          [],
+          [],
+          [
+            1,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P {public alpha}",
+          "pkg P {public alpha}",
+          "pkg Q {use q -> P.alpha}"
+        ],
+        "visible_resources": [
+          [],
+          [],
+          [
+            0,
+            1
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P {public alpha hidden secret}",
+          "pkg P {hidden secret use q -> P.secret use p -> P.alpha}"
+        ],
+        "visible_resources": [
+          [],
+          [
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "q",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": "secret",
+              "class": "Type",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "p",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "alpha",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P {public alpha}",
+          "pkg Q {import P.alpha use q -> alpha}",
+          "pkg R {hidden local use r -> local}"
+        ],
+        "visible_resources": [
+          [],
+          [],
+          []
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "q",
+            "target": null
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "r",
+            "target": {
+              "resource": "memory:/2.lexicaltest",
+              "name": "local",
+              "class": "Type",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P {public alpha}",
+          "pkg P {hidden alpha}",
+          "pkg Q {use q -> P.alpha}"
+        ],
+        "visible_resources": [
+          [],
+          [],
+          [
+            1
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "q",
+            "target": null
+          }
+        ]
+      }
+    ]
+  }
+]

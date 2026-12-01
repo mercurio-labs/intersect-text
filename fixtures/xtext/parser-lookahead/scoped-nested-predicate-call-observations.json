@@ -1,0 +1,795 @@
+[
+  {
+    "grammar": "audit.NestedGuardScopedCallOperand.xtext",
+    "source": "grammar audit.NestedGuardScopedCallOperand with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:NestedGuardScopedCallOperand\"\nModel: 'root' (element=Element | 'fallback' fallback=ID) 'end';\nElement: =>Left | Right;\nLeft: {Left} child=Nested 'ok';\nRight: {Right} 'a' name=ID 'other';\nNested: ({Nested} =>Word \"d\") | ({Nested} 'a' 'c');\nWord hidden(WS): \"a\" \"b\";\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "root a d ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a b d ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a b b d ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a e d ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedCallOperand#//Right"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Right",
+            "values": {
+              "name": "e"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'd' expecting 'other'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "root a c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a x other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedCallOperand#//Right"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Right",
+            "values": {
+              "name": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a/* gap */b d ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root fallback word end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": "word"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.NestedGuardScopedDisjointCallOperand.xtext",
+    "source": "grammar audit.NestedGuardScopedDisjointCallOperand with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:NestedGuardScopedDisjointCallOperand\"\nModel: 'root' (element=Element | 'fallback' fallback=ID) 'end';\nElement: =>Left | Right;\nLeft: {Left} child=Nested 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Nested} =>Word \"d\") | ({Nested} 'c' 'e');\nWord hidden(WS): \"a\" \"b\";\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "root a d ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a b d ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a b b d ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a e d ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a x other end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a/* gap */b d ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a b end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root fallback word end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": "word"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root c e ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right x other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Right"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Right",
+            "values": {
+              "name": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root /* before */ a b d ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a b /* after */d ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedDisjointCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.NestedGuardScopedNestedCallOperand.xtext",
+    "source": "grammar audit.NestedGuardScopedNestedCallOperand with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:NestedGuardScopedNestedCallOperand\"\nModel: 'root' (element=Element | 'fallback' fallback=ID) 'end';\nElement: =>Left | Right;\nLeft: {Left} child=Nested 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Nested} =>Word \"d\") | ({Nested} 'c' 'e');\nWord hidden(WS): \"a\" Head \"b\";\nHead hidden(WS, ML_COMMENT): \"h\" \"i\";\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "root a h i b d ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a h/* head */i b d ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a/* word */h i b d ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a h i/* at return */b d ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a h// line\n i b d ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a h i b/* after */d ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root c e ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Left",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Nested",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right y other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Right"
+              },
+              "fallback": null
+            }
+          },
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Right",
+            "values": {
+              "name": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a h i d ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root a h i b d end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedGuardScopedNestedCallOperand#//Model",
+            "values": {
+              "element": null,
+              "fallback": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true
+  }
+]

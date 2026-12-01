@@ -67,6 +67,9 @@ fn label(alternative: &LexicalAlternative, oracle: &Value) -> String {
             .unwrap()
             .0
             .clone(),
+        LexicalAlternative::UnitKeyword(units) => {
+            panic!("The NativeV2 lexical fixture has no isolated-unit keyword: {units:?}")
+        }
     }
 }
 #[test]

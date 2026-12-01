@@ -1,0 +1,507 @@
+[
+  {
+    "grammar": "example.Catalog.xtext",
+    "source": "grammar example.Catalog with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:example:catalog:1\" as cat\n\nModel returns cat::Model:\n  {cat::Model} imports+=Import* elements+=Element*;\n\nImport returns cat::Import:\n  'import' importedNamespace=QualifiedNameWithWildcard;\n\nElement returns cat::Element:\n  Package | DataType | Entity;\n\nPackage returns cat::Package:\n  'package' name=QualifiedName '{' elements+=Element* '}';\n\nDataType returns cat::DataType:\n  'datatype' name=ID;\n\nEntity returns cat::Entity:\n  'entity' name=ID ('extends' superType=[cat::Entity|QualifiedName])? '{'\n    features+=Feature*\n  '}';\n\nFeature returns cat::Feature:\n  (many?='many')? name=ID ':' type=[cat::Type|QualifiedName];\n\nQualifiedName:\n  ID ('.' ID)*;\n\nQualifiedNameWithWildcard:\n  QualifiedName '.*'?;\n",
+    "metamodel": "catalog.ecore",
+    "namespace": "urn:intersect:example:catalog:1",
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [],
+              "elements": []
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "datatype Text",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [],
+              "elements": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//DataType"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//DataType",
+            "values": {
+              "name": "Text"
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "package base.types { datatype String datatype Int }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [],
+              "elements": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//Package"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Package",
+            "values": {
+              "name": "base.types",
+              "elements": [
+                {
+                  "object": 2,
+                  "class": "urn:intersect:example:catalog:1#//DataType"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:example:catalog:1#//DataType"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//DataType",
+            "values": {
+              "name": "String"
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//DataType",
+            "values": {
+              "name": "Int"
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "package base /* gap */ . types { datatype String }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [],
+              "elements": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//Package"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Package",
+            "values": {
+              "name": "base . types",
+              "elements": [
+                {
+                  "object": 2,
+                  "class": "urn:intersect:example:catalog:1#//DataType"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//DataType",
+            "values": {
+              "name": "String"
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "import base.types.* import base.Named package shop { entity Empty {} }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//Import"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:example:catalog:1#//Import"
+                }
+              ],
+              "elements": [
+                {
+                  "object": 3,
+                  "class": "urn:intersect:example:catalog:1#//Package"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Import",
+            "values": {
+              "importedNamespace": "base.types.*"
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Import",
+            "values": {
+              "importedNamespace": "base.Named"
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Package",
+            "values": {
+              "name": "shop",
+              "elements": [
+                {
+                  "object": 4,
+                  "class": "urn:intersect:example:catalog:1#//Entity"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Entity",
+            "values": {
+              "name": "Empty",
+              "superType": null,
+              "features": []
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "entity Account { many ids : base.types.Int }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [],
+              "elements": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//Entity"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Entity",
+            "values": {
+              "name": "Account",
+              "superType": null,
+              "features": [
+                {
+                  "object": 2,
+                  "class": "urn:intersect:example:catalog:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Feature",
+            "values": {
+              "name": "ids",
+              "many": true,
+              "type": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:example:catalog:1#//DataType"
+              }
+            }
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "utf16_start": 28,
+            "utf16_end": 42
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "entity ^entity { ^many : Text }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [],
+              "elements": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//Entity"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Entity",
+            "values": {
+              "name": "entity",
+              "superType": null,
+              "features": [
+                {
+                  "object": 2,
+                  "class": "urn:intersect:example:catalog:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Feature",
+            "values": {
+              "name": "many",
+              "many": false,
+              "type": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:example:catalog:1#//DataType"
+              }
+            }
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "utf16_start": 25,
+            "utf16_end": 29
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "entity Child extends base.Parent {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [],
+              "elements": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//Entity"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Entity",
+            "values": {
+              "name": "Child",
+              "superType": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:example:catalog:1#//Entity"
+              },
+              "features": []
+            }
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "utf16_start": 21,
+            "utf16_end": 32
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "package empty {} entity Leaf {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [],
+              "elements": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//Package"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:example:catalog:1#//Entity"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Package",
+            "values": {
+              "name": "empty",
+              "elements": []
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Entity",
+            "values": {
+              "name": "Leaf",
+              "superType": null,
+              "features": []
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "entity Dangling { field : } datatype Later",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [],
+              "elements": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//Entity"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:example:catalog:1#//DataType"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Entity",
+            "values": {
+              "name": "Dangling",
+              "superType": null,
+              "features": [
+                {
+                  "object": 2,
+                  "class": "urn:intersect:example:catalog:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Feature",
+            "values": {
+              "name": "field",
+              "many": false,
+              "type": null
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//DataType",
+            "values": {
+              "name": "Later"
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at '}'",
+            "utf16_start": 26,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "import base. package shop {}",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//Import"
+                }
+              ],
+              "elements": []
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Import",
+            "values": {
+              "importedNamespace": "base. shop"
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'package' expecting RULE_ID",
+            "utf16_start": 13,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "package broken { datatype Inside",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:example:catalog:1#//Model",
+            "values": {
+              "imports": [],
+              "elements": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:example:catalog:1#//Package"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//Package",
+            "values": {
+              "name": "broken",
+              "elements": [
+                {
+                  "object": 2,
+                  "class": "urn:intersect:example:catalog:1#//DataType"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:example:catalog:1#//DataType",
+            "values": {
+              "name": "Inside"
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting '}'",
+            "utf16_start": 26,
+            "utf16_end": 32
+          }
+        ]
+      }
+    ],
+    "xtext_resource_scope": true
+  }
+]

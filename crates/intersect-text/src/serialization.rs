@@ -3,7 +3,8 @@
 //! complete graph comparison. This is separate from source-preserving edits.
 use crate::{
     EvaluationLimits, Source,
-    document::{DocumentAnalysisSet, DocumentLanguage},
+    document::{DocumentAnalysisSet, DocumentLanguage, DocumentServices},
+    draft::StringRuleConversion,
     grammar::{Expr, Grammar, Kind},
 };
 use intersect_model::{
@@ -26,6 +27,7 @@ pub use state::{TransientValue, TransientValues, default_transient};
 #[path = "serialization_spelling.rs"]
 mod spelling;
 pub use spelling::default_spelling;
+use spelling::default_spelling_choices;
 pub(crate) use spelling::default_spelling_with_conversions;
 
 /// Optional native layout policy. Output is still parsed, linked and compared
@@ -83,6 +85,7 @@ pub(crate) fn render_fragment(
         .grammar
         .as_ref()
         .ok_or("Insertion needs a text grammar")?;
+    let mut spelling = |value: TerminalSpelling<'_>| spelling(value).map(SpellingChoices::scalar);
     let mut emitter = Emitter {
         model,
         schema: &package.schema,
@@ -161,7 +164,15 @@ impl CanonicalSerializer {
     /// Grammar-derived spelling and unique-name scope defaults. Languages with
     /// custom codecs or inverse scoping can use `serialize_with`.
     pub fn serialize(&self, model: &Model) -> Result<SerializedModel, String> {
-        self.serialize_with(model, |value| default_spelling(self.package(), value))
+        serialize_choices(
+            &self.language,
+            self.evaluation_limits,
+            self.limits,
+            model,
+            None,
+            None,
+            |value| default_spelling_choices(self.package(), value, None),
+        )
     }
     pub fn new(
         language: DocumentLanguage,
@@ -198,7 +209,10 @@ impl CanonicalSerializer {
             self.limits,
             model,
             None,
-            Some(services),
+            Some(VerificationServices {
+                document: services,
+                string_rules: None,
+            }),
             spelling,
         )
     }
@@ -212,9 +226,41 @@ impl CanonicalSerializer {
             return Err("A custom scope requires an explicit inverse spelling policy".into());
         }
         let conversions = services.conversions;
-        self.serialize_with_services(model, services, |value| {
-            default_spelling_with_conversions(self.package(), value, conversions)
-        })
+        serialize_choices(
+            &self.language,
+            self.evaluation_limits,
+            self.limits,
+            model,
+            None,
+            Some(VerificationServices {
+                document: services,
+                string_rules: None,
+            }),
+            |value| default_spelling_choices(self.package(), value, conversions),
+        )
+    }
+
+    /// Render with a host-selected inverse spelling policy and verify the
+    /// generated text with the corresponding datatype rule converter.
+    pub fn serialize_with_string_rules(
+        &self,
+        model: &Model,
+        services: &mut DocumentServices<'_, '_>,
+        string_rules: &dyn StringRuleConversion,
+        mut spelling: impl FnMut(TerminalSpelling<'_>) -> Result<String, String>,
+    ) -> Result<SerializedModel, String> {
+        serialize_choices(
+            &self.language,
+            self.evaluation_limits,
+            self.limits,
+            model,
+            None,
+            Some(VerificationServices {
+                document: services,
+                string_rules: Some(string_rules),
+            }),
+            |value| spelling(value).map(SpellingChoices::scalar),
+        )
     }
 
     pub fn serialize_with_native_services(
@@ -259,9 +305,37 @@ pub(crate) fn serialize(
     limits: SerializationLimits,
     model: &Model,
     hints: Option<&SerializationHints>,
-    mut services: Option<&mut crate::document::DocumentServices<'_, '_>>,
+    verification: Option<VerificationServices<'_, '_, '_>>,
     mut spelling: impl FnMut(TerminalSpelling<'_>) -> Result<String, String>,
 ) -> Result<SerializedModel, String> {
+    serialize_choices(
+        language,
+        evaluation_limits,
+        limits,
+        model,
+        hints,
+        verification,
+        |value| spelling(value).map(SpellingChoices::scalar),
+    )
+}
+
+pub(crate) struct VerificationServices<'a, 'services, 'providers> {
+    pub(crate) document: &'a mut DocumentServices<'services, 'providers>,
+    pub(crate) string_rules: Option<&'a dyn StringRuleConversion>,
+}
+
+fn serialize_choices(
+    language: &DocumentLanguage,
+    evaluation_limits: EvaluationLimits,
+    limits: SerializationLimits,
+    model: &Model,
+    hints: Option<&SerializationHints>,
+    verification: Option<VerificationServices<'_, '_, '_>>,
+    mut spelling: impl FnMut(TerminalSpelling<'_>) -> Result<SpellingChoices, String>,
+) -> Result<SerializedModel, String> {
+    let (mut services, string_rules) = verification.map_or((None, None), |verification| {
+        (Some(verification.document), verification.string_rules)
+    });
     let package = language.package();
     match services.as_ref().and_then(|services| services.conversions) {
         Some(registry) => model.validate_with_conversions(&package.schema, registry)?,
@@ -380,11 +454,18 @@ pub(crate) fn serialize(
                 return Err("Canonical grammar did not consume every model object".into());
             }
             progress = 1;
-            let analysis = match services.as_deref_mut() {
-                Some(services) => {
+            let analysis = match (services.as_deref_mut(), string_rules) {
+                (Some(services), Some(string_rules)) => language
+                    .analyze_sources_with_string_rules(
+                        &sources,
+                        evaluation_limits,
+                        services,
+                        string_rules,
+                    )?,
+                (Some(services), None) => {
                     language.analyze_sources_with_services(&sources, evaluation_limits, services)?
                 }
-                None => language.analyze_sources(&sources, None, evaluation_limits)?,
+                (None, _) => language.analyze_sources(&sources, None, evaluation_limits)?,
             };
             if !analysis.diagnostics.is_empty() || analysis.recovered.is_some() {
                 return Err(format!(
@@ -567,7 +648,7 @@ struct Emitter<'a, F> {
     state: Option<&'a SerializationState>,
     transient_policy: Option<&'a dyn TransientValues>,
 }
-impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F> {
+impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<SpellingChoices, String>> Emitter<'a, F> {
     fn selected(
         &mut self,
         object: &Element,
@@ -630,6 +711,19 @@ impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F
         Ok(false)
     }
     fn token(&mut self, text: String) -> Result<RenderedToken, String> {
+        self.token_with_layout(RenderedText::Scalar(text))
+    }
+
+    fn unit_token(&mut self, units: Vec<u16>) -> Result<RenderedToken, String> {
+        let bytes = units
+            .len()
+            .checked_mul(2)
+            .ok_or("Keyword unit length overflow")?;
+        self.charge_text(bytes)?;
+        self.token_with_layout(RenderedText::Units(units))
+    }
+
+    fn token_with_layout(&mut self, text: RenderedText) -> Result<RenderedToken, String> {
         self.step(0)?;
         let space = self.accepts_hidden(" ")?;
         let newline = self.accepts_hidden("\n")?;
@@ -836,6 +930,7 @@ impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F
                     self.charge_text(text.len())?;
                     Some(vec![self.token(text.clone())?])
                 }
+                Kind::UnitLiteral(units) => Some(vec![self.unit_token(units.clone())?]),
                 Kind::Sequence(items) => {
                     let mut tokens = Vec::new();
                     for item in items {
@@ -872,7 +967,9 @@ impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F
                 | Kind::Assign { .. }
                 | Kind::BooleanAssign { .. }
                 | Kind::Reference(_)
-                | Kind::ScalarReference { .. } => None,
+                | Kind::ScalarReference { .. }
+                | Kind::UnitKeywordReference { .. }
+                | Kind::KeywordReference { .. } => None,
             };
             let Some(next) = next else {
                 return Ok(None);
@@ -1161,7 +1258,7 @@ impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F
                 .find_map(|u| char::from_u32(u.into()))
                 .map(|c| c.to_string())
                 .ok_or_else(|| "No scalar terminal witness".into()),
-            Operation::Wildcard => Ok("a".into()),
+            Operation::Wildcard | Operation::CommittedWildcard => Ok("a".into()),
             Operation::Eof => Ok(String::new()),
             Operation::NotCharacters(excluded) | Operation::Negated { excluded, .. } => {
                 // Every complement interval starts at zero or just after an
@@ -1199,8 +1296,11 @@ impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F
             }
             Operation::Call {
                 body: Some(body), ..
-            } => self.lexical_witness(body, depth + 1),
-            Operation::Call { name, .. } => self.witness(name, depth + 1),
+            }
+            | Operation::RecursiveRoot { body, .. } => self.lexical_witness(body, depth + 1),
+            Operation::Call { name, .. }
+            | Operation::RecursiveCall(name)
+            | Operation::NullableRecursiveCall { name, .. } => self.witness(name, depth + 1),
             Operation::UntilOperand { operand, .. } => self.lexical_witness(operand, depth + 1),
             Operation::Sequence(items) => {
                 let mut text = String::new();
@@ -1304,6 +1404,7 @@ impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F
                 self.charge_text(text.len())?;
                 Ok(Some(vec![self.token(text.clone())?]))
             }
+            Kind::UnitLiteral(units) => Ok(Some(vec![self.unit_token(units.clone())?])),
             Kind::Sequence(items) => {
                 let mut output = Vec::new();
                 for item in items {
@@ -1513,16 +1614,23 @@ impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F
                 {
                     return Ok(None);
                 }
-                let Kind::Literal(text) = &value.kind else {
-                    return Err("Boolean serialization requires a single keyword".into());
+                let token = match &value.kind {
+                    Kind::Literal(text) => {
+                        self.charge_text(text.len())?;
+                        self.token(text.clone())?
+                    }
+                    Kind::UnitLiteral(units) => self.unit_token(units.clone())?,
+                    _ => return Err("Boolean serialization requires a single keyword".into()),
                 };
-                self.charge_text(text.len())?;
                 frame
                     .positions
                     .insert((frame.object.id.clone(), feature.clone()), 1);
-                Ok(Some(vec![self.token(text.clone())?]))
+                Ok(Some(vec![token]))
             }
-            Kind::Reference(_) | Kind::ScalarReference { .. } => {
+            Kind::Reference(_)
+            | Kind::ScalarReference { .. }
+            | Kind::KeywordReference { .. }
+            | Kind::UnitKeywordReference { .. } => {
                 Err("Unassigned reference is not serializable".into())
             }
         }
@@ -1560,6 +1668,13 @@ impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F
             {
                 name.as_str()
             }
+            Kind::KeywordReference { text, .. } => {
+                self.charge_text(text.len())?;
+                return Ok(Some(vec![self.token(text.clone())?]));
+            }
+            Kind::UnitKeywordReference { units, .. } => {
+                return Ok(Some(vec![self.unit_token(units.clone())?]));
+            }
             Kind::Reference(_) => "ID",
             Kind::ScalarReference { rule, .. } => rule.as_str(),
             Kind::Literal(text) if value.as_str() == Some(text) => {
@@ -1567,13 +1682,24 @@ impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F
                 return Ok(Some(vec![self.token(text.clone())?]));
             }
             Kind::Literal(_) => return Ok(None),
+            Kind::UnitLiteral(units) => {
+                let value = if value["kind"] == "datatype" {
+                    &value["value"]
+                } else {
+                    value
+                };
+                if value["kind"] != "utf16_string" || value["units"] != serde_json::json!(units) {
+                    return Ok(None);
+                }
+                return Ok(Some(vec![self.unit_token(units.clone())?]));
+            }
             _ => {
                 return Err(
                     "Canonical scalar serialization requires a terminal call or reference".into(),
                 );
             }
         };
-        let text = (self.spelling)(TerminalSpelling {
+        let SpellingChoices { scalar, mut units } = (self.spelling)(TerminalSpelling {
             owner,
             feature,
             terminal,
@@ -1581,17 +1707,49 @@ impl<'a, F: FnMut(TerminalSpelling<'_>) -> Result<String, String>> Emitter<'a, F
             value,
             target,
         })?;
-        if text.is_empty() {
-            return Err("Serialization spelling is empty".into());
+        let options = usize::from(scalar.is_some()) + units.len();
+        let choice = if options > 1 {
+            self.branch(options)?
+        } else {
+            0
+        };
+        let token = match scalar {
+            Some(text) if choice == 0 => {
+                if text.is_empty() {
+                    return Err("Serialization spelling is empty".into());
+                }
+                self.charge_text(text.len())?;
+                self.token(text)?
+            }
+            scalar => self.unit_token(units.swap_remove(choice - usize::from(scalar.is_some())))?,
+        };
+        Ok(Some(vec![token]))
+    }
+}
+
+struct SpellingChoices {
+    scalar: Option<String>,
+    units: Vec<Vec<u16>>,
+}
+
+impl SpellingChoices {
+    fn scalar(text: String) -> Self {
+        Self {
+            scalar: Some(text),
+            units: Vec::new(),
         }
-        self.charge_text(text.len())?;
-        Ok(Some(vec![self.token(text)?]))
     }
 }
 
 #[derive(Clone)]
+enum RenderedText {
+    Scalar(String),
+    Units(Vec<u16>),
+}
+
+#[derive(Clone)]
 struct RenderedToken {
-    text: String,
+    text: RenderedText,
     space: bool,
     newline: bool,
     separator: Option<String>,
@@ -1600,39 +1758,79 @@ fn format_tokens(tokens: &[RenderedToken], limit: usize) -> Result<String, Strin
     let mut text = String::new();
     let mut indent = 0usize;
     let mut line_start = true;
+    let mut pending_high = None;
     for (index, token) in tokens.iter().enumerate() {
-        if token.text == "}" {
+        let scalar = match &token.text {
+            RenderedText::Scalar(value) => Some(value.as_str()),
+            RenderedText::Units(_) => None,
+        };
+        if scalar == Some("}") {
             indent = indent.saturating_sub(1);
             if !line_start && token.newline {
                 append(&mut text, "\n", limit)?;
                 line_start = true;
             }
         }
-        if line_start && token.space {
-            for _ in 0..indent {
-                append(&mut text, "  ", limit)?;
-            }
-        } else if !line_start && token.text != ";" {
-            if token.space {
-                append(&mut text, " ", limit)?;
-            } else if let Some(separator) = &token.separator {
-                append(&mut text, separator, limit)?;
+        if pending_high.is_none() {
+            if line_start && token.space {
+                for _ in 0..indent {
+                    append(&mut text, "  ", limit)?;
+                }
+            } else if !line_start && scalar != Some(";") {
+                if token.space {
+                    append(&mut text, " ", limit)?;
+                } else if let Some(separator) = &token.separator {
+                    append(&mut text, separator, limit)?;
+                }
             }
         }
-        append(&mut text, &token.text, limit)?;
+        match &token.text {
+            RenderedText::Scalar(value) if pending_high.is_none() => {
+                append(&mut text, value, limit)?;
+            }
+            RenderedText::Scalar(_) => return Err(UNPAIRED_OUTPUT.into()),
+            RenderedText::Units(units) => {
+                append_keyword_units(&mut text, units, &mut pending_high, limit)?;
+            }
+        }
         line_start = false;
-        if token.text == "{" {
+        if scalar == Some("{") {
             indent += 1;
         }
         // Whitespace preceding the next token is governed by that actual rule's
         // hidden policy, including local hidden() fragments.
         let next_newline = tokens.get(index + 1).is_some_and(|next| next.newline);
-        if next_newline && matches!(token.text.as_str(), "{" | "}" | ";") {
+        if next_newline && matches!(scalar, Some("{" | "}" | ";")) {
             append(&mut text, "\n", limit)?;
             line_start = true;
         }
     }
+    if pending_high.is_some() {
+        return Err(UNPAIRED_OUTPUT.into());
+    }
     Ok(text)
+}
+
+const UNPAIRED_OUTPUT: &str = "Serialized keywords contain an unpaired UTF-16 surrogate";
+
+fn append_keyword_units(
+    text: &mut String,
+    units: &[u16],
+    pending_high: &mut Option<u16>,
+    limit: usize,
+) -> Result<(), String> {
+    let high = pending_high.take();
+    let units = if let Some((last @ 0xD800..=0xDBFF, prefix)) = units.split_last() {
+        *pending_high = Some(*last);
+        prefix
+    } else {
+        units
+    };
+    for scalar in char::decode_utf16(high.into_iter().chain(units.iter().copied())) {
+        let scalar = scalar.map_err(|_| UNPAIRED_OUTPUT)?;
+        append(text, scalar.encode_utf8(&mut [0; 4]), limit)?;
+    }
+    Ok(())
 }
 
 fn append(output: &mut String, text: &str, limit: usize) -> Result<(), String> {

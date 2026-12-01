@@ -1,0 +1,222 @@
+[
+  {
+    "grammar": "audit.ImplicitReferenceWithoutId.xtext",
+    "source": "grammar audit.ImplicitReferenceWithoutId hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} (members+=Type | members+=Feature)*;\nType returns k::Type: 'type' name=LABEL;\nFeature returns k::Feature: 'ref' target=[k::Type];\nterminal LABEL returns ecore::EString: ('a'..'z')+;\nterminal WS: ' '+;\n",
+    "cases": [],
+    "generation_error": "Cannot resolve implicit reference to rule 'ID'"
+  },
+  {
+    "grammar": "audit.ExplicitReferenceWithoutId.xtext",
+    "source": "grammar audit.ExplicitReferenceWithoutId hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} (members+=Type | members+=Feature)*;\nType returns k::Type: 'type' name=LABEL;\nFeature returns k::Feature: 'ref' target=[k::Type|LABEL];\nterminal LABEL returns ecore::EString: ('a'..'z')+;\nterminal WS: ' '+;\n",
+    "cases": [
+      {
+        "text": "type abc ref abc",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "abc",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ImplicitReferenceIntId.xtext",
+    "source": "grammar audit.ImplicitReferenceIntId hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} (members+=Type | members+=Feature)*;\nType returns k::Type: 'type' name=LABEL;\nFeature returns k::Feature: 'ref' target=[k::Type];\nterminal LABEL returns ecore::EString: ('0'..'9')+;\nterminal ID returns ecore::EInt: '#' ('0'..'9')+;\nterminal WS: ' '+;\n",
+    "cases": [],
+    "generation_error": "The rule 'ID' is not valid for a cross reference since it does not return an EString. You'll have to wrap it in a data type rule."
+  },
+  {
+    "grammar": "audit.ImplicitReferenceParameterizedId.xtext",
+    "source": "grammar audit.ImplicitReferenceParameterizedId hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} (members+=Type | members+=Feature)*;\nType returns k::Type: 'type' name=ID<false>;\nFeature returns k::Feature: 'ref' target=[k::Type];\nID<Flag> returns ecore::EString: (<Flag> ON | <!Flag> OFF);\nterminal ON: '#' ('a'..'z')+;\nterminal OFF: ('a'..'z')+;\nterminal WS: ' '+;\n",
+    "cases": [],
+    "generation_error": "Missing argument for parameter Flag"
+  },
+  {
+    "grammar": "audit.ImplicitReferenceLocalId.xtext",
+    "source": "grammar audit.ImplicitReferenceLocalId hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} (members+=Type | members+=Feature)*;\nType returns k::Type: 'type' name=ID;\nFeature returns k::Feature: 'ref' target=[k::Type];\nterminal ID: ('a'..'z')+;\nterminal WS: ' '+;\n",
+    "cases": [
+      {
+        "text": "type abc ref abc",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "abc",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ImplicitReferenceDatatypeId.xtext",
+    "source": "grammar audit.ImplicitReferenceDatatypeId hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} (members+=Type | members+=Feature)*;\nType returns k::Type: 'type' name=ID;\nFeature returns k::Feature: 'ref' target=[k::Type];\nID returns ecore::EString: WORD;\nterminal WORD: ('a'..'z')+;\nterminal WS: ' '+;\n",
+    "cases": [
+      {
+        "text": "type abc ref abc",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "abc",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ImplicitReferenceInheritedId.xtext",
+    "source": "grammar audit.ImplicitReferenceInheritedId with audit.ImplicitReferenceInheritedIdBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n@Override Model returns k::Model: {k::Model} (members+=Type | members+=Feature)*;\n@Override Feature returns k::Feature: 'ref' target=[k::Type];\n",
+    "cases": [
+      {
+        "text": "type abc ref abc",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "abc",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "parents": [
+      {
+        "grammar": "audit.ImplicitReferenceInheritedIdBase.xtext",
+        "source": "grammar audit.ImplicitReferenceInheritedIdBase hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} (members+=Type | members+=Feature)*;\nType returns k::Type: 'type' name=ID;\nFeature returns k::Feature: 'ref' target=[k::Type];\nterminal ID: ('a'..'z')+;\nterminal WS: ' '+;\n"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ImplicitReferenceChildId.xtext",
+    "source": "grammar audit.ImplicitReferenceChildId with audit.ImplicitReferenceChildIdBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n@Override Model returns k::Model: {k::Model} (members+=Type | members+=Feature)*;\nterminal ID: '#' ('a'..'z')+;\n",
+    "cases": [],
+    "parents": [
+      {
+        "grammar": "audit.ImplicitReferenceChildIdBase.xtext",
+        "source": "grammar audit.ImplicitReferenceChildIdBase hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} (members+=Type | members+=Feature)*;\nType returns k::Type: 'type' name=WORD;\nFeature returns k::Feature: 'ref' target=[k::Type];\nterminal WORD: ('a'..'z')+;\nterminal WS: ' '+;\n"
+      }
+    ],
+    "generation_error": "Cannot resolve implicit reference to rule 'ID'"
+  }
+]

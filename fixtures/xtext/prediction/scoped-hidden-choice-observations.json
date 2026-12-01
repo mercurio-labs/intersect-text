@@ -1,0 +1,709 @@
+[
+  {
+    "grammar": "audit.HiddenChoiceFull.xtext",
+    "source": "grammar audit.HiddenChoiceFull with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} (=> Strict | Relaxed) 'end';\nfragment Strict returns k::Model hidden(WS): 'go' 'strict' members+=Type;\nfragment Relaxed returns k::Model: 'go' 'strict' name=ID;\nType returns k::Type: name=ID;\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "go strict T end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go /* c */ strict T end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "T",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go strict /* c */ T end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "T",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "/* c */ go strict T end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go strict T /* c */ end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go strict T",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "go /* c */ strict T",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "T",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "go strict end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'go'",
+            "utf16_start": 0,
+            "utf16_end": 2
+          }
+        ]
+      },
+      {
+        "text": "go strict T end extra",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'extra' expecting EOF",
+            "utf16_start": 16,
+            "utf16_end": 21
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.HiddenChoiceFirst.xtext",
+    "source": "grammar audit.HiddenChoiceFirst with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} (-> Strict | Relaxed) 'end';\nfragment Strict returns k::Model hidden(WS): 'go' 'strict' members+=Type;\nfragment Relaxed returns k::Model: 'go' 'strict' name=ID;\nType returns k::Type: name=ID;\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "go strict T end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go /* c */ strict T end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/* c */' expecting 'strict'",
+            "utf16_start": 3,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "go strict /* c */ T end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/* c */' expecting RULE_ID",
+            "utf16_start": 10,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "/* c */ go strict T end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go strict T /* c */ end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go strict T",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "go /* c */ strict T",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/* c */' expecting 'strict'",
+            "utf16_start": 3,
+            "utf16_end": 10
+          },
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "go strict end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'go'",
+            "utf16_start": 0,
+            "utf16_end": 2
+          }
+        ]
+      },
+      {
+        "text": "go strict T end extra",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'extra' expecting EOF",
+            "utf16_start": 16,
+            "utf16_end": 21
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.HiddenChoiceNested.xtext",
+    "source": "grammar audit.HiddenChoiceNested with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} (=> Wrapper | Relaxed) 'end';\nfragment Strict returns k::Model hidden(WS): 'go' 'strict' members+=Type;\nfragment Relaxed returns k::Model: 'go' 'strict' name=ID;\nType returns k::Type: name=ID;\nfragment Wrapper returns k::Model: Strict;\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "go strict T end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go /* c */ strict T end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "T",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go strict /* c */ T end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "T",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "/* c */ go strict T end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go strict T /* c */ end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go strict T",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "go /* c */ strict T",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "T",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "go strict end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'go'",
+            "utf16_start": 0,
+            "utf16_end": 2
+          }
+        ]
+      },
+      {
+        "text": "go strict T end extra",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "T",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'extra' expecting EOF",
+            "utf16_start": 16,
+            "utf16_end": 21
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true
+  }
+]

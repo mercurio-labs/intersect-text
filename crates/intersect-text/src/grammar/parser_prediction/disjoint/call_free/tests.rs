@@ -15,6 +15,7 @@ fn program(states: Vec<State>) -> ParserPrediction {
     ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states,
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),
@@ -92,10 +93,10 @@ fn call_free_builder_observes_the_entire_body_after_tokens_and_nested_wrappers()
         body.cardinality = cardinality;
         let mut plain = base.clone();
         plain
-            .expression(&body, 0, 1, "rule/Leaf", (0, None, None), None)
+            .expression(&body, 0, 1, "rule/Leaf", (None, 0, None, None), None)
             .unwrap();
         let seen = std::cell::Cell::new(false);
-        base.expression(&body, 0, 1, "rule/Leaf", (0, None, None), Some(&seen))
+        base.expression(&body, 0, 1, "rule/Leaf", (None, 0, None, None), Some(&seen))
             .unwrap();
         assert!(seen.get());
         assert_eq!(
@@ -113,7 +114,7 @@ fn call_free_builder_observes_the_entire_body_after_tokens_and_nested_wrappers()
         0,
         1,
         "rule/Leaf",
-        (0, None, None),
+        (None, 0, None, None),
         Some(&seen),
     )
     .unwrap();

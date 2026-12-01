@@ -21,9 +21,9 @@ enum DispatchTarget<'a> {
 // canonical once/live envelopes. The outer Sequence and first Call are distinct.
 struct SuspendedExpr<'a> {
     expression: &'a Expr,
-    checkpoint: Checkpoint,
+    checkpoint: Checkpoint<'a>,
     previous_current: Option<Current>,
-    document: Option<OnceDocumentPhase<'a>>,
+    document: Option<OncePhase<'a>>,
     live: bool,
 }
 struct LeadingSequenceFrame<'a> {
@@ -54,8 +54,8 @@ enum RuleContinuation<'a> {
 
 struct DirectDispatchFrame<'a> {
     expression: &'a Expr,
-    checkpoint: Checkpoint,
-    document: Option<OnceDocumentPhase<'a>>,
+    checkpoint: Checkpoint<'a>,
+    document: Option<OncePhase<'a>>,
     previous_hidden: Option<&'a [String]>,
     previous_generic: bool,
     physical_depth: usize,
@@ -124,11 +124,7 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
         for _ in 0..5 + 3 * (1 + target.len().div_ceil(64)) {
             self.step()?;
         }
-        if child.fragment
-            || child.datatype.is_some()
-            || grammar.terminals.contains_key(target)
-            || ["ID", "STRING", "INT"].contains(&target.as_str())
-        {
+        if child.fragment || child.datatype.is_some() || grammar.is_terminal_call(target) {
             return Ok(None);
         }
         Ok(Some(match sequence {
@@ -222,13 +218,12 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
                     self.live_call_event(expression, true)?;
                     live = true;
                 }
-                document = self.begin_once_document(expression, &mut owner)?;
+                document = self.begin_once(expression, &mut owner)?;
                 self.skip_hidden()?; // canonical once_body prelude
                 Ok(())
             })();
             if let Err(error) = entered {
-                let mut failed =
-                    self.finish_once_document(expression, &mut owner, document, Err(error));
+                let mut failed = self.finish_once(expression, &mut owner, document, Err(error));
                 if live {
                     let closed = self.live_call_event(expression, false);
                     if failed.is_ok()
@@ -282,8 +277,7 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
             }
             Ok(value)
         });
-        let result =
-            self.finish_once_document(frame.expression, &mut owner, frame.document, result);
+        let result = self.finish_once(frame.expression, &mut owner, frame.document, result);
         let result = if C::LIVE_CALLERS {
             let closed = self.live_call_event(frame.expression, false);
             match (result, closed) {
@@ -333,14 +327,14 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
                 self.live_call_event(expression, true)?;
                 live_started = true;
             }
-            document = self.begin_once_document(expression, owner)?;
+            document = self.begin_once(expression, owner)?;
             document_started = true;
             self.skip_hidden()?; // SAME once_body prelude
             Ok(())
         })();
         if let Err(error) = entered {
             let mut failed = if document_started {
-                self.finish_once_document(expression, owner, document, Err(error))
+                self.finish_once(expression, owner, document, Err(error))
             } else {
                 Err(error)
             };
@@ -382,7 +376,7 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
         owner: &mut Option<Current>,
         result: Result<Value, ParseError>,
     ) -> Result<Value, ParseError> {
-        let result = self.finish_once_document(phase.expression, owner, phase.document, result);
+        let result = self.finish_once(phase.expression, owner, phase.document, result);
         let result = if phase.live {
             let closed = self.live_call_event(phase.expression, false);
             match (result, closed) {
@@ -532,7 +526,7 @@ impl<'a, S: ModelStore, C: draft::ParseContext<S>> Machine<'a, '_, S, C> {
         let mut result = loop {
             let target = match self.direct_dispatch_target(selected) {
                 Ok(Some(target)) => target,
-                Ok(None) => break self.rule_literal(selected),
+                Ok(None) => break self.rule_literal(selected, false),
                 Err(error) => break Err(error),
             };
             if let Err(error) = self.admit_direct_frame(&mut frames) {

@@ -1,0 +1,680 @@
+[
+  {
+    "grammar": "audit.ScopedCommentOptional.xtext",
+    "source": "grammar audit.ScopedCommentOptional with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedCommentOptional\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'c' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | ({Long} =>('a' Prefix? Tail));\nPrefix: 'p';\nTail hidden(WS): 'b' ML_COMMENT? 'c'?;\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root take a c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentOptional#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentOptional#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentOptional#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* gap */ c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentOptional#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* gap */ c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentOptional#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c /* after */ c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root spare a b k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentOptional#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentOptional#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right z other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Right",
+            "values": {
+              "name": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* one */ c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentOptional#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* one */ c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentOptional#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* one */ /* two */ c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentOptional#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentOptional#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentOptional#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ScopedCommentChoice.xtext",
+    "source": "grammar audit.ScopedCommentChoice with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedCommentChoice\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'c' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | ({Long} =>('a' Prefix? Tail));\nPrefix: 'p';\nTail hidden(WS): 'b' (ML_COMMENT 'c' | 'c')?;\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root take a c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentChoice#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentChoice#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentChoice#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentChoice#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentChoice#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentChoice#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* gap */ c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b /* gap */ c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentChoice#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentChoice#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c /* after */ c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root spare a b k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentChoice#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentChoice#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentChoice#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentChoice#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right z other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentChoice#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Right",
+            "values": {
+              "name": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* one */ c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b /* one */ c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentChoice#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentChoice#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b /* seen */ c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedCommentChoice#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedCommentChoice#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedCommentChoice#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

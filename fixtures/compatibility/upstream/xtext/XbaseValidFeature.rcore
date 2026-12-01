@@ -1,0 +1,22 @@
+rcore 1;
+package xtext.validFeature version "1";
+
+import model "http://www.eclipse.org/xtext/xbase/Xbase" as xbase;
+
+derive xbase.XAbstractFeatureCall.validFeature(self) -> Option<Bool> =
+    featureValidity(self);
+
+derive xbase.XConstructorCall.validFeature(self) -> Option<Bool> =
+    constructorValidity(self);
+
+fn featureValidity(call: xbase.XAbstractFeatureCall) -> Option<Bool> =
+    Some(issueFree(call.invalidFeatureIssueCode));
+
+fn constructorValidity(call: xbase.XConstructorCall) -> Option<Bool> =
+    Some(issueFree(call.invalidFeatureIssueCode));
+
+fn issueFree(issue: Option<String>) -> Bool =
+    match issue {
+        Some(raw) => raw == "",
+        None => true
+    };

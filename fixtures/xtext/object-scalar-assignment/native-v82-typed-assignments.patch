@@ -1,0 +1,480 @@
+--- a/crates/intersect-text/src/compiler_ordinary.rs
++++ b/crates/intersect-text/src/compiler_ordinary.rs
+@@ -1126,6 +1126,7 @@
+             | grammar::Profile::NativeV81
+             | grammar::Profile::NativeV82
+     );
++    package_imports.scalar_conversions = conversions;
+     package_imports.validate_authored = validate_authored;
+     package_imports.work_budget = work_budget;
+     if profile.has_terminal_cardinality_decisions() {
+--- a/crates/intersect-text/src/grammar/admission_observation/recursive_counters/tests.rs
++++ b/crates/intersect-text/src/grammar/admission_observation/recursive_counters/tests.rs
+@@ -59,6 +59,7 @@
+         parameterized_rules: Default::default(),
+         final_rules: Default::default(),
+         computed_settings: vec![],
++        assignment_conversions: Default::default(),
+         profile: crate::grammar::Profile::NativeV73,
+         name: "control".into(),
+         entry: "Entry".into(),
+--- a/crates/intersect-text/src/grammar/follow.rs
++++ b/crates/intersect-text/src/grammar/follow.rs
+@@ -1255,6 +1255,7 @@
+             parameterized_rules: Default::default(),
+             final_rules: Default::default(),
+             computed_settings: vec![],
++            assignment_conversions: Default::default(),
+             profile: Profile::NativeV31,
+             name: "FollowTest".into(),
+             entry: "F00".into(),
+--- a/crates/intersect-text/src/grammar/follow_summary_tests.rs
++++ b/crates/intersect-text/src/grammar/follow_summary_tests.rs
+@@ -18,6 +18,7 @@
+         parameterized_rules: Default::default(),
+         final_rules: Default::default(),
+         computed_settings: vec![],
++        assignment_conversions: Default::default(),
+         profile: Profile::NativeV70,
+         name: "Summaries".into(),
+         entry: "F".into(),
+--- a/crates/intersect-text/src/grammar/fragment_call_observation_tests.rs
++++ b/crates/intersect-text/src/grammar/fragment_call_observation_tests.rs
+@@ -185,6 +185,7 @@
+             parameterized_rules: Default::default(),
+             final_rules: Default::default(),
+             computed_settings: vec![],
++            assignment_conversions: Default::default(),
+             profile: Profile::NativeV69,
+             name: "CallObservation".into(),
+             entry: "A".into(),
+--- a/crates/intersect-text/src/grammar/fragment_call_summaries_tests.rs
++++ b/crates/intersect-text/src/grammar/fragment_call_summaries_tests.rs
+@@ -35,6 +35,7 @@
+         parameterized_rules: Default::default(),
+         final_rules: Default::default(),
+         computed_settings: vec![],
++        assignment_conversions: Default::default(),
+         profile,
+         name: "SharedCalls".into(),
+         entry: "A".into(),
+--- a/crates/intersect-text/src/grammar/nullable_repetition.rs
++++ b/crates/intersect-text/src/grammar/nullable_repetition.rs
+@@ -635,6 +635,7 @@
+             parameterized_rules: Default::default(),
+             final_rules: Default::default(),
+             computed_settings: vec![],
++            assignment_conversions: Default::default(),
+         }
+     }
+     fn wrap_repeat(grammar: &mut Grammar) {
+--- a/crates/intersect-text/src/grammar/parser_prediction/runtime_guarded.rs
++++ b/crates/intersect-text/src/grammar/parser_prediction/runtime_guarded.rs
+@@ -352,7 +352,7 @@
+     const LIMIT: usize = 1_048_576;
+     const MAX_KEYS: usize = 4096;
+     // New direct heap payload plus the owning handle; no transitive buffer clone.
+-    const OWNER_BYTES: usize = intersect_model::logical_size!(crate::package::Package, 1728)
++    const OWNER_BYTES: usize = intersect_model::logical_size!(crate::package::Package, 1752)
+         + intersect_model::logical_size!(Box<crate::package::Package>, 8);
+     // Fixed prepaid operations, detailed in owner-accounting.md. No key walk or
+     // variable inspection is permitted in final publication.
+--- a/crates/intersect-text/src/grammar/parser_prediction.rs
++++ b/crates/intersect-text/src/grammar/parser_prediction.rs
+@@ -7713,6 +7713,7 @@
+             parameterized_rules: Default::default(),
+             final_rules: Default::default(),
+             computed_settings: Vec::new(),
++            assignment_conversions: Default::default(),
+             profile: Profile::NativeV5,
+             name: "PredictionTest".into(),
+             entry: "Entry".into(),
+--- a/crates/intersect-text/src/grammar/sources.rs
++++ b/crates/intersect-text/src/grammar/sources.rs
+@@ -886,6 +886,7 @@
+                 .clone();
+         }
+     }
++    grammar.admit_assignment_conversions(schema, state.package_imports.scalar_conversions);
+     if !state.contracts.is_empty() {
+         let producer = state
+             .package_imports
+--- a/crates/intersect-text/src/grammar.rs
++++ b/crates/intersect-text/src/grammar.rs
+@@ -69,6 +69,7 @@
+ use intersect_model::definitions::model_definition::StructureContext;
+ use intersect_model::definitions::schema::Diagnostic;
+ use intersect_model::definitions::schema::Schema;
++use intersect_model::definitions::scalars::Builtin;
+ pub use keywords::PunctuationKeywords;
+ pub use lexer_prediction::PreparedLexicalInitial;
+ pub use lexer_prediction::{Alternative as LexicalAlternative, LexerPrediction};
+@@ -96,6 +97,7 @@
+     /// Explicit grammar-analysis work grant copied onto every parsed grammar.
+     /// Defaults to `GrammarAnalysisWorkBudget::default()`.
+     pub work_budget: GrammarAnalysisWorkBudget,
++    pub(crate) scalar_conversions: Option<&'policy intersect_model::definitions::conversion::ConversionRegistry<'policy>>,
+ }
+ #[cfg(test)]
+ #[path = "grammar/backend_test_support.rs"]
+@@ -2127,6 +2129,8 @@
+     /// Required executable contracts; serialization does not install providers.
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     pub computed_settings: Vec<intersect_model::definitions::setting::ComputedSettingContract>,
++    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
++    pub(crate) assignment_conversions: BTreeMap<String, AssignmentConversion>,
+     pub profile: Profile,
+     pub name: String,
+     pub entry: String,
+@@ -2152,6 +2156,12 @@
+     pub shadowed_declarations:
+         BTreeMap<String, Vec<intersect_model::definitions::bundle::SourceSpan>>,
+ }
++#[derive(Clone, Debug, Serialize, Deserialize)]
++pub(crate) struct AssignmentConversion {
++    pub contract: intersect_model::definitions::conversion::ConversionContract,
++    pub sources: Vec<Builtin>,
++}
++
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ pub enum Datatype {
+     EString,
+@@ -5264,6 +5274,7 @@
+     contracts: Vec<intersect_model::definitions::setting::ComputedSettingContract>,
+     package_imports: std::rc::Rc<PackageImports<'_>>,
+ ) -> Result<Grammar, Diagnostic> {
++    let registry = package_imports.scalar_conversions;
+     let (mut grammar, _, spans, at, singleton_ranges) = parse_declarations_with_singletons(
+         source,
+         schema,
+@@ -5274,6 +5285,7 @@
+         package_imports,
+     )?;
+     grammar.computed_settings = contracts;
++    grammar.admit_assignment_conversions(schema, registry);
+     if profile.has_rule_conversions() {
+         let source = intersect_model::definitions::bundle::DefinitionSource::new(
+             "xtext",
+@@ -6442,6 +6454,7 @@
+             parameterized_rules: BTreeSet::new(),
+             final_rules,
+             computed_settings: Vec::new(),
++            assignment_conversions: BTreeMap::new(),
+             profile,
+             name,
+             entry,
+@@ -8107,8 +8120,9 @@
+                                 )
+                         })))
+                 || !field.changeable
+-                || !schema
+-                    .runtime_attribute_lexical_target(class, feature)?
++                || !((schema.feature_domains(class, feature).is_empty()
++                    && grammar.converts_assignment(field, Builtin::EBoolean))
++                    || schema.runtime_attribute_lexical_target(class, feature)?
+                     .and_then(|target| {
+                         assignment_target_codec(schema, field, target, grammar.profile)
+                     })
+@@ -8118,7 +8132,7 @@
+                             target,
+                             intersect_model::definitions::scalars::Builtin::EBoolean,
+                         )
+-                    })
++                    }))
+             {
+                 return Err(format!(
+                     "Boolean assignment requires a writable single EBoolean attribute: {class}.{feature}"
+@@ -8166,6 +8180,60 @@
+         Kind::UnitLiteral(_) => {}
+     }
+     Ok(())
++}
++
++impl Grammar {
++    fn admit_assignment_conversions(
++        &mut self, schema: &Schema,
++        registry: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
++    ) {
++        let Some(registry) = registry.filter(|_| self.profile == Profile::NativeV82) else { return };
++        use Builtin::*;
++        const SCALARS: &[Builtin] = &[
++            EDate, EByteArray, EChar, ECharacterObject, EBigDecimal, EBigInteger,
++            EString, EBoolean, EByte, EShort, EInt, ELong, EBooleanObject,
++            EByteObject, EShortObject, EIntegerObject, ELongObject, EFloat, EDouble,
++            EFloatObject, EDoubleObject,
++        ];
++        for (key, target) in &schema.datatypes {
++            if target.codec().is_ok() {
++                continue;
++            }
++            let Ok(contract) = registry.require(target) else {
++                continue;
++            };
++            let inputs: Vec<_> = SCALARS.iter().copied()
++                .filter(|source| registry.supports_scalar_conversion(target, *source) == Ok(true))
++                .collect();
++            if !inputs.is_empty() {
++                self.assignment_conversions.insert(key.clone(), AssignmentConversion {
++                    contract: contract.clone(),
++                    sources: inputs,
++                });
++            }
++        }
++    }
++
++    fn converts_assignment(&self, field: &intersect_model::definitions::schema::Feature, source: Builtin) -> bool {
++        self.profile == Profile::NativeV82 && field.datatype.is_some()
++            && self.assignment_conversions.get(&field.target).is_some_and(|binding| binding.sources.contains(&source))
++    }
++
++    pub(crate) fn assignment_source_codec(&self, schema: &Schema, name: &str) -> Option<Builtin> {
++        let declared = self.rules.get(name).map(|rule| (rule.datatype, rule.nominal_return.as_ref()))
++            .or_else(|| self.terminals.get(name).map(|terminal| (Some(terminal.datatype), terminal.nominal_return.as_ref())));
++        match declared {
++            Some((Some(Datatype::Nominal), Some(id))) => schema.datatypes.values()
++                .find(|datatype| datatype.declaration() == id)?.codec().ok(),
++            Some((Some(Datatype::Builtin(codec)), _)) => Some(codec),
++            Some((Some(Datatype::EInt), _)) => Some(Builtin::EInt),
++            Some((Some(Datatype::EString), _)) => Some(Builtin::EString),
++            Some((Some(Datatype::EBoolean), _)) => Some(Builtin::EBoolean),
++            Some((Some(Datatype::EDouble), _)) => Some(Builtin::EDouble),
++            None if self.is_terminal_call(name) => Some(if name == "INT" { Builtin::EInt } else { Builtin::EString }),
++            _ => None,
++        }
++    }
+ }
+ 
+ fn assignment_target_codec(
+@@ -8205,7 +8273,8 @@
+         datatype.codec().ok()
+     };
+     let scalar_matches = |source| {
+-        assignment_target_codec(schema, field, &field.target, grammar.profile).is_some_and(
++        (schema.feature_domains(class, feature).is_empty() && grammar.converts_assignment(field, source))
++            || assignment_target_codec(schema, field, &field.target, grammar.profile).is_some_and(
+             |target| {
+                 crate::rule_conversion::scalar_assignment_matches(grammar.profile, target, source)
+             },
+--- a/crates/intersect-text/src/inference.rs
++++ b/crates/intersect-text/src/inference.rs
+@@ -2311,23 +2311,46 @@
+             .is_some_and(|(left, right)| left == right)
+     }
+ 
++    fn typed_assignment_target(
++        &self,
++        owner: &TypeId,
++        name: &str,
++    ) -> Option<&intersect_model::definitions::datatypes::Datatype> {
++        let (index, class) = self.types.get(owner)?.imported.as_ref()?;
++        let schema = &self.imports[*index];
++        if !schema.feature_domains(class, name).is_empty() {
++            return None;
++        }
++        let field = schema.effective_feature(class, name).ok()?.feature;
++        let datatype = schema.datatypes.get(&field.target)?;
++        (Some(datatype.declaration()) == field.datatype.as_ref() && datatype.codec().is_err())
++            .then_some(datatype)
++    }
++
+     // Imported features retain their authored uniqueness. The grammar's +=
+     // creation default is not an additional constraint on that sealed feature.
+     fn imported_assignment_shape(
+         &self,
++        owner: &TypeId,
+         expected: &Feature,
+         actual: &Feature,
+         allow_reference_top_subtypes: bool,
+     ) -> bool {
+         let compatible_scalar = || {
+-            self.scalar_assignment_codec(&expected.target)
+-                .zip(self.scalar_assignment_codec(&actual.target))
+-                .is_some_and(|(target, source)| {
+-                    crate::rule_conversion::scalar_assignment_matches(
+-                        grammar::Profile::NativeV82,
+-                        target,
+-                        source,
+-                    )
++            let Some(source) = self.scalar_assignment_codec(&actual.target) else {
++                return false;
++            };
++            if let Some(target) = self.scalar_assignment_codec(&expected.target) {
++                return crate::rule_conversion::scalar_assignment_matches(
++                    grammar::Profile::NativeV82,
++                    target,
++                    source,
++                );
++            }
++            self.conversions
++                .zip(self.typed_assignment_target(owner, &expected.name))
++                .is_some_and(|(registry, target)| {
++                    registry.supports_scalar_conversion(target, source) == Ok(true)
+                 })
+         };
+         if expected.same_shape(actual)
+@@ -2396,10 +2419,26 @@
+             let existing = self
+                 .imported_feature(owner, &feature.name)?
+                 .ok_or_else(|| self.at(element, "Cannot add a feature to an imported class"))?;
+-            if (self.imported_assignment_compatibility
+-                && !self.imported_assignment_is_writable(owner, &feature.name)?)
+-                || !self.imported_assignment_shape(&existing, &feature, true)
+-            {
++            let writable = !self.imported_assignment_compatibility
++                || self.imported_assignment_is_writable(owner, &feature.name)?;
++            if !writable || !self.imported_assignment_shape(owner, &existing, &feature, true) {
++                if self.imported_assignment_compatibility
++                    && writable
++                    && self.conversions.is_none()
++                    && existing.target != feature.target
++                    && !existing.reference
++                    && !feature.reference
++                    && !existing.containment
++                    && !feature.containment
++                    && existing.many == feature.many
++                    && self.scalar_assignment_codec(&feature.target).is_some()
++                    && self.typed_assignment_target(owner, &feature.name).is_some()
++                {
++                    return Err(self.at(
++                        element,
++                        "Explicit conversion registry required for typed assignment",
++                    ));
++                }
+                 return Err(self.at(
+                     element,
+                     "Grammar assignment conflicts with the imported feature",
+@@ -2415,7 +2454,7 @@
+                 .schema_feature(schema, key, &feature.name)?
+                 .is_some_and(|existing| {
+                     if self.coalesce_generated_features && feature.reference {
+-                        self.imported_assignment_shape(&existing, &feature, false)
++                        self.imported_assignment_shape(owner, &existing, &feature, false)
+                     } else {
+                         existing.same_shape(&feature)
+                     }
+--- a/crates/intersect-text/src/lib.rs
++++ b/crates/intersect-text/src/lib.rs
+@@ -4745,6 +4745,7 @@
+         class: &str,
+         feature: &str,
+         value: Value,
++        source_codec: Option<intersect_model::definitions::scalars::Builtin>,
+     ) -> Result<Value, ParseError> {
+         use intersect_model::definitions::datatypes::DatatypeValue;
+ 
+@@ -4772,14 +4773,14 @@
+             .get(class)
+             .and_then(|fields| fields.get(feature))
+             .and_then(|field| field.datatype.as_ref())
+-            .and_then(|key| schema.datatypes.get(key));
++            .and_then(|key| Some((key, schema.datatypes.get(key)?)));
+         let payload = if value.get("kind").and_then(Value::as_str) == Some("datatype") {
+             let nominal: DatatypeValue = serde_json::from_value(value.clone())
+                 .map_err(|error| ParseError::Storage(error.to_string()))?;
+             let DatatypeValue::Datatype {
+                 datatype: source, ..
+             } = &nominal;
+-            if target.is_some_and(|target| target.declaration() == source) {
++            if target.is_some_and(|(_, target)| target.declaration() == source) {
+                 return Ok(value);
+             }
+             let source = schema
+@@ -4796,7 +4797,18 @@
+         } else {
+             return Ok(value);
+         };
+-        if let Some(target) = target {
++        if let Some((key, target)) = target {
++            if let Some(source) = source_codec
++                && let Some(binding) = self.package.grammar().and_then(|grammar| grammar.assignment_conversions.get(key))
++                && binding.sources.contains(&source)
++            {
++                let registry = self.conversions.ok_or_else(|| ParseError::Storage("Typed assignment requires the selected conversion registry".into()))?;
++                if !registry.contains_contract(&binding.contract).map_err(ParseError::Storage)? {
++                    return Err(ParseError::Storage("Typed assignment conversion differs from the admitted contract".into()));
++                }
++                let value = registry.convert_scalar(target, source, &payload).map_err(ParseError::Storage)?;
++                return serde_json::to_value(value).map_err(|error| ParseError::Storage(error.to_string()));
++            }
+             let bound = target.bind_value(payload).map_err(ParseError::Storage)?;
+             serde_json::to_value(bound).map_err(|error| ParseError::Storage(error.to_string()))
+         } else {
+@@ -4818,7 +4830,12 @@
+             .class(&self.identity(owner))
+             .map_err(ParseError::Storage)?
+             .ok_or_else(|| ParseError::Storage("Missing parser owner".into()))?;
+-        self.rebind_nominal_assignment(&class, feature, value)
++        let source = if value.is_boolean() {
++            intersect_model::definitions::scalars::Builtin::EBoolean
++        } else {
++            intersect_model::definitions::scalars::Builtin::EString
++        };
++        self.rebind_nominal_assignment(&class, feature, value, Some(source))
+     }
+ 
+     fn assignment_lexical_type(
+@@ -4835,6 +4852,14 @@
+             return target.cloned();
+         }
+         let schema = self.package.schema();
++        if let Some(target) = target.and_then(|target| target.datatype.as_ref())
++            && let Some(grammar) = self.package.grammar()
++            && let Some(source) = grammar.assignment_source_codec(schema, terminal)
++            && grammar.assignment_conversions.get(target).is_some_and(|binding| binding.sources.contains(&source))
++        {
++            // A typed conversion consumes the declared terminal value.
++            return None;
++        }
+         let nominal_source = self
+             .package
+             .grammar()
+@@ -5889,7 +5914,10 @@
+                         }
+                         parsed
+                     };
+-                    self.rebind_nominal_assignment(&owner_class, feature, value)?
++                    let source_codec = grammar.and_then(|grammar| {
++                        grammar.assignment_source_codec(self.package.schema(), name)
++                    });
++                    self.rebind_nominal_assignment(&owner_class, feature, value, source_codec)?
+                 } else if matches!(value.kind, Kind::Literal(_) | Kind::UnitLiteral(_)) {
+                     let parsed = match (&value.kind, prefetched_span) {
+                         (Kind::Literal(_), Some((start, end))) => {
+--- a/crates/intersect-text/src/package.rs
++++ b/crates/intersect-text/src/package.rs
+@@ -307,9 +307,9 @@
+ // Logical accounting uses the portable 64-bit charge on both targets.
+ const _: () = {
+     let expected = if cfg!(target_pointer_width = "64") {
+-        1736
++        1760
+     } else {
+-        880
++        892
+     };
+     assert!(std::mem::size_of::<Package>() + std::mem::size_of::<Box<Package>>() == expected);
+ };
+--- a/crates/intersect-text/src/grammar/parser_prediction/full_layout_tests.rs
++++ b/crates/intersect-text/src/grammar/parser_prediction/full_layout_tests.rs
+@@ -278,7 +278,9 @@
+                 - size_of::<Option<Box<runtime_guarded::Requirement>>>()
+                 - size_of::<Option<usize>>()
+                 - size_of::<crate::grammar::GrammarAnalysisWorkBudget>()
+-                - size_of::<BTreeMap<String, String>>() - size_of::<Option<u32>>(),
++                - size_of::<BTreeMap<String, String>>()
++                - size_of::<Option<u32>>()
++                - size_of::<BTreeMap<String, crate::grammar::AssignmentConversion>>(),
+             size_of::<LegacyGrammar>(),
+         ),
+         (
+@@ -314,7 +316,9 @@
+                 + size_of::<Option<Box<runtime_guarded::Requirement>>>()
+                 + size_of::<Option<usize>>()
+                 + size_of::<crate::grammar::GrammarAnalysisWorkBudget>()
+-                + size_of::<BTreeMap<String, String>>() + size_of::<Option<u32>>()
++                + size_of::<BTreeMap<String, String>>()
++                + size_of::<Option<u32>>()
++                + size_of::<BTreeMap<String, crate::grammar::AssignmentConversion>>()
+     );
+     let pairs = layout_pairs();
+     let mut i = 0;

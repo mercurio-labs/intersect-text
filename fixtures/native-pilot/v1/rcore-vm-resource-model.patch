@@ -1,0 +1,243 @@
+--- a/crates/intersect-model/src/rcore_behavior_functions_inputs.rs
++++ b/crates/intersect-model/src/rcore_behavior_functions_inputs.rs
+@@ -23,6 +23,13 @@
+     fn source_scope(_: &Self::Domains) -> bool {
+         false
+     }
++    fn direct_resource(
++        _: &State<'_, '_, '_, Self>,
++        _: super::values::Id,
++        _: &SourceSpan,
++    ) -> Result<Option<String>> {
++        Ok(None)
++    }
+     fn direct_ownership(
+         _: &State<'_, '_, '_, Self>,
+         _: &str,
+@@ -232,6 +239,13 @@
+ pub(crate) trait BorrowedInputAuthority {
+     fn source_scope(&self) -> bool {
+         false
++    }
++    fn direct_resource(
++        &self,
++        _: &str,
++        _: &InvocationContext<'_>,
++    ) -> std::result::Result<Option<String>, String> {
++        Ok(None)
+     }
+     fn direct_ownership(
+         &self,
+@@ -322,6 +336,23 @@
+     type Pending = BorrowedPending<'input>;
+     fn source_scope(domains: &Self::Domains) -> bool {
+         domains.inputs.source_scope()
++    }
++    fn direct_resource(
++        state: &State<'_, '_, '_, Self>,
++        receiver: super::values::Id,
++        span: &SourceSpan,
++    ) -> Result<Option<String>> {
++        if !state.data.domains.inputs.source_scope() {
++            return Ok(None);
++        }
++        let (_, object) = borrowed_stored(state, receiver, span)?;
++        let observation = state.invocation_observation(Some(span))?;
++        state
++            .data
++            .domains
++            .inputs
++            .direct_resource(object, &observation)
++            .map_err(|error| state.provider_error(error, Some(span)))
+     }
+     fn direct_ownership(
+         state: &State<'_, '_, '_, Self>,
+--- a/crates/intersect-model/src/rcore_behavior_functions_machine.rs
++++ b/crates/intersect-model/src/rcore_behavior_functions_machine.rs
+@@ -1127,11 +1127,15 @@
+                                     .and_then(serde_json::Value::as_str)
+                                     .map(str::to_owned),
+                                 (TextOp::Resource, Data::Model(_)) => {
+-                                    return Err(self.error(
+-                                        ExecutionErrorKind::Unsupported,
+-                                        "resource is available only on the direct executor",
+-                                        Some(ins.span),
+-                                    ));
++                                    Some(I::direct_resource(self, operand, ins.span)?.ok_or_else(
++                                        || {
++                                            self.error(
++                                            ExecutionErrorKind::Unsupported,
++                                            "resource requires an object resource read capability",
++                                            Some(ins.span),
++                                        )
++                                        },
++                                    )?)
+                                 }
+                                 _ => None,
+                             };
+--- a/crates/intersect-model/src/scope_runtime.rs
++++ b/crates/intersect-model/src/scope_runtime.rs
+@@ -53,6 +53,14 @@
+ pub trait ScopeRead {
+     fn check(&self, observation: &InvocationContext<'_>) -> Result<(), String>;
+     fn class(&self, object: &str, observation: &InvocationContext<'_>) -> Result<String, String>;
++    /// Source URI from the same read capability that admitted the object.
++    fn resource<'a>(
++        &'a self,
++        _: &str,
++        _: &InvocationContext<'_>,
++    ) -> Result<Option<&'a str>, String> {
++        Ok(None)
++    }
+     fn singular(
+         &self,
+         object: &str,
+@@ -371,6 +379,20 @@
+ impl BorrowedInputAuthority for Authority<'_, '_> {
+     fn source_scope(&self) -> bool {
+         true
++    }
++    fn direct_resource(
++        &self,
++        object: &str,
++        observation: &InvocationContext<'_>,
++    ) -> Result<Option<String>, String> {
++        self.check(observation)?;
++        let uri = self.read.resource(object, observation)?;
++        if let Some(uri) = uri {
++            observation.work(uri.len().div_ceil(64))?;
++            observation.retain_storage(uri.len())?;
++        }
++        self.check(observation)?;
++        Ok(uri.map(str::to_owned))
+     }
+     fn direct_ownership(
+         &self,
+--- a/crates/intersect-model/src/frozen_scopes.rs
++++ b/crates/intersect-model/src/frozen_scopes.rs
+@@ -918,6 +918,14 @@
+ }
+ 
+ impl<R: IndexedScopeRead + ?Sized> ScopeRead for StoredScopeRead<'_, R> {
++    fn resource<'a>(
++        &'a self,
++        object: &str,
++        observation: &InvocationContext<'_>,
++    ) -> Result<Option<&'a str>, String> {
++        observation.work(1)?;
++        Ok(self.view.resource(self.object(object)?))
++    }
+     fn check(&self, observation: &InvocationContext<'_>) -> Result<(), String> {
+         // The link view cannot change during the phase; only cancellation applies.
+         observation.checkpoint()
+--- a/crates/intersect-model/tests/frozen_validate.rs
++++ b/crates/intersect-model/tests/frozen_validate.rs
+@@ -504,14 +504,14 @@
+   bind validate m.Owner = check_targets;
+   bind validate m.PayloadReader = read_payload;
+   fn check_targets(o:m.Owner)->Sequence<Issue> =
+-    o.targets.flatMap(|t| specific(t)).concat(optional_target(o));
++    o.targets.flatMap(|t| specific(t, resource(o))).concat(optional_target(o));
+   fn optional_target(o:m.Owner)->Sequence<Issue> = match o.target {
+-    Some(t) => specific(t),
++    Some(t) => specific(t, resource(o)),
+     None => []
+   };
+-  fn specific(t:m.Base)->Sequence<Issue> = match t {
++  fn specific(t:m.Base, uri:String)->Sequence<Issue> = match t {
+     _: m.Specific => [],
+-    _ => [issue("error", "test.nonSpecific", "Requires a specific target")]
++    _ => [issue("error", "test.nonSpecific", uri)]
+   };
+   fn read_payload(o:m.PayloadReader)->Sequence<Issue> = match o.target.label {
+     Some(_) => [issue("info", "test.label", "Has a label")],
+@@ -549,7 +549,7 @@
+         .feature(payload, "target")
+         .ok_or("missing payload target")?;
+     let mut b = ModelBuilder::new(mm.clone());
+-    let checked = b.create("checked", owner, "memory:r").map_err(err)?;
++    let checked = b.create("checked", owner, "memory:/é-🚀").map_err(err)?;
+     let missing = b.create("missing", payload, "memory:r").map_err(err)?;
+     let errored = b.create("errored", owner, "memory:r").map_err(err)?;
+     let empty = b.create("empty", owner, "memory:r").map_err(err)?;
+@@ -572,44 +572,42 @@
+                 .with_execution(mode),
+         ));
+     }
+-    let linked =
+-        b.link_with_failure_view(
+-            &|view: &intersect_model::core::frozen::LinkView<'_>, _, _, name: &str| {
+-                if name == "resolver-failed" {
+-                    Err(FrozenError::Scope("resolver failed".into()))
+-                } else {
+-                    Ok(view.lookup(name))
+-                }
+-            },
+-            |view, diagnostics| {
+-                assert_eq!(diagnostics.len(), 4);
+-                assert_eq!(view.item(checked, targets, 0), Err(LinkError::Unresolved));
+-                for (mode, scopes) in &policies {
+-                    assert!(scopes.issues(view, checked).is_err(), "{mode:?}");
+-                    let issues = scopes
+-                        .check_with_declared_proxy_types(view, [checked, empty])
+-                        .unwrap_or_else(|error| panic!("{mode:?}: {error}"));
+-                    assert_eq!(issues.len(), 2, "{mode:?}: {issues:?}");
+-                    assert!(
+-                        issues.iter().all(|issue| issue.object == checked
+-                            && issue.issue.code == "test.nonSpecific")
+-                    );
+-                    assert!(
+-                        scopes
+-                            .check_with_declared_proxy_types(view, [missing])
+-                            .is_err(),
+-                        "{mode:?}"
+-                    );
+-                    assert!(
+-                        scopes
+-                            .check_with_declared_proxy_types(view, [errored])
+-                            .is_err(),
+-                        "{mode:?}"
+-                    );
+-                }
+-                assert_eq!(view.value(checked, target), Err(LinkError::Unresolved));
+-            },
+-        );
++    let linked = b.link_with_failure_view(
++        &|view: &intersect_model::core::frozen::LinkView<'_>, _, _, name: &str| {
++            if name == "resolver-failed" {
++                Err(FrozenError::Scope("resolver failed".into()))
++            } else {
++                Ok(view.lookup(name))
++            }
++        },
++        |view, diagnostics| {
++            assert_eq!(diagnostics.len(), 4);
++            assert_eq!(view.item(checked, targets, 0), Err(LinkError::Unresolved));
++            for (mode, scopes) in &policies {
++                assert!(scopes.issues(view, checked).is_err(), "{mode:?}");
++                let issues = scopes
++                    .check_with_declared_proxy_types(view, [checked, empty])
++                    .unwrap_or_else(|error| panic!("{mode:?}: {error}"));
++                assert_eq!(issues.len(), 2, "{mode:?}: {issues:?}");
++                assert!(issues.iter().all(|issue| issue.object == checked
++                    && issue.issue.code == "test.nonSpecific"
++                    && issue.issue.message == "memory:/é-🚀"));
++                assert!(
++                    scopes
++                        .check_with_declared_proxy_types(view, [missing])
++                        .is_err(),
++                    "{mode:?}"
++                );
++                assert!(
++                    scopes
++                        .check_with_declared_proxy_types(view, [errored])
++                        .is_err(),
++                    "{mode:?}"
++                );
++            }
++            assert_eq!(view.value(checked, target), Err(LinkError::Unresolved));
++        },
++    );
+     assert!(linked.is_err());
+     Ok(())
+ }

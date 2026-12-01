@@ -1,0 +1,64 @@
+--- a/crates/intersect-kerml/src/frozen_load.rs
++++ b/crates/intersect-kerml/src/frozen_load.rs
+@@ -589,7 +589,7 @@
+             })
+             .collect()
+     };
+-    let outcomes = RefCell::new(Vec::<LoadDiagnostic>::new());
++    let outcomes = RefCell::new(Vec::new());
+     let counts = RefCell::new((0usize, 0usize));
+     let resolve = |view: &LinkView<'_>,
+                    owner: ObjId,
+@@ -631,7 +631,10 @@
+                     diagnostic.end = Some(end);
+                 }
+             }
+-            outcomes.borrow_mut().push(diagnostic);
++            diagnostic.code = Some("Unresolved".to_owned());
++            diagnostic.feature = Some(feature.to_owned());
++            let key = (owner.to_owned(), feature.to_owned(), spelling.to_owned());
++            outcomes.borrow_mut().push((key, diagnostic));
+         }
+         Ok(target)
+     };
+@@ -657,7 +660,11 @@
+     };
+     let linked = builder.link(&SourceLocatedResolver(resolve));
+     observe("link_end");
+-    diagnostics.extend(outcomes.into_inner());
++    let mut reported = BTreeMap::new();
++    for (key, diagnostic) in outcomes.into_inner() {
++        *reported.entry(key).or_insert(0usize) += 1;
++        diagnostics.push(diagnostic);
++    }
+     let (references, resolved) = counts.into_inner();
+     let result = |model: Option<FrozenModel>, diagnostics: Vec<LoadDiagnostic>| FrozenLoad {
+         model,
+@@ -667,7 +674,26 @@
+     };
+     let linked = match linked {
+         Ok(linked) => linked,
+-        Err(found) => {
++        Err(mut found) => {
++            // Model records the unresolved proxy even when the resolver has
++            // already reported it. Consume one record per occurrence and
++            // carry through distinct failures, including reference cycles.
++            found.0.retain(|violation| {
++                let Violation::Unresolved {
++                    object,
++                    feature,
++                    spelling,
++                } = violation
++                else {
++                    return true;
++                };
++                let key = (object.clone(), feature.clone(), spelling.clone());
++                let Some(count) = reported.get_mut(&key).filter(|count| **count > 0) else {
++                    return true;
++                };
++                *count -= 1;
++                false
++            });
+             diagnostics.extend(violations(LoadPhase::Link, &found.0));
+             return Ok(result(None, diagnostics));
+         }

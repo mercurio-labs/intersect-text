@@ -1,0 +1,149 @@
+[
+  {
+    "grammar": "audit.DisabledInstantiationFalseAmbiguous.xtext",
+    "source": "grammar audit.DisabledInstantiationFalseAmbiguous with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} name=ID (<false> members+=Target<true>) 'end';\nTarget<P> returns k::Type: {k::Type} (<P> ('a' | 'a')) 'stop';\n",
+    "cases": [
+      {
+        "text": "a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "a",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 1,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 1,
+            "utf16_end": 2,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 2,
+            "utf16_end": 5,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "word end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "word",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "word",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 8,
+            "syntax_error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DisabledInstantiationTrueAmbiguous.xtext",
+    "source": "grammar audit.DisabledInstantiationTrueAmbiguous with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} (<true> members+=Target<true>) 'end';\nTarget<P> returns k::Type: {k::Type} (<P> ('a' | 'a')) 'stop';\n",
+    "cases": [],
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    }
+  },
+  {
+    "grammar": "audit.DisabledInstantiationFalseLeftRecursion.xtext",
+    "source": "grammar audit.DisabledInstantiationFalseLeftRecursion with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} (<false> members+=Target<true>) 'end';\nTarget<P> returns k::Type: ((<P> Target<true>) | {k::Type} 'stop');\n",
+    "cases": [],
+    "generation_error": "The rule 'Target' is left recursive."
+  },
+  {
+    "grammar": "audit.DisabledInstantiationNested.xtext",
+    "source": "grammar audit.DisabledInstantiationNested with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} name=ID (<false> (<true> members+=Target<true>)) 'end';\nTarget<P> returns k::Type: {k::Type} (<P> ('a' | 'a')) 'stop';\n",
+    "cases": [
+      {
+        "text": "a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "a",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 1,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 1,
+            "utf16_end": 2,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 2,
+            "utf16_end": 5,
+            "syntax_error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DisabledInstantiationOtherLiveCaller.xtext",
+    "source": "grammar audit.DisabledInstantiationOtherLiveCaller with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} name=ID (<false> members+=Target<true>) 'end';\nUnused<Q> returns k::Type: (<Q> Target<true>) 'suffix';\nTarget<P> returns k::Type: {k::Type} (<P> ('a' | 'a')) 'stop';\n",
+    "cases": [],
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    }
+  }
+]

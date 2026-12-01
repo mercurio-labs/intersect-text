@@ -1,0 +1,129 @@
+[
+  {
+    "grammar": "example.Catalog.xtext",
+    "source": "grammar example.Catalog with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:example:catalog:1\" as cat\n\nModel returns cat::Model:\n  {cat::Model} imports+=Import* elements+=Element*;\n\nImport returns cat::Import:\n  'import' importedNamespace=QualifiedNameWithWildcard;\n\nElement returns cat::Element:\n  Package | DataType | Entity;\n\nPackage returns cat::Package:\n  'package' name=QualifiedName '{' elements+=Element* '}';\n\nDataType returns cat::DataType:\n  'datatype' name=ID;\n\nEntity returns cat::Entity:\n  'entity' name=ID ('extends' superType=[cat::Entity|QualifiedName])? '{'\n    features+=Feature*\n  '}';\n\nFeature returns cat::Feature:\n  (many?='many')? name=ID ':' type=[cat::Type|QualifiedName];\n\nQualifiedName:\n  ID ('.' ID)*;\n\nQualifiedNameWithWildcard:\n  QualifiedName '.*'?;\n",
+    "metamodel": "catalog.ecore",
+    "namespace": "urn:intersect:example:catalog:1",
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "resource_link_projection": {
+      "owner_class": "Entity",
+      "feature": "superType"
+    },
+    "cases": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "package base.types {\n  datatype String\n  datatype Int\n}\npackage base {\n  entity Named {\n    name : types.String\n  }\n}\n",
+          "import base.types.*\nimport base.Named\npackage shop {\n  entity Customer extends Named {\n    age : Int\n    many orders : Order\n  }\n  entity Order {\n    customer : Customer\n    total : base.types.Int\n  }\n  package billing {\n    entity Invoice extends shop.Order {\n      number : String\n      buyer : Customer\n    }\n  }\n}\n"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "Named",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Customer",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "Named",
+              "class": "Entity",
+              "ordinal": 5
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Order",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Invoice",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": "Order",
+              "class": "Entity",
+              "ordinal": 7
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package lib { entity Base {} }",
+          "import lib.Base package app { entity Child extends Base {} }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "Base",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "Base",
+              "class": "Entity",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package lib { entity Base {} }",
+          "package app { entity Child extends lib.Base {} }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "Base",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "Base",
+              "class": "Entity",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package lib { entity Base {} }",
+          "package app { entity Child extends Base {} }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "Base",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "Child",
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "start": 35,
+            "end": 39
+          }
+        ]
+      }
+    ]
+  }
+]

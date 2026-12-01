@@ -25,7 +25,7 @@ use {
 
 const DOCUMENTS: [&str; 5] = ["x", "x x", "x x x x", "x\nx\tx", "y x"];
 
-fn bound() -> Result<SourceBoundDraftRuntimeDefinition, String> {
+fn bound(profile: Profile) -> Result<SourceBoundDraftRuntimeDefinition, String> {
     let model = DefinitionSource::new(
         "memory:bound-cache/GateModel.ecore",
         SourceKind::Ecore,
@@ -64,7 +64,7 @@ fn bound() -> Result<SourceBoundDraftRuntimeDefinition, String> {
     let policy = CompilationSourcePolicy::default();
     let owner = ordinary::prepare_with_runtime_guarded_policy(
         intersect_text::migration::remap_compilation(completed.report(), &original)?,
-        Profile::NativeV80,
+        profile,
         &[],
         None,
         policy,
@@ -116,7 +116,18 @@ fn parse_all(bound: &SourceBoundDraftRuntimeDefinition) -> Result<Vec<Value>, St
 
 #[test]
 fn loaded_source_bound_definition_parses_documents_like_the_fresh_one() -> Result<(), String> {
-    let fresh = bound()?;
+    check_source_bound_definition(Profile::NativeV80)
+}
+
+#[test]
+fn native_v82_guarded_definition_retains_its_profile_and_parses_after_restore() -> Result<(), String>
+{
+    check_source_bound_definition(Profile::NativeV82)
+}
+
+fn check_source_bound_definition(profile: Profile) -> Result<(), String> {
+    let fresh = bound(profile)?;
+    assert_eq!(prepared_profile(&fresh)?, profile);
     let expected = parse_all(&fresh)?;
     // The fixture is a real control: valid documents construct and consume
     // runtime decisions; the invalid one reports diagnostics.
@@ -139,19 +150,54 @@ fn loaded_source_bound_definition_parses_documents_like_the_fresh_one() -> Resul
         expected[4]
     );
     let bytes = serde_json::to_vec(&fresh.save()?).map_err(|e| e.to_string())?;
+    let policy = CompilationSourcePolicy::default();
+    let recipe = ordinary::OrdinaryPackExpectation {
+        requested: policy,
+        policy: RuntimeGuardedPolicy::InputCheckedCompletionScopes,
+        call_depth: intersect_text::grammar::DEFAULT_CALL_DEPTH,
+    };
     for mode in [
         RuntimeAdmissionLoadMode::HostCache,
         RuntimeAdmissionLoadMode::Revalidate,
     ] {
         let saved: SavedSourceBoundDefinition =
             serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-        let loaded = SourceBoundDraftRuntimeDefinition::load_host_cache(
-            saved,
-            CompilationSourcePolicy::default(),
-            mode,
-        )
+        let loaded = if profile == Profile::NativeV80 {
+            ordinary::load_from_pack(saved, policy, mode, recipe)
+        } else {
+            ordinary::load_from_pack_with_profile(saved, policy, mode, recipe, profile)
+        }
         .map_err(|e| format!("{e:?}"))?;
+        assert_eq!(prepared_profile(&loaded)?, profile);
         assert_eq!(parse_all(&loaded)?, expected, "{mode:?}");
+
+        let wrong_profile = if profile == Profile::NativeV80 {
+            Profile::NativeV82
+        } else {
+            Profile::NativeV80
+        };
+        let saved = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+        let rejected = if wrong_profile == Profile::NativeV80 {
+            ordinary::load_from_pack(saved, policy, mode, recipe)
+        } else {
+            ordinary::load_from_pack_with_profile(saved, policy, mode, recipe, wrong_profile)
+        };
+        let errors = rejected
+            .err()
+            .ok_or("Pack accepted by a different profile recipe")?;
+        assert_eq!(
+            errors[0].message,
+            format!("Language pack recipe requires {wrong_profile:?}")
+        );
     }
     Ok(())
+}
+
+fn prepared_profile(bound: &SourceBoundDraftRuntimeDefinition) -> Result<Profile, String> {
+    bound
+        .prepare(CompilationSourcePolicy::default())
+        .map_err(|errors| format!("{errors:?}"))?
+        .grammar()
+        .map(|grammar| grammar.profile)
+        .ok_or_else(|| "Prepared definition has no grammar".into())
 }

@@ -1,22 +1,29 @@
-//! Host-only pinned grammar probe. Structural compilation is not domain qualification.
+//! Host-only admission probe for the original Pilot grammar and metamodel sources.
 use intersect_model::definitions::bundle::DefinitionBundle;
 use intersect_model::definitions::bundle::DefinitionSource;
 use intersect_model::definitions::bundle::SourceKind;
-use intersect_text::compiler;
+use intersect_model::definitions::ecore::ParseLimits;
 use intersect_text::grammar::Profile;
+use intersect_text::ordinary;
 use intersect_text::package::{BundleCompilation, CompilationSourcePolicy};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = std::path::PathBuf::from(
         std::env::args()
             .nth(1)
-            .ok_or("Usage: inspect_pinned_kerml PILOT_ROOT")?,
+            .ok_or("Usage: inspect_pinned_kerml PILOT_ROOT [--sysml] [PROFILE]")?,
     );
-    let profile = match std::env::args().nth(2).as_deref() {
-        None => Profile::NativeV11,
-        Some("--validated-syntax") => Profile::NativeV14,
-        Some("--native-v21") => Profile::NativeV21,
-        Some(_) => return Err("Unknown pinned probe option".into()),
-    };
+    let mut profile = None;
+    let mut sysml = false;
+    for option in std::env::args().skip(2) {
+        match option.as_str() {
+            "--sysml" if !sysml => sysml = true,
+            "--validated-syntax" if profile.is_none() => profile = Some(Profile::NativeV14),
+            "--native-v21" if profile.is_none() => profile = Some(Profile::NativeV21),
+            "--native-v82" if profile.is_none() => profile = Some(Profile::NativeV82),
+            _ => return Err(format!("Unknown or duplicate pinned probe option: {option}").into()),
+        }
+    }
+    let profile = profile.unwrap_or(Profile::NativeV11);
     let read = |path: &str, kind, expected: &str| -> Result<DefinitionSource, std::io::Error> {
         let source = DefinitionSource::new(path, kind, std::fs::read_to_string(root.join(path))?);
         if source.id.sha256 != expected {
@@ -37,11 +44,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         SourceKind::Xtext,
         "7bea42879a913f7613ac5e32779174db01e8fd4fe75694f0845c495aa0191aa8",
     )?;
-    let mut grammar = read(
-        "org.omg.kerml.xtext/src/org/omg/kerml/xtext/KerML.xtext",
-        SourceKind::Xtext,
-        "cc02be703955603d2daa91f878f299f950195fcd2e3c59563ae17643ba91dfaa",
-    )?;
+    let mut grammar = if sysml {
+        read(
+            "org.omg.sysml.xtext/src/org/omg/sysml/xtext/SysML.xtext",
+            SourceKind::Xtext,
+            "7d9142742c454f5810fe4db61a089abef5e0b8d61ad8bf552631d9136b04f298",
+        )?
+    } else {
+        read(
+            "org.omg.kerml.xtext/src/org/omg/kerml/xtext/KerML.xtext",
+            SourceKind::Xtext,
+            "cc02be703955603d2daa91f878f299f950195fcd2e3c59563ae17643ba91dfaa",
+        )?
+    };
     base.dependencies = vec![ecore.id.clone()];
     grammar.dependencies = vec![ecore.id.clone(), base.id.clone()];
     let mut semantics = DefinitionSource::new(
@@ -50,11 +65,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         r#"rcore 1; package emptyRules version "1";"#,
     );
     semantics.dependencies = vec![ecore.id.clone()];
-    let policy = CompilationSourcePolicy {
+    let mut policy = CompilationSourcePolicy {
         structure_bytes: ecore.text.len(),
         xtext_bytes: grammar.text.len().max(base.text.len()),
-        // 108 parent + 176 child declarations: 282 effective and two shadowed.
-        xtext_declarations: 284,
+        // Grants cover the original declarations before inherited rules are shadowed.
+        xtext_declarations: if sysml { 551 } else { 284 },
     };
     let source_identities = [&ecore.id, &base.id, &grammar.id].map(Clone::clone);
     let compilation = BundleCompilation {
@@ -69,7 +84,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             namespaces: vec![],
         },
     };
-    match compiler::compile_bundle_with_source_policy(compilation, profile, policy, policy) {
+    let targets = [(
+        compilation.ecore.clone(),
+        format!("{}.rcore", compilation.ecore.uri),
+    )]
+    .into();
+    let migration = intersect_model::migration::migrate_ecore_bundle_with_limits(
+        compilation.bundle.clone(),
+        &targets,
+        ParseLimits {
+            source_bytes: policy.structure_bytes,
+        },
+    )?;
+    let compiled_input = intersect_text::migration::remap_compilation(&migration, &compilation)?;
+    if compiled_input.xtext != compilation.xtext
+        || !compiled_input
+            .bundle
+            .sources
+            .iter()
+            .any(|source| source.id == source_identities[1])
+    {
+        return Err("Migration changed an original grammar source identity".into());
+    }
+    let migrated_structure = compiled_input
+        .bundle
+        .sources
+        .iter()
+        .find(|source| source.id == compiled_input.ecore)
+        .ok_or("Migrated structure missing from source bundle")?;
+    policy.structure_bytes = policy.structure_bytes.max(migrated_structure.text.len());
+    match ordinary::compile_with_source_policy(compiled_input, profile, policy, policy) {
         Ok(package) => println!(
             "{}",
             serde_json::json!({"ok":true,"classes":package.schema.classes.len(),"sources":source_identities,"profile":profile.as_str(),"domain_semantics_verified":false})

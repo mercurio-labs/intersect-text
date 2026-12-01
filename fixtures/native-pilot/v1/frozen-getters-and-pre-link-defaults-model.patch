@@ -1,0 +1,319 @@
+--- a/crates/intersect-model/src/frozen_scopes.rs
++++ b/crates/intersect-model/src/frozen_scopes.rs
+@@ -16,8 +16,13 @@
+         query::QueryBudget,
+     },
+     definitions::{
+-        bundle::DefinitionBundle, conversion::InvocationContext, generic_types::RuntimeType,
+-        rcore_behavior::ir_v2::OwnershipOp, rcore_scope::VerifiedScope, resources::DeclarationId,
++        bundle::DefinitionBundle,
++        conversion::InvocationContext,
++        generic_types::RuntimeType,
++        rcore_behavior::{ir_v2::OwnershipOp, types::Scalar},
++        rcore_getter::VerifiedGetter,
++        rcore_scope::VerifiedScope,
++        resources::DeclarationId,
+         schema::MemberIdentity,
+     },
+     rcore_behavior_functions::{ExecutionContext, ExecutionLimits},
+@@ -42,6 +47,100 @@
+ /// Executor steps allowed to one scope, default or implicit binding run
+ /// (`RcoreScopes::default_limits`).
+ pub const DEFAULT_SCOPE_STEPS: usize = 5_000_000;
++
++/// A checked scalar getter prepared for one exact frozen metamodel. Reads
++/// use the bounded direct executor over the host's immutable model view.
++pub struct FrozenScalarGetter<'a> {
++    metamodel: &'a Metamodel,
++    receiver: ClassId,
++    program: FastProgram,
++}
++
++impl<'a> FrozenScalarGetter<'a> {
++    pub fn prepare(getter: &VerifiedGetter, metamodel: &'a Metamodel) -> Result<Self, FrozenError> {
++        use crate::definitions::rcore_behavior::ir_v2::TypeNode;
++
++        let image = getter.executable();
++        let program = image.program();
++        let result = program.functions[program.entry.0 as usize].result;
++        let supported = match program.types.get(result.0 as usize) {
++            Some(TypeNode::Scalar(Scalar::Bool | Scalar::String)) => true,
++            Some(TypeNode::Option(element)) => {
++                matches!(
++                    program.types.get(element.0 as usize),
++                    Some(TypeNode::Scalar(Scalar::String))
++                )
++            }
++            _ => false,
++        };
++        if !supported {
++            return Err(FrozenError::Scope(
++                "Frozen getter requires Bool, String or Option<String>".into(),
++            ));
++        }
++        let classes = FastClasses::default();
++        let schema = metamodel.schema();
++        let receiver = classes
++            .class(getter.receiver(), metamodel, schema)
++            .map_err(|reason| FrozenError::Scope(reason.into()))?;
++        let program = FastProgram::prepare_with(image, metamodel, schema, &classes)
++            .map_err(|reason| FrozenError::Scope(reason.into()))?;
++        Ok(Self {
++            metamodel,
++            receiver,
++            program,
++        })
++    }
++
++    pub fn read(
++        &self,
++        view: &LinkView<'_>,
++        id: &str,
++        limits: &ExecutionLimits,
++    ) -> Result<Value, FrozenError> {
++        if !std::ptr::eq(self.metamodel, view.metamodel()) {
++            return Err(FrozenError::Scope(
++                "Frozen getter requires the metamodel it was prepared against".into(),
++            ));
++        }
++        let object = view.lookup(id).ok_or(FrozenError::UnknownObject)?;
++        if !view
++            .class(object)
++            .is_some_and(|class| self.metamodel.is_a(class, self.receiver))
++        {
++            return Err(FrozenError::Scope(
++                "Frozen getter receiver has an incompatible type".into(),
++            ));
++        }
++        let limits = FastLimits {
++            steps: limits.scalar.max_steps,
++            call_depth: limits.max_frames,
++        };
++        let value = self
++            .program
++            .run(view, vec![V::Obj(object)], limits)
++            .map_err(|error| match error {
++                FastError::Pending => {
++                    FrozenError::Scope("Frozen getter read a pending reference".into())
++                }
++                FastError::Fallback(reason) => {
++                    FrozenError::Scope(format!("Frozen getter could not run: {reason}"))
++                }
++            })?;
++        let value = match &value {
++            V::Some(value) => value.as_ref(),
++            value => value,
++        };
++        match value {
++            V::Bool(value) => Ok(Value::Bool(*value)),
++            V::Str(value) => Ok(Value::String(value.to_string())),
++            V::None => Ok(Value::Null),
++            _ => Err(FrozenError::Scope(
++                "Frozen getter returned a value outside its scalar contract".into(),
++            )),
++        }
++    }
++}
+ 
+ /// Which executor runs scope functions.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+--- a/crates/intersect-model/src/core/frozen/builder.rs
++++ b/crates/intersect-model/src/core/frozen/builder.rs
+@@ -250,6 +250,38 @@
+             ));
+         }
+         Ok(())
++    }
++
++    /// Fill selected single-valued attributes needed by linking. Providers
++    /// must be able to compute these defaults from the constructed model.
++    /// Explicit assignments and prepared objects are left as supplied.
++    pub fn complete_pre_link_defaults(
++        self,
++        defaults: &dyn Defaults,
++        features: &[FeatureId],
++    ) -> Result<Self, Diagnostics> {
++        if features.iter().any(|feature| {
++            self.metamodel
++                .feature_info(*feature)
++                .is_none_or(|info| info.kind != FeatureKind::Attribute || info.many)
++        }) {
++            return Err(Diagnostics(vec![Violation::Resolver(
++                "Pre-link defaults require single-valued attributes".into(),
++            )]));
++        }
++        let mut staged = LinkedModel {
++            metamodel: self.metamodel,
++            data: self.data,
++            prepared: self.prepared,
++            layer: self.layer,
++        };
++        staged.apply_defaults(defaults, features, true)?;
++        Ok(Self {
++            metamodel: staged.metamodel,
++            data: staged.data,
++            prepared: staged.prepared,
++            layer: staged.layer,
++        })
+     }
+ 
+     /// Resolve every proxy, on demand: a resolver may read other references
+@@ -479,6 +511,23 @@
+         if features.is_empty() {
+             return Ok(self);
+         }
++        self.apply_defaults(defaults, &features, false)?;
++        complete_opposites(
++            &self.metamodel,
++            &mut self.data,
++            self.prepared,
++            self.layer.as_mut(),
++        )
++        .map_err(|v| Diagnostics(vec![v]))?;
++        Ok(self)
++    }
++
++    fn apply_defaults(
++        &mut self,
++        defaults: &dyn Defaults,
++        features: &[FeatureId],
++        before_link: bool,
++    ) -> Result<(), Diagnostics> {
+         let mut writes: Vec<(ObjId, FeatureId, Vec<DefaultItem>)> = Vec::new();
+         let mut problems = Vec::new();
+         {
+@@ -492,7 +541,7 @@
+             for index in self.prepared..self.data.headers.len() {
+                 let obj = ObjId(index as u32);
+                 let class = self.data.headers[index].class;
+-                for feature in &features {
++                for feature in features {
+                     // A feature redefined in this class takes its value from the
+                     // redefining feature, which has its own default if any.
+                     if self.metamodel.redefined_by(class, *feature).is_some() {
+@@ -511,6 +560,18 @@
+                     match defaults.values(&view, obj, *feature) {
+                         // Already holds no value.
+                         Ok(values) if values.is_empty() && empty => {}
++                        Ok(values)
++                            if before_link
++                                && values
++                                    .iter()
++                                    .any(|value| matches!(value, DefaultItem::Object(_))) =>
++                        {
++                            problems.push(Violation::Resolver(format!(
++                                "pre-link default {}.{} returned a reference",
++                                self.data.strings.resolve(header.id),
++                                self.metamodel.feature_name(*feature)
++                            )));
++                        }
+                         Ok(values) => writes.push((obj, *feature, values)),
+                         Err(error) => problems.push(Violation::Resolver(format!(
+                             "default {}.{}: {error}",
+@@ -563,14 +624,7 @@
+         if !problems.is_empty() {
+             return Err(Diagnostics(problems));
+         }
+-        complete_opposites(
+-            &self.metamodel,
+-            &mut self.data,
+-            self.prepared,
+-            self.layer.as_mut(),
+-        )
+-        .map_err(|v| Diagnostics(vec![v]))?;
+-        Ok(self)
++        Ok(())
+     }
+     /// One O(N + E) structural pass; the returned Model is the proof. A
+     /// load that kept its prepared objects in place
+--- a/crates/intersect-model/tests/frozen_defaults.rs
++++ b/crates/intersect-model/tests/frozen_defaults.rs
+@@ -16,7 +16,7 @@
+ };
+ use std::sync::Arc;
+ 
+-// Classifier 1 is Relation; its features 0 and 1 are general and specific.
++// Classifier 1 is Relation; its features 0 through 3 are general, specific, label and labels.
+ const SOURCE: &str = r##"rcore 1;
+ package example.frozenDefaults version "1";
+ metamodel "urn:frozen-defaults" prefix m {
+@@ -24,10 +24,14 @@
+   class Relation {
+     ref general: Owner [1,1];
+     ref specific: Owner [1,1];
++    attr label: String [0,1];
++    attr labels: String [0,*];
+   }
+   class Typing extends Relation {
+     ref type: Owner [1,1] annotation "redefines" { reference "#//@eClassifiers.1/@eStructuralFeatures.0"; };
+     ref typed: Owner [1,1] annotation "redefines" { reference "#//@eClassifiers.1/@eStructuralFeatures.1"; };
++    attr tag: String [0,1] annotation "redefines" { reference "#//@eClassifiers.1/@eStructuralFeatures.2"; };
++    attr tags: String [0,*] annotation "redefines" { reference "#//@eClassifiers.1/@eStructuralFeatures.3"; };
+   }
+ }
+ behavior {
+@@ -64,6 +68,64 @@
+         .find(|(k, d)| d.name == name && schema.classes.contains_key(*k))
+         .map(|(k, _)| k.clone())
+         .ok_or_else(|| format!("Missing class {name}"))
++}
++
++#[test]
++fn selected_attribute_defaults_are_visible_while_linking() -> Result<(), String> {
++    use intersect_model::core::frozen::{
++        DefaultItem, Defaults, FeatureId, FrozenError, LinkValue, LinkView, ObjId,
++    };
++
++    struct TagDefault(FeatureId);
++    impl Defaults for TagDefault {
++        fn features(&self) -> Vec<FeatureId> {
++            vec![self.0]
++        }
++        fn values(
++            &self,
++            _: &LinkView<'_>,
++            _: ObjId,
++            _: FeatureId,
++        ) -> Result<Vec<DefaultItem>, FrozenError> {
++            Ok(vec![DefaultItem::Value(serde_json::json!("implicit"))])
++        }
++    }
++
++    let (_, schema, mm) = setup()?;
++    let owner = mm.class(&class_key(&schema, "Owner")?).ok_or("owner")?;
++    let typing = mm.class(&class_key(&schema, "Typing")?).ok_or("typing")?;
++    let tag = mm.feature(typing, "tag").ok_or("tag")?;
++    let target = mm.feature(typing, "type").ok_or("type")?;
++    let mut builder = ModelBuilder::new(mm);
++    let general = builder.create("general", owner, "memory:r").map_err(err)?;
++    let missing = builder.create("missing", typing, "memory:r").map_err(err)?;
++    let explicit = builder
++        .create("explicit", typing, "memory:r")
++        .map_err(err)?;
++    builder.set_str(explicit, tag, "authored").map_err(err)?;
++    builder
++        .add_proxy(missing, target, "implicit")
++        .map_err(err)?;
++    builder
++        .add_proxy(explicit, target, "authored")
++        .map_err(err)?;
++    let defaults = TagDefault(tag);
++    assert!(
++        builder
++            .clone()
++            .complete_pre_link_defaults(&defaults, &[target])
++            .is_err()
++    );
++    let builder = builder
++        .complete_pre_link_defaults(&defaults, &[tag])
++        .map_err(err)?;
++    builder
++        .link(&|view: &LinkView<'_>, object, _, spelling: &str| {
++            assert_eq!(view.value(object, tag), Ok(Some(LinkValue::Str(spelling))));
++            Ok(Some(general))
++        })
++        .map_err(err)?;
++    Ok(())
+ }
+ 
+ #[test]

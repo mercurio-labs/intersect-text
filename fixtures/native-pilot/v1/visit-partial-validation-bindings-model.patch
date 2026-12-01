@@ -1,0 +1,239 @@
+--- a/crates/intersect-model/src/frozen_scopes.rs
++++ b/crates/intersect-model/src/frozen_scopes.rs
+@@ -21,7 +21,7 @@
+         generic_types::RuntimeType,
+         rcore_behavior::{ir_v2::OwnershipOp, types::Scalar},
+         rcore_getter::VerifiedGetter,
+-        rcore_scope::VerifiedScope,
++        rcore_scope::{ScopeBinding, VerifiedScope},
+         resources::DeclarationId,
+         schema::MemberIdentity,
+     },
+@@ -599,6 +599,39 @@
+         Ok(issues)
+     }
+ 
++    /// Visit each applicable validation binding in object and declaration
++    /// order, even when another binding cannot read the partial graph.
++    pub fn visit_declared_proxy_checks(
++        &self,
++        view: &LinkView<'_>,
++        objects: impl IntoIterator<Item = ObjId>,
++        mut observe: impl FnMut(ObjId, &ScopeBinding, Result<Vec<Issue>, FrozenError>),
++    ) -> Result<(), FrozenError> {
++        let read = validation_proxies::ValidationProxyRead::new(view)?;
++        let memo = FastMemo::default();
++        for object in objects {
++            let class = view.class(object).ok_or(FrozenError::UnknownObject)?;
++            for route in self.validation_routes(view.metamodel(), class) {
++                observe(
++                    object,
++                    route.scope.binding(),
++                    self.check_validation_route(&read, object, &memo, route),
++                );
++            }
++        }
++        Ok(())
++    }
++
++    fn validation_routes(
++        &self,
++        metamodel: &Metamodel,
++        class: ClassId,
++    ) -> impl Iterator<Item = &Route<'_>> {
++        self.validators
++            .iter()
++            .filter_map(move |(receiver, route)| metamodel.is_a(class, *receiver).then_some(route))
++    }
++
+     fn issues_on_read(
+         &self,
+         view: &impl IndexedScopeRead,
+@@ -607,48 +640,55 @@
+     ) -> Result<Vec<Issue>, FrozenError> {
+         let class = view.class(obj).ok_or(FrozenError::UnknownObject)?;
+         let mut issues = Vec::new();
+-        for (receiver, route) in &self.validators {
+-            if !view.metamodel().is_a(class, *receiver) {
+-                continue;
+-            }
+-            let fast = match (self.execution, &route.fast) {
+-                (Execution::Fast | Execution::Shadow, Some(program)) => Some(
+-                    program
+-                        .run_memo(view, vec![V::Obj(obj)], self.fast_limits(), memo)
+-                        .and_then(|value| fast_issues(&value)),
+-                ),
+-                _ => None,
+-            };
+-            let found = match fast {
+-                Some(Ok(found)) if self.execution != Execution::Shadow => {
+-                    self.fast.set(self.fast.get() + 1);
+-                    found
++        for route in self.validation_routes(view.metamodel(), class) {
++            issues.extend(self.check_validation_route(view, obj, memo, route)?);
++        }
++        Ok(issues)
++    }
++
++    fn check_validation_route(
++        &self,
++        view: &impl IndexedScopeRead,
++        obj: ObjId,
++        memo: &FastMemo,
++        route: &Route<'_>,
++    ) -> Result<Vec<Issue>, FrozenError> {
++        let fast = match (self.execution, &route.fast) {
++            (Execution::Fast | Execution::Shadow, Some(program)) => Some(
++                program
++                    .run_memo(view, vec![V::Obj(obj)], self.fast_limits(), memo)
++                    .and_then(|value| fast_issues(&value)),
++            ),
++            _ => None,
++        };
++        let found = match fast {
++            Some(Ok(found)) if self.execution != Execution::Shadow => {
++                self.fast.set(self.fast.get() + 1);
++                found
++            }
++            Some(Ok(found)) => {
++                let vm = self.run_vm_validate(route.scope, view, obj)?;
++                if vm != found {
++                    return Err(FrozenError::Scope(format!(
++                        "Direct executor disagrees with the VM: {found:?} vs {vm:?}"
++                    )));
+                 }
+-                Some(Ok(found)) => {
+-                    let vm = self.run_vm_validate(route.scope, view, obj)?;
+-                    if vm != found {
+-                        return Err(FrozenError::Scope(format!(
+-                            "Direct executor disagrees with the VM: {found:?} vs {vm:?}"
+-                        )));
+-                    }
+-                    self.fast.set(self.fast.get() + 1);
+-                    vm
+-                }
+-                Some(Err(FastError::Pending)) => {
+-                    return Err(FrozenError::Scope(
+-                        "Validation read a pending reference".into(),
+-                    ));
+-                }
+-                Some(Err(FastError::Fallback(reason))) => {
+-                    self.deferred.set(self.deferred.get() + 1);
+-                    *self.reasons.borrow_mut().entry(reason).or_insert(0) += 1;
+-                    self.run_vm_validate(route.scope, view, obj)?
+-                }
+-                None => self.run_vm_validate(route.scope, view, obj)?,
+-            };
+-            issues.extend(found);
+-        }
+-        Ok(issues)
++                self.fast.set(self.fast.get() + 1);
++                vm
++            }
++            Some(Err(FastError::Pending)) => {
++                return Err(FrozenError::Scope(
++                    "Validation read a pending reference".into(),
++                ));
++            }
++            Some(Err(FastError::Fallback(reason))) => {
++                self.deferred.set(self.deferred.get() + 1);
++                *self.reasons.borrow_mut().entry(reason).or_insert(0) += 1;
++                self.run_vm_validate(route.scope, view, obj)?
++            }
++            None => self.run_vm_validate(route.scope, view, obj)?,
++        };
++        Ok(found)
+     }
+ }
+ 
+@@ -675,7 +715,19 @@
+             &self.limits,
+             &work,
+         )
+-        .map_err(|error| FrozenError::Scope(error.to_string()))?;
++        .map_err(|error| {
++            let message = match &error {
++                scope_runtime::ScopeError::Execution(execution) => match &execution.span {
++                    Some(span) => format!(
++                        "{error} at {}:{}..{}",
++                        span.source.uri, span.start, span.end,
++                    ),
++                    None => error.to_string(),
++                },
++                _ => error.to_string(),
++            };
++            FrozenError::Scope(message)
++        })?;
+         vm_issues(&value.data)
+     }
+ }
+--- a/crates/intersect-model/tests/frozen_validate.rs
++++ b/crates/intersect-model/tests/frozen_validate.rs
+@@ -497,12 +497,12 @@
+   abstract class Base { attr label: String [0,1]; }
+   class Specific extends Base {}
+   class Owner { ref targets: Base [0,*]; ref target: Base [0,1]; }
+-  class PayloadReader { ref target: Base [1,1]; }
++  class PayloadReader extends Owner { ref payload: Base [1,1]; }
+ }
+ behavior {
+   import model "urn:validation-proxies" as m;
++  bind validate m.PayloadReader = read_payload;
+   bind validate m.Owner = check_targets;
+-  bind validate m.PayloadReader = read_payload;
+   fn check_targets(o:m.Owner)->Sequence<Issue> =
+     o.targets.flatMap(|t| specific(t, resource(o))).concat(optional_target(o));
+   fn optional_target(o:m.Owner)->Sequence<Issue> = match o.target {
+@@ -513,7 +513,7 @@
+     _: m.Specific => [],
+     _ => [issue("error", "test.nonSpecific", uri)]
+   };
+-  fn read_payload(o:m.PayloadReader)->Sequence<Issue> = match o.target.label {
++  fn read_payload(o:m.PayloadReader)->Sequence<Issue> = match o.payload.label {
+     Some(_) => [issue("info", "test.label", "Has a label")],
+     None => []
+   };
+@@ -546,7 +546,7 @@
+     let targets = mm.feature(owner, "targets").ok_or("missing targets")?;
+     let target = mm.feature(owner, "target").ok_or("missing target")?;
+     let payload_target = mm
+-        .feature(payload, "target")
++        .feature(payload, "payload")
+         .ok_or("missing payload target")?;
+     let mut b = ModelBuilder::new(mm.clone());
+     let checked = b.create("checked", owner, "memory:/é-🚀").map_err(err)?;
+@@ -561,6 +561,7 @@
+     b.add_proxy(checked, target, "unresolved").map_err(err)?;
+     b.add_proxy(missing, payload_target, "unresolved")
+         .map_err(err)?;
++    b.add_proxy(missing, targets, "unresolved").map_err(err)?;
+     b.add_proxy(errored, target, "resolver-failed")
+         .map_err(err)?;
+     let mut policies = Vec::new();
+@@ -581,7 +582,7 @@
+             }
+         },
+         |view, diagnostics| {
+-            assert_eq!(diagnostics.len(), 4);
++            assert_eq!(diagnostics.len(), 5);
+             assert_eq!(view.item(checked, targets, 0), Err(LinkError::Unresolved));
+             for (mode, scopes) in &policies {
+                 assert!(scopes.issues(view, checked).is_err(), "{mode:?}");
+@@ -604,6 +605,17 @@
+                         .is_err(),
+                     "{mode:?}"
+                 );
++                let mut visited = Vec::new();
++                scopes
++                    .visit_declared_proxy_checks(view, [missing, checked], |object, _, outcome| {
++                        visited.push((object, outcome.map(|issues| issues.len()).ok()));
++                    })
++                    .unwrap();
++                assert_eq!(
++                    visited,
++                    [(missing, None), (missing, Some(1)), (checked, Some(2))],
++                    "{mode:?}"
++                );
+             }
+             assert_eq!(view.value(checked, target), Err(LinkError::Unresolved));
+         },

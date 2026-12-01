@@ -90,6 +90,7 @@ impl TokenProbe for FirstSharedToken {
         }
         let bytes = match symbol {
             PredictionSymbol::Keyword(s) | PredictionSymbol::Terminal(s) => s.len(),
+            PredictionSymbol::UnitKeyword(s) => s.len() * size_of::<u16>(),
             PredictionSymbol::End => 0,
         };
         // Paid ordered-map lookup plus the borrowed symbol comparison payload.

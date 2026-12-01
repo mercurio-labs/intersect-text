@@ -1,0 +1,1495 @@
+[
+  {
+    "grammar": "audit.TrailingClosure.xtext",
+    "source": "grammar audit.TrailingClosure with org.eclipse.xtext.common.Terminals\ngenerate closures \"urn:trailing-closure\"\n\nModel: entries+=Argument+;\nArgument: Constructor | Closure | Name;\nConstructor returns Argument: {Constructor} 'new' name=ID ('(' ')')? arguments+=Closure?;\nClosure returns Argument: =>({Closure} '[') (body+=Argument ';'?)* ']';\nName returns Argument: {Name} name=ID;\n",
+    "cases": [
+      {
+        "text": "new Widget",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Constructor"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Constructor",
+            "values": {
+              "name": "Widget",
+              "arguments": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "new Widget[",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Constructor"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Constructor",
+            "values": {
+              "name": "Widget",
+              "arguments": [
+                {
+                  "object": 2,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "new Widget[ ",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Constructor"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Constructor",
+            "values": {
+              "name": "Widget",
+              "arguments": [
+                {
+                  "object": 2,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "new Widget[item",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Constructor"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Constructor",
+            "values": {
+              "name": "Widget",
+              "arguments": [
+                {
+                  "object": 2,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": [
+                {
+                  "object": 3,
+                  "class": "urn:trailing-closure#//Name"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Name",
+            "values": {
+              "name": "item"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 11,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "new Widget[item;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Constructor"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Constructor",
+            "values": {
+              "name": "Widget",
+              "arguments": [
+                {
+                  "object": 2,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": [
+                {
+                  "object": 3,
+                  "class": "urn:trailing-closure#//Name"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Name",
+            "values": {
+              "name": "item"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 15,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "new Widget[[",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Constructor"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Constructor",
+            "values": {
+              "name": "Widget",
+              "arguments": [
+                {
+                  "object": 2,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": [
+                {
+                  "object": 3,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "new Widget [] [",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Constructor"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Constructor",
+            "values": {
+              "name": "Widget",
+              "arguments": [
+                {
+                  "object": 2,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": []
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "[",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      },
+      {
+        "text": "[item",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": [
+                {
+                  "object": 2,
+                  "class": "urn:trailing-closure#//Name"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Name",
+            "values": {
+              "name": "item"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 1,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "[item]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": [
+                {
+                  "object": 2,
+                  "class": "urn:trailing-closure#//Name"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Name",
+            "values": {
+              "name": "item"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "new Widget[ /*😀*/",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:trailing-closure#//Model",
+            "values": {
+              "entries": [
+                {
+                  "object": 1,
+                  "class": "urn:trailing-closure#//Constructor"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Constructor",
+            "values": {
+              "name": "Widget",
+              "arguments": [
+                {
+                  "object": 2,
+                  "class": "urn:trailing-closure#//Closure"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:trailing-closure#//Closure",
+            "values": {
+              "body": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 12,
+            "utf16_end": 18
+          }
+        ]
+      }
+    ],
+    "first_parser_rule": true
+  },
+  {
+    "grammar": "audit.RelationalSuffix.xtext",
+    "source": "grammar audit.RelationalSuffix with org.eclipse.xtext.common.Terminals\ngenerate relation \"urn:relational-suffix\"\n\nRoot: value=Relation;\nRelation:\n    Name\n    (=>({InstanceOf.expression=current} 'instanceof') type=TypeRef\n    | =>({Compare.left=current} operator=Operator) right=Name)*;\nName returns Relation: {Name} name=ID;\nTypeRef: name=ID ('[' argument=ID ']')?;\nOperator: '>=' | '<' '=' | '>' | '<';\n",
+    "cases": [
+      {
+        "text": "a <",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//Compare"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Compare",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "operator": "<",
+              "right": {
+                "object": 3,
+                "class": "urn:relational-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 2,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "a <=",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//Compare"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Compare",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "operator": "<=",
+              "right": {
+                "object": 3,
+                "class": "urn:relational-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 3,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "a < =",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//Compare"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Compare",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "operator": "< =",
+              "right": {
+                "object": 3,
+                "class": "urn:relational-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 4,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "a >",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//Compare"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Compare",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "operator": ">",
+              "right": {
+                "object": 3,
+                "class": "urn:relational-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 2,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "a >= ",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//Compare"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Compare",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "operator": ">=",
+              "right": {
+                "object": 3,
+                "class": "urn:relational-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 4,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "a > b <",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//Compare"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Compare",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Compare"
+              },
+              "operator": "<",
+              "right": {
+                "object": 5,
+                "class": "urn:relational-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Compare",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "operator": ">",
+              "right": {
+                "object": 4,
+                "class": "urn:relational-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "b"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "a instanceof",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//InstanceOf"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//InstanceOf",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "type": null
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 2,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "a instanceof T[",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//InstanceOf"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//InstanceOf",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "type": {
+                "object": 3,
+                "class": "urn:relational-suffix#//TypeRef"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//TypeRef",
+            "values": {
+              "name": "T",
+              "argument": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "a instanceof T[X",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//InstanceOf"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//InstanceOf",
+            "values": {
+              "expression": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "type": {
+                "object": 3,
+                "class": "urn:relational-suffix#//TypeRef"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//TypeRef",
+            "values": {
+              "name": "T",
+              "argument": "X"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 15,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "a < b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//Compare"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Compare",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "operator": "<",
+              "right": {
+                "object": 3,
+                "class": "urn:relational-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "a < /*😀*/",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:relational-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:relational-suffix#//Compare"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Compare",
+            "values": {
+              "left": {
+                "object": 2,
+                "class": "urn:relational-suffix#//Name"
+              },
+              "operator": "<",
+              "right": {
+                "object": 3,
+                "class": "urn:relational-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:relational-suffix#//Name",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 4,
+            "utf16_end": 10
+          }
+        ]
+      }
+    ],
+    "first_parser_rule": true
+  },
+  {
+    "grammar": "audit.CatchSuffix.xtext",
+    "source": "grammar audit.CatchSuffix with org.eclipse.xtext.common.Terminals\ngenerate handlers \"urn:catch-suffix\"\n\nRoot: value=Expression;\nExpression: Try | Name | '(' Expression ')';\nTry returns Expression:\n    {Try} 'try' body=Expression\n    (catches+=Catch+ (=>'finally' cleanup=Expression)?\n    | 'finally' cleanup=Expression);\nCatch: =>'catch' '(' name=ID ')' body=Expression;\nName returns Expression: {Name} name=ID;\n",
+    "cases": [
+      {
+        "text": "try a",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:catch-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:catch-suffix#//Try"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 2,
+                "class": "urn:catch-suffix#//Name"
+              },
+              "catches": [],
+              "cleanup": null
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 4,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "try a catch",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:catch-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:catch-suffix#//Try"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 2,
+                "class": "urn:catch-suffix#//Name"
+              },
+              "catches": [],
+              "cleanup": null
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting '('",
+            "utf16_start": 6,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "try a catch (",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:catch-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:catch-suffix#//Try"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 2,
+                "class": "urn:catch-suffix#//Name"
+              },
+              "catches": [],
+              "cleanup": null
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "try a catch (e",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:catch-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:catch-suffix#//Try"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 2,
+                "class": "urn:catch-suffix#//Name"
+              },
+              "catches": [
+                {
+                  "object": 3,
+                  "class": "urn:catch-suffix#//Catch"
+                }
+              ],
+              "cleanup": null
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Catch",
+            "values": {
+              "name": "e",
+              "body": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ')'",
+            "utf16_start": 13,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "try a catch (e)",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:catch-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:catch-suffix#//Try"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 2,
+                "class": "urn:catch-suffix#//Name"
+              },
+              "catches": [
+                {
+                  "object": 3,
+                  "class": "urn:catch-suffix#//Catch"
+                }
+              ],
+              "cleanup": null
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Catch",
+            "values": {
+              "name": "e",
+              "body": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "try a finally",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:catch-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:catch-suffix#//Try"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 2,
+                "class": "urn:catch-suffix#//Name"
+              },
+              "catches": [],
+              "cleanup": null
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "try try a finally b",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:catch-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:catch-suffix#//Try"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 2,
+                "class": "urn:catch-suffix#//Try"
+              },
+              "catches": [],
+              "cleanup": null
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 3,
+                "class": "urn:catch-suffix#//Name"
+              },
+              "catches": [],
+              "cleanup": {
+                "object": 4,
+                "class": "urn:catch-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "try a catch (e) b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:catch-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:catch-suffix#//Try"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 2,
+                "class": "urn:catch-suffix#//Name"
+              },
+              "catches": [
+                {
+                  "object": 3,
+                  "class": "urn:catch-suffix#//Catch"
+                }
+              ],
+              "cleanup": null
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Catch",
+            "values": {
+              "name": "e",
+              "body": {
+                "object": 4,
+                "class": "urn:catch-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "try (try a finally b) finally c",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:catch-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:catch-suffix#//Try"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 2,
+                "class": "urn:catch-suffix#//Try"
+              },
+              "catches": [],
+              "cleanup": {
+                "object": 5,
+                "class": "urn:catch-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 3,
+                "class": "urn:catch-suffix#//Name"
+              },
+              "catches": [],
+              "cleanup": {
+                "object": 4,
+                "class": "urn:catch-suffix#//Name"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "b"
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "c"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "try a /*😀*/",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:catch-suffix#//Root",
+            "values": {
+              "value": {
+                "object": 1,
+                "class": "urn:catch-suffix#//Try"
+              }
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Try",
+            "values": {
+              "body": {
+                "object": 2,
+                "class": "urn:catch-suffix#//Name"
+              },
+              "catches": [],
+              "cleanup": null
+            }
+          },
+          {
+            "class": "urn:catch-suffix#//Name",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 12
+          }
+        ]
+      }
+    ],
+    "first_parser_rule": true
+  }
+]

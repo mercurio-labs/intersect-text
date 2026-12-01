@@ -1,0 +1,4033 @@
+[
+  {
+    "grammar": "org.example.smalljava.SmallJava.xtext",
+    "source": "grammar org.example.smalljava.SmallJava with org.eclipse.xtext.common.Terminals\n\ngenerate smallJava \"http://www.example.org/smalljava/SmallJava\"\n\nSJProgram:\n\t('package' name=QualifiedName ';')?\n\timports+=SJImport*\n\tclasses+=SJClass*;\n\nSJImport:\n\t'import' importedNamespace=QualifiedNameWithWildcard ';';\n\nQualifiedName: ID ('.' ID)* ;\n\nQualifiedNameWithWildcard: QualifiedName '.*'? ;\n\nSJClass:\n\t'class' name=ID ('extends' superclass=[SJClass|QualifiedName])? '{'\n\t\tmembers+=SJMember*\n\t'}';\n\nSJMember:\n\tSJField | SJMethod;\n\nSJField:\n\taccess=SJAccessLevel? SJTypedDeclaration ';';\n\nSJMethod:\n\taccess=SJAccessLevel? SJTypedDeclaration\n\t'(' (params+=SJParameter (',' params+=SJParameter)*)? ')'\n\tbody=SJBlock;\n\nenum SJAccessLevel:\n\tPRIVATE='private' | PROTECTED='protected' | PUBLIC='public';\n\nSJParameter:\n\tSJTypedDeclaration;\n\nSJBlock:\n\t{SJBlock} '{' statements+=SJStatement* '}';\n\nSJStatement:\n\tSJVariableDeclaration |\n\tSJReturn |\n\tSJExpression ';' |\n\tSJIfStatement;\n\nSJVariableDeclaration:\n\tSJTypedDeclaration '=' expression=SJExpression ';';\n\nSJReturn:\n\t'return' expression=SJExpression ';';\n\nSJIfStatement:\n\t'if' '(' expression=SJExpression ')' thenBlock=SJIfBlock\n\t(=>'else' elseBlock=SJIfBlock)?;\n\nSJIfBlock returns SJBlock:\n\tstatements+=SJStatement\n\t| SJBlock;\n\nSJSymbol:\n\tSJVariableDeclaration | SJParameter;\n\nfragment SJTypedDeclaration *:\n\ttype=[SJClass|QualifiedName] name=ID\n;\n\nSJNamedElement:\n\tSJClass | SJMember | SJSymbol\n;\n\nSJExpression:\n\tSJAssignment;\n\nSJAssignment returns SJExpression:\n\tSJSelectionExpression\n\t({SJAssignment.left=current} '=' right=SJExpression)?; // Right associativity\n\nSJSelectionExpression returns SJExpression:\n\tSJTerminalExpression\n\t(\n\t\t{SJMemberSelection.receiver=current} '.'\n\t\tmember=[SJMember]\n\t\t(methodinvocation?='('\n\t\t\t(args+=SJExpression (',' args+=SJExpression)*)? ')'\n\t\t)?\n\t)*;\n\nSJTerminalExpression returns SJExpression:\n\t{SJStringConstant} value=STRING |\n\t{SJIntConstant} value=INT |\n\t{SJBoolConstant} value=('true' | 'false') |\n\t{SJThis} 'this' |\n\t{SJSuper} 'super' |\n\t{SJNull} 'null' |\n\t{SJSymbolRef} symbol=[SJSymbol] |\n\t{SJNew} 'new' type=[SJClass|QualifiedName] '(' ')' |\n\t'(' SJExpression ')';\n",
+    "inference": true,
+    "first_parser_rule": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "class A {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": null,
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "package demo; import lib.*; class A {} class B extends A {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": "demo",
+              "imports": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJImport"
+                }
+              ],
+              "classes": [
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJImport",
+            "values": {
+              "importedNamespace": "lib.*"
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": []
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "B",
+              "superclass": {
+                "object": 2,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "package",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "demo",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": "import",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 20,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 20,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": "lib",
+            "hidden": false,
+            "utf16_start": 21,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": ".*",
+            "hidden": false,
+            "utf16_start": 24,
+            "utf16_end": 26,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 26,
+            "utf16_end": 27,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 27,
+            "utf16_end": 28,
+            "syntax_error": null
+          },
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 28,
+            "utf16_end": 33,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 33,
+            "utf16_end": 34,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 34,
+            "utf16_end": 35,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 35,
+            "utf16_end": 36,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 36,
+            "utf16_end": 37,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 37,
+            "utf16_end": 38,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 38,
+            "utf16_end": 39,
+            "syntax_error": null
+          },
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 39,
+            "utf16_end": 44,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 44,
+            "utf16_end": 45,
+            "syntax_error": null
+          },
+          {
+            "text": "B",
+            "hidden": false,
+            "utf16_start": 45,
+            "utf16_end": 46,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 46,
+            "utf16_end": 47,
+            "syntax_error": null
+          },
+          {
+            "text": "extends",
+            "hidden": false,
+            "utf16_start": 47,
+            "utf16_end": 54,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 54,
+            "utf16_end": 55,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 55,
+            "utf16_end": 56,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 56,
+            "utf16_end": 57,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 57,
+            "utf16_end": 58,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 58,
+            "utf16_end": 59,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "class A { A field; A get() { return this; } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": null,
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": [
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJField"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJMethod"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJField",
+            "values": {
+              "name": "field",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMethod",
+            "values": {
+              "name": "get",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "params": [],
+              "body": {
+                "object": 4,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 5,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 6,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJThis"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJThis",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "field",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 18,
+            "utf16_end": 19,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 19,
+            "utf16_end": 20,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 20,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": "get",
+            "hidden": false,
+            "utf16_start": 21,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 26,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 26,
+            "utf16_end": 27,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 27,
+            "utf16_end": 28,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 28,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 29,
+            "utf16_end": 35,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 35,
+            "utf16_end": 36,
+            "syntax_error": null
+          },
+          {
+            "text": "this",
+            "hidden": false,
+            "utf16_start": 36,
+            "utf16_end": 40,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 40,
+            "utf16_end": 41,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 41,
+            "utf16_end": 42,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 42,
+            "utf16_end": 43,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 43,
+            "utf16_end": 44,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 44,
+            "utf16_end": 45,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "class A { A f() { if (true) if (false) return this; else return null; return this; } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": null,
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": [
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJMethod"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMethod",
+            "values": {
+              "name": "f",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "params": [],
+              "body": {
+                "object": 3,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 4,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJIfStatement"
+                },
+                {
+                  "object": 15,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJIfStatement",
+            "values": {
+              "expression": {
+                "object": 5,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBoolConstant"
+              },
+              "thenBlock": {
+                "object": 6,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              },
+              "elseBlock": null
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBoolConstant",
+            "values": {
+              "value": "true"
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 7,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJIfStatement"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJIfStatement",
+            "values": {
+              "expression": {
+                "object": 8,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBoolConstant"
+              },
+              "thenBlock": {
+                "object": 9,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              },
+              "elseBlock": {
+                "object": 12,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBoolConstant",
+            "values": {
+              "value": "false"
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 10,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 11,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJThis"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJThis",
+            "values": {}
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 13,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 14,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJNull"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJNull",
+            "values": {}
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 16,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJThis"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJThis",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "f",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": "if",
+            "hidden": false,
+            "utf16_start": 18,
+            "utf16_end": 20,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 20,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "true",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 26,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 26,
+            "utf16_end": 27,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 27,
+            "utf16_end": 28,
+            "syntax_error": null
+          },
+          {
+            "text": "if",
+            "hidden": false,
+            "utf16_start": 28,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 30,
+            "utf16_end": 31,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 31,
+            "utf16_end": 32,
+            "syntax_error": null
+          },
+          {
+            "text": "false",
+            "hidden": false,
+            "utf16_start": 32,
+            "utf16_end": 37,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 37,
+            "utf16_end": 38,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 38,
+            "utf16_end": 39,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 39,
+            "utf16_end": 45,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 45,
+            "utf16_end": 46,
+            "syntax_error": null
+          },
+          {
+            "text": "this",
+            "hidden": false,
+            "utf16_start": 46,
+            "utf16_end": 50,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 50,
+            "utf16_end": 51,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 51,
+            "utf16_end": 52,
+            "syntax_error": null
+          },
+          {
+            "text": "else",
+            "hidden": false,
+            "utf16_start": 52,
+            "utf16_end": 56,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 56,
+            "utf16_end": 57,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 57,
+            "utf16_end": 63,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 63,
+            "utf16_end": 64,
+            "syntax_error": null
+          },
+          {
+            "text": "null",
+            "hidden": false,
+            "utf16_start": 64,
+            "utf16_end": 68,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 68,
+            "utf16_end": 69,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 69,
+            "utf16_end": 70,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 70,
+            "utf16_end": 76,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 76,
+            "utf16_end": 77,
+            "syntax_error": null
+          },
+          {
+            "text": "this",
+            "hidden": false,
+            "utf16_start": 77,
+            "utf16_end": 81,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 81,
+            "utf16_end": 82,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 82,
+            "utf16_end": 83,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 83,
+            "utf16_end": 84,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 84,
+            "utf16_end": 85,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 85,
+            "utf16_end": 86,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "class A { A f(A x) { A y = new A(); x = y = this; return x; } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": null,
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": [
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJMethod"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMethod",
+            "values": {
+              "name": "f",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "params": [
+                {
+                  "object": 3,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJParameter"
+                }
+              ],
+              "body": {
+                "object": 4,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJParameter",
+            "values": {
+              "name": "x",
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 5,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJVariableDeclaration"
+                },
+                {
+                  "object": 7,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJAssignment"
+                },
+                {
+                  "object": 12,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJVariableDeclaration",
+            "values": {
+              "name": "y",
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "expression": {
+                "object": 6,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJNew"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJNew",
+            "values": {
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJAssignment",
+            "values": {
+              "left": {
+                "object": 8,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef"
+              },
+              "right": {
+                "object": 9,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJAssignment"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef",
+            "values": {
+              "symbol": {
+                "object": 3,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJParameter"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJAssignment",
+            "values": {
+              "left": {
+                "object": 10,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef"
+              },
+              "right": {
+                "object": 11,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJThis"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef",
+            "values": {
+              "symbol": {
+                "object": 5,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJVariableDeclaration"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJThis",
+            "values": {}
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 13,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef",
+            "values": {
+              "symbol": {
+                "object": 3,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJParameter"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "f",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 18,
+            "utf16_end": 19,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 19,
+            "utf16_end": 20,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 20,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 22,
+            "utf16_end": 23,
+            "syntax_error": null
+          },
+          {
+            "text": "y",
+            "hidden": false,
+            "utf16_start": 23,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": "=",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 26,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 26,
+            "utf16_end": 27,
+            "syntax_error": null
+          },
+          {
+            "text": "new",
+            "hidden": false,
+            "utf16_start": 27,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 30,
+            "utf16_end": 31,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 31,
+            "utf16_end": 32,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 32,
+            "utf16_end": 33,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 33,
+            "utf16_end": 34,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 34,
+            "utf16_end": 35,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 35,
+            "utf16_end": 36,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 36,
+            "utf16_end": 37,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 37,
+            "utf16_end": 38,
+            "syntax_error": null
+          },
+          {
+            "text": "=",
+            "hidden": false,
+            "utf16_start": 38,
+            "utf16_end": 39,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 39,
+            "utf16_end": 40,
+            "syntax_error": null
+          },
+          {
+            "text": "y",
+            "hidden": false,
+            "utf16_start": 40,
+            "utf16_end": 41,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 41,
+            "utf16_end": 42,
+            "syntax_error": null
+          },
+          {
+            "text": "=",
+            "hidden": false,
+            "utf16_start": 42,
+            "utf16_end": 43,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 43,
+            "utf16_end": 44,
+            "syntax_error": null
+          },
+          {
+            "text": "this",
+            "hidden": false,
+            "utf16_start": 44,
+            "utf16_end": 48,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 48,
+            "utf16_end": 49,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 49,
+            "utf16_end": 50,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 50,
+            "utf16_end": 56,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 56,
+            "utf16_end": 57,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 57,
+            "utf16_end": 58,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 58,
+            "utf16_end": 59,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 59,
+            "utf16_end": 60,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 60,
+            "utf16_end": 61,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 61,
+            "utf16_end": 62,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 62,
+            "utf16_end": 63,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "class A { A f() { return ; } }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": null,
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": [
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJMethod"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMethod",
+            "values": {
+              "name": "f",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "params": [],
+              "body": {
+                "object": 3,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 4,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 25,
+            "utf16_end": 26
+          }
+        ],
+        "leaves": [
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "f",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 18,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 26,
+            "syntax_error": "no viable alternative at input ';'"
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 26,
+            "utf16_end": 27,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 27,
+            "utf16_end": 28,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 28,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 29,
+            "utf16_end": 30,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "class A { A f() { return this } }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": null,
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": [
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJMethod"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMethod",
+            "values": {
+              "name": "f",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "params": [],
+              "body": {
+                "object": 3,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 4,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 5,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJThis"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJThis",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ';' at '}'",
+            "utf16_start": 30,
+            "utf16_end": 31
+          }
+        ],
+        "leaves": [
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "f",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 18,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": "this",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 29,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 30,
+            "utf16_end": 31,
+            "syntax_error": "missing ';' at '}'"
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 31,
+            "utf16_end": 32,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 32,
+            "utf16_end": 33,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [],
+        "leaves": []
+      },
+      {
+        "text": "package ^class; class ^return {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": "^class",
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "return",
+              "superclass": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "package",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "^class",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "^return",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 29,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 30,
+            "utf16_end": 31,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 31,
+            "utf16_end": 32,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "class A { private A field; public A f(A x) { this.field=x; return this.field; } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": null,
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": [
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJField"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJMethod"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJField",
+            "values": {
+              "name": "field",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMethod",
+            "values": {
+              "name": "f",
+              "access": {
+                "name": "PUBLIC",
+                "literal": "public",
+                "value": 2
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "params": [
+                {
+                  "object": 4,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJParameter"
+                }
+              ],
+              "body": {
+                "object": 5,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJParameter",
+            "values": {
+              "name": "x",
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 6,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJAssignment"
+                },
+                {
+                  "object": 10,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJAssignment",
+            "values": {
+              "left": {
+                "object": 7,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJMemberSelection"
+              },
+              "right": {
+                "object": 9,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMemberSelection",
+            "values": {
+              "receiver": {
+                "object": 8,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJThis"
+              },
+              "member": {
+                "object": 2,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJField"
+              },
+              "methodinvocation": false,
+              "args": []
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJThis",
+            "values": {}
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef",
+            "values": {
+              "symbol": {
+                "object": 4,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJParameter"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 11,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJMemberSelection"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMemberSelection",
+            "values": {
+              "receiver": {
+                "object": 12,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJThis"
+              },
+              "member": {
+                "object": 2,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJField"
+              },
+              "methodinvocation": false,
+              "args": []
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJThis",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "private",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 18,
+            "utf16_end": 19,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 19,
+            "utf16_end": 20,
+            "syntax_error": null
+          },
+          {
+            "text": "field",
+            "hidden": false,
+            "utf16_start": 20,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 26,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 26,
+            "utf16_end": 27,
+            "syntax_error": null
+          },
+          {
+            "text": "public",
+            "hidden": false,
+            "utf16_start": 27,
+            "utf16_end": 33,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 33,
+            "utf16_end": 34,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 34,
+            "utf16_end": 35,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 35,
+            "utf16_end": 36,
+            "syntax_error": null
+          },
+          {
+            "text": "f",
+            "hidden": false,
+            "utf16_start": 36,
+            "utf16_end": 37,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 37,
+            "utf16_end": 38,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 38,
+            "utf16_end": 39,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 39,
+            "utf16_end": 40,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 40,
+            "utf16_end": 41,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 41,
+            "utf16_end": 42,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 42,
+            "utf16_end": 43,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 43,
+            "utf16_end": 44,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 44,
+            "utf16_end": 45,
+            "syntax_error": null
+          },
+          {
+            "text": "this",
+            "hidden": false,
+            "utf16_start": 45,
+            "utf16_end": 49,
+            "syntax_error": null
+          },
+          {
+            "text": ".",
+            "hidden": false,
+            "utf16_start": 49,
+            "utf16_end": 50,
+            "syntax_error": null
+          },
+          {
+            "text": "field",
+            "hidden": false,
+            "utf16_start": 50,
+            "utf16_end": 55,
+            "syntax_error": null
+          },
+          {
+            "text": "=",
+            "hidden": false,
+            "utf16_start": 55,
+            "utf16_end": 56,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 56,
+            "utf16_end": 57,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 57,
+            "utf16_end": 58,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 58,
+            "utf16_end": 59,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 59,
+            "utf16_end": 65,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 65,
+            "utf16_end": 66,
+            "syntax_error": null
+          },
+          {
+            "text": "this",
+            "hidden": false,
+            "utf16_start": 66,
+            "utf16_end": 70,
+            "syntax_error": null
+          },
+          {
+            "text": ".",
+            "hidden": false,
+            "utf16_start": 70,
+            "utf16_end": 71,
+            "syntax_error": null
+          },
+          {
+            "text": "field",
+            "hidden": false,
+            "utf16_start": 71,
+            "utf16_end": 76,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 76,
+            "utf16_end": 77,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 77,
+            "utf16_end": 78,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 78,
+            "utf16_end": 79,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 79,
+            "utf16_end": 80,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 80,
+            "utf16_end": 81,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "class A { A f() { if (true) { return this; } else return null; } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": null,
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": [
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJMethod"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMethod",
+            "values": {
+              "name": "f",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "params": [],
+              "body": {
+                "object": 3,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 4,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJIfStatement"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJIfStatement",
+            "values": {
+              "expression": {
+                "object": 5,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBoolConstant"
+              },
+              "thenBlock": {
+                "object": 6,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              },
+              "elseBlock": {
+                "object": 9,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBoolConstant",
+            "values": {
+              "value": "true"
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 7,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 8,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJThis"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJThis",
+            "values": {}
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 10,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 11,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJNull"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJNull",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "f",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": "if",
+            "hidden": false,
+            "utf16_start": 18,
+            "utf16_end": 20,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 20,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "true",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 26,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 26,
+            "utf16_end": 27,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 27,
+            "utf16_end": 28,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 28,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 29,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 30,
+            "utf16_end": 36,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 36,
+            "utf16_end": 37,
+            "syntax_error": null
+          },
+          {
+            "text": "this",
+            "hidden": false,
+            "utf16_start": 37,
+            "utf16_end": 41,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 41,
+            "utf16_end": 42,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 42,
+            "utf16_end": 43,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 43,
+            "utf16_end": 44,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 44,
+            "utf16_end": 45,
+            "syntax_error": null
+          },
+          {
+            "text": "else",
+            "hidden": false,
+            "utf16_start": 45,
+            "utf16_end": 49,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 49,
+            "utf16_end": 50,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 50,
+            "utf16_end": 56,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 56,
+            "utf16_end": 57,
+            "syntax_error": null
+          },
+          {
+            "text": "null",
+            "hidden": false,
+            "utf16_start": 57,
+            "utf16_end": 61,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 61,
+            "utf16_end": 62,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 62,
+            "utf16_end": 63,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 63,
+            "utf16_end": 64,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 64,
+            "utf16_end": 65,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 65,
+            "utf16_end": 66,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "class A { A f() { return (this; } }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": null,
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": [
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJMethod"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMethod",
+            "values": {
+              "name": "f",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "params": [],
+              "body": {
+                "object": 3,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 4,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 5,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJThis"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJThis",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ')' at ';'",
+            "utf16_start": 30,
+            "utf16_end": 31
+          }
+        ],
+        "leaves": [
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "f",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 18,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 26,
+            "syntax_error": null
+          },
+          {
+            "text": "this",
+            "hidden": false,
+            "utf16_start": 26,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 30,
+            "utf16_end": 31,
+            "syntax_error": "missing ')' at ';'"
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 31,
+            "utf16_end": 32,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 32,
+            "utf16_end": 33,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 33,
+            "utf16_end": 34,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 34,
+            "utf16_end": 35,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "package p; class A {} class B extends p.A {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": "p",
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": []
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "B",
+              "superclass": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "package",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "p",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 11,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 18,
+            "utf16_end": 19,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 19,
+            "utf16_end": 20,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 20,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 27,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 27,
+            "utf16_end": 28,
+            "syntax_error": null
+          },
+          {
+            "text": "B",
+            "hidden": false,
+            "utf16_start": 28,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 29,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": "extends",
+            "hidden": false,
+            "utf16_start": 30,
+            "utf16_end": 37,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 37,
+            "utf16_end": 38,
+            "syntax_error": null
+          },
+          {
+            "text": "p",
+            "hidden": false,
+            "utf16_start": 38,
+            "utf16_end": 39,
+            "syntax_error": null
+          },
+          {
+            "text": ".",
+            "hidden": false,
+            "utf16_start": 39,
+            "utf16_end": 40,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 40,
+            "utf16_end": 41,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 41,
+            "utf16_end": 42,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 42,
+            "utf16_end": 43,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 43,
+            "utf16_end": 44,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "class A { A f(A x) { return x; } A g(A x) { return x; } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJProgram",
+            "values": {
+              "name": null,
+              "imports": [],
+              "classes": [
+                {
+                  "object": 1,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJClass",
+            "values": {
+              "name": "A",
+              "superclass": null,
+              "members": [
+                {
+                  "object": 2,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJMethod"
+                },
+                {
+                  "object": 7,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJMethod"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMethod",
+            "values": {
+              "name": "f",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "params": [
+                {
+                  "object": 3,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJParameter"
+                }
+              ],
+              "body": {
+                "object": 4,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJParameter",
+            "values": {
+              "name": "x",
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 5,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 6,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef",
+            "values": {
+              "symbol": {
+                "object": 3,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJParameter"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJMethod",
+            "values": {
+              "name": "g",
+              "access": {
+                "name": "PRIVATE",
+                "literal": "private",
+                "value": 0
+              },
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              },
+              "params": [
+                {
+                  "object": 8,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJParameter"
+                }
+              ],
+              "body": {
+                "object": 9,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJBlock"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJParameter",
+            "values": {
+              "name": "x",
+              "type": {
+                "object": 1,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJClass"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJBlock",
+            "values": {
+              "statements": [
+                {
+                  "object": 10,
+                  "class": "http://www.example.org/smalljava/SmallJava#//SJReturn"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJReturn",
+            "values": {
+              "expression": {
+                "object": 11,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef"
+              }
+            }
+          },
+          {
+            "class": "http://www.example.org/smalljava/SmallJava#//SJSymbolRef",
+            "values": {
+              "symbol": {
+                "object": 8,
+                "class": "http://www.example.org/smalljava/SmallJava#//SJParameter"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "class",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 7,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "f",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 13,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 13,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 18,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 18,
+            "utf16_end": 19,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 19,
+            "utf16_end": 20,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 20,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 21,
+            "utf16_end": 27,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 27,
+            "utf16_end": 28,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 28,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 29,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 30,
+            "utf16_end": 31,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 31,
+            "utf16_end": 32,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 32,
+            "utf16_end": 33,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 33,
+            "utf16_end": 34,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 34,
+            "utf16_end": 35,
+            "syntax_error": null
+          },
+          {
+            "text": "g",
+            "hidden": false,
+            "utf16_start": 35,
+            "utf16_end": 36,
+            "syntax_error": null
+          },
+          {
+            "text": "(",
+            "hidden": false,
+            "utf16_start": 36,
+            "utf16_end": 37,
+            "syntax_error": null
+          },
+          {
+            "text": "A",
+            "hidden": false,
+            "utf16_start": 37,
+            "utf16_end": 38,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 38,
+            "utf16_end": 39,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 39,
+            "utf16_end": 40,
+            "syntax_error": null
+          },
+          {
+            "text": ")",
+            "hidden": false,
+            "utf16_start": 40,
+            "utf16_end": 41,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 41,
+            "utf16_end": 42,
+            "syntax_error": null
+          },
+          {
+            "text": "{",
+            "hidden": false,
+            "utf16_start": 42,
+            "utf16_end": 43,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 43,
+            "utf16_end": 44,
+            "syntax_error": null
+          },
+          {
+            "text": "return",
+            "hidden": false,
+            "utf16_start": 44,
+            "utf16_end": 50,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 50,
+            "utf16_end": 51,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 51,
+            "utf16_end": 52,
+            "syntax_error": null
+          },
+          {
+            "text": ";",
+            "hidden": false,
+            "utf16_start": 52,
+            "utf16_end": 53,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 53,
+            "utf16_end": 54,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 54,
+            "utf16_end": 55,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 55,
+            "utf16_end": 56,
+            "syntax_error": null
+          },
+          {
+            "text": "}",
+            "hidden": false,
+            "utf16_start": 56,
+            "utf16_end": 57,
+            "syntax_error": null
+          }
+        ]
+      }
+    ],
+    "xtext_resource_scope": true
+  }
+]

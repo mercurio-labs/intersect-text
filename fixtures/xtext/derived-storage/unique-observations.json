@@ -1,0 +1,89 @@
+[
+  {
+    "grammar": "audit.DerivedLinkUnique.xtext",
+    "source": "grammar audit.DerivedLinkUnique with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:setting-flags\" as p\nModel returns p::Doc: 'doc' name=ID nodes+=Node* ('link' derivedLink=[p::Node|ID] | 'add' derivedLinks+=[p::Node|ID])*;\nNode returns p::Node: 'node' name=ID;\n",
+    "metamodel": "DerivedLinkUnique.ecore",
+    "namespace": "urn:probe:setting-flags",
+    "cases": [
+      {
+        "text": "doc x node a node b add b add a add b link a link b",
+        "link_diagnostics": [],
+        "set_state": [
+          [
+            "derivedLink",
+            "derivedLinks",
+            "name",
+            "nodes"
+          ],
+          [
+            "name"
+          ],
+          [
+            "name"
+          ]
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:setting-flags#//Doc",
+            "values": {
+              "name": "x",
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Node"
+                }
+              ],
+              "derivedLink": {
+                "object": 2,
+                "class": "urn:probe:setting-flags#//Node"
+              },
+              "derivedLinks": [
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Node"
+                },
+                {
+                  "object": 1,
+                  "class": "urn:probe:setting-flags#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:setting-flags#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "a"
+            }
+          },
+          {
+            "class": "urn:probe:setting-flags#//Node",
+            "values": {
+              "name": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "antlr_errors": [],
+    "portable_settings": [
+      {
+        "feature": "derivedLink",
+        "operation": "set"
+      },
+      {
+        "feature": "derivedLinks",
+        "operation": "append"
+      }
+    ]
+  }
+]

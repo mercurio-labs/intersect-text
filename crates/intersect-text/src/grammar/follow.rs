@@ -196,6 +196,11 @@ pub(super) fn check_fragment_cycles(
     grammar: &Grammar,
     work_budget: super::GrammarAnalysisWorkBudget,
 ) -> Result<(), String> {
+    if grammar.profile == super::Profile::NativeV82 {
+        // Shared left-recursion and prediction checks reject nonprogressing
+        // calls. Runtime nesting limits apply to datatype calls as well.
+        return Ok(());
+    }
     if !grammar
         .rules
         .values()
@@ -205,7 +210,7 @@ pub(super) fn check_fragment_cycles(
     }
     // NativeV11 admits productive object/fragment cycles. The shared left-recursion,
     // FIRST/FOLLOW and caller checks still reject nonprogress and ambiguity; the
-    // runtime retains its nesting and work budgets. Scalar cycles remain unsupported.
+    // runtime retains its nesting and work budgets. Earlier profiles refuse scalar cycles.
     let mut budget = work_budget.units();
     let mut edges = BTreeMap::new();
     for (name, rule) in &grammar.rules {
@@ -1229,8 +1234,12 @@ mod tests {
                 Rule {
                     hidden: None,
                     enum_literals: BTreeMap::new(),
+                    enum_unit_literals: Vec::new(),
+                    specialized_entry: false,
+                    specialized_converter: None,
                     nominal_return: None,
                     inferred_return: false,
+                    exported: false,
                     override_declared: false,
                     datatype: None,
                     fragment: true,
@@ -1246,6 +1255,7 @@ mod tests {
             parameterized_rules: Default::default(),
             final_rules: Default::default(),
             computed_settings: vec![],
+            assignment_conversions: Default::default(),
             profile: Profile::NativeV31,
             name: "FollowTest".into(),
             entry: "F00".into(),
@@ -1256,6 +1266,10 @@ mod tests {
             parser_prediction: None,
             declaration_sources: BTreeMap::new(),
             terminal_order: vec![],
+            keyword_aliases: Default::default(),
+            case_insensitive_keywords: false,
+            parser_backtracking: false,
+            parser_lookahead: None,
             shadowed_declarations: BTreeMap::new(),
         }
     }

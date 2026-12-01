@@ -133,7 +133,11 @@ fn single_borrow_opaque_empty_none_and_cycle_preserve_fallback_and_fees() -> Res
             path: "original".into(),
             target: 0,
         }]),
-        node(vec![Edge::Full { target: 0, stop: 0 }]),
+        node(vec![Edge::Full {
+            target: 0,
+            stop: 0,
+            scope: None,
+        }]),
         node(vec![Edge::Action(0), token("mixed", 0)]),
         State {
             accepting: true,
@@ -393,6 +397,7 @@ fn prediction(states: Vec<State>) -> ParserPrediction {
     ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states,
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),

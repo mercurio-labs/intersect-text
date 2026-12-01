@@ -2,8 +2,8 @@
 //! Arena storage avoids recursive construction/destruction for long keywords.
 use std::collections::BTreeMap;
 
-/// The current increment admits punctuation-only keywords without hidden-token
-/// delimiters. Mixed word/punctuation and terminal-rule lexing remain explicit gaps.
+/// Legacy lexical profiles recognize punctuation-only keywords without
+/// hidden-token delimiters. Predictive profiles compile literal keyword strings.
 pub fn is_punctuation_keyword(text: &str) -> bool {
     !text.is_empty()
         && text

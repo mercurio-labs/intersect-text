@@ -1,0 +1,185 @@
+[
+  {
+    "grammar": "audit.DormantAmbiguityUnreferenced.xtext",
+    "source": "grammar audit.DormantAmbiguityUnreferenced with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} name=ID 'end';\nTarget returns k::Type: {k::Type} ('a' | 'a') 'stop';\n",
+    "cases": [
+      {
+        "text": "a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "a",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 1,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 1,
+            "utf16_end": 2,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 2,
+            "utf16_end": 5,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at 'end'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ],
+        "leaves": [
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 3,
+            "syntax_error": "missing RULE_ID at 'end'"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DormantAmbiguityReferenced.xtext",
+    "source": "grammar audit.DormantAmbiguityReferenced with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} members+=Target 'end';\nTarget returns k::Type: {k::Type} ('a' | 'a') 'stop';\n",
+    "cases": [],
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    }
+  },
+  {
+    "grammar": "audit.DormantAmbiguityAllFalseSeed.xtext",
+    "source": "grammar audit.DormantAmbiguityAllFalseSeed with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} members+=Target<true> 'end';\nTarget<P> returns k::Type: {k::Type} (<!P> ('a' | 'a')) 'stop';\n",
+    "cases": [
+      {
+        "text": "stop end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": null,
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "stop",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 8,
+            "syntax_error": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DormantAmbiguityAllFalseSelected.xtext",
+    "source": "grammar audit.DormantAmbiguityAllFalseSelected with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} members+=Target<false> 'end';\nTarget<P> returns k::Type: {k::Type} (<!P> ('a' | 'a')) 'stop';\n",
+    "cases": [],
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    }
+  },
+  {
+    "grammar": "audit.DormantAmbiguityViaUnselectedCaller.xtext",
+    "source": "grammar audit.DormantAmbiguityViaUnselectedCaller with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} 'end';\nUnused returns k::Type: Target;\nTarget returns k::Type: {k::Type} ('a' | 'a') 'stop';\n",
+    "cases": [],
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    }
+  },
+  {
+    "grammar": "audit.DormantAmbiguityViaDisabledCall.xtext",
+    "source": "grammar audit.DormantAmbiguityViaDisabledCall with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} 'end';\nUnused returns k::Type: (<false> Target) 'unused';\nTarget returns k::Type: {k::Type} ('a' | 'a') 'stop';\n",
+    "cases": [
+      {
+        "text": "end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "end",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 3,
+            "syntax_error": null
+          }
+        ]
+      }
+    ]
+  }
+]

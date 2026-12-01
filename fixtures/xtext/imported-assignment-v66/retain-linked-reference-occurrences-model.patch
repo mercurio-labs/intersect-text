@@ -1,0 +1,648 @@
+--- a/crates/intersect-model/src/core/frozen/builder.rs
++++ b/crates/intersect-model/src/core/frozen/builder.rs
+@@ -6,6 +6,7 @@
+     metamodel::{ClassId, FeatureId, FeatureKind, Metamodel},
+     model::{Header, Model, ModelData, ObjId, PreparedFacts, Proxy, Slot},
+ };
++use crate::core::storage::ResolvedReferenceOccurrences;
+ use serde_json::Value;
+ use std::{
+     any::Any,
+@@ -587,10 +588,30 @@
+         self,
+         delegated: Option<&dyn Fn(ClassId, FeatureId) -> bool>,
+     ) -> Result<Model, Diagnostics> {
++        self.validate_completion(delegated, None)
++    }
++
++    /// Validate a construction with exact positions and targets recorded by its
++    /// source linker. Repeated non-containment references can retain a matching
++    /// recorded occurrence. All other structural checks still apply.
++    pub fn validate_with_resolved_occurrences(
++        self,
++        occurrences: &ResolvedReferenceOccurrences,
++    ) -> Result<Model, Diagnostics> {
++        self.validate_completion(None, (!occurrences.is_empty()).then_some(occurrences))
++    }
++
++    fn validate_completion(
++        self,
++        delegated: Option<&dyn Fn(ClassId, FeatureId) -> bool>,
++        occurrences: Option<&ResolvedReferenceOccurrences>,
++    ) -> Result<Model, Diagnostics> {
+         // With nothing delegated, a valid model is valid whatever a later
+-        // validation delegates.
+-        let strict = delegated.is_none().then_some(true);
+-        if let Some(layer) = &self.layer {
++        // validation delegates. Construction evidence is local to this load.
++        let strict = (delegated.is_none() && occurrences.is_none()).then_some(true);
++        if let Some(layer) = &self.layer
++            && occurrences.is_none()
++        {
+             // The prepared objects nothing wrote to are valid as they are
+             // only if they were valid with nothing delegated.
+             let changed = layer
+@@ -626,7 +647,12 @@
+                 });
+             }
+         }
+-        let containers = super::validate::validate(&self.metamodel, &self.data, delegated)?;
++        let containers = super::validate::validate_with_occurrences(
++            &self.metamodel,
++            &self.data,
++            delegated,
++            occurrences,
++        )?;
+         let mut data = self.data;
+         data.apply_containers(containers);
+         Ok(Model {
+@@ -687,6 +713,61 @@
+     /// A many-valued member with this many items; read them with `item`.
+     Many(usize),
+     Json(&'a Value),
++}
++
++/// One pending reference in the current link phase.
++pub struct LinkOccurrence<'view, 'model> {
++    view: &'view LinkView<'model>,
++    proxy: u32,
++    pub owner: ObjId,
++    pub feature: FeatureId,
++    pub spelling: &'model str,
++}
++
++#[derive(Default)]
++struct ProxyPositions(RefCell<FxHashMap<u32, FxHashMap<u32, usize>>>);
++
++impl<'view, 'model> LinkOccurrence<'view, 'model> {
++    pub fn view(&self) -> &'view LinkView<'model> {
++        self.view
++    }
++
++    /// Position in the live feature's list, including any resolved items
++    /// before this proxy. A single-valued feature has no index.
++    pub fn index(&self) -> Result<Option<usize>, FrozenError> {
++        let view = self.view;
++        match view.data.slot(view.metamodel, self.owner, self.feature) {
++            Some(Slot::Proxy(proxy)) if proxy == self.proxy => Ok(None),
++            Some(Slot::Many(list)) => {
++                let items = view
++                    .data
++                    .lists
++                    .get(list as usize)
++                    .ok_or(FrozenError::UnknownObject)?;
++                let cache = view.phase_value::<ProxyPositions>();
++                let mut cache = cache.0.borrow_mut();
++                let positions = cache.entry(list).or_insert_with(|| {
++                    items
++                        .iter()
++                        .enumerate()
++                        .filter_map(|(index, slot)| {
++                            if let Slot::Proxy(proxy) = slot {
++                                Some((*proxy, index))
++                            } else {
++                                None
++                            }
++                        })
++                        .collect()
++                });
++                positions
++                    .get(&self.proxy)
++                    .copied()
++                    .map(Some)
++                    .ok_or(FrozenError::UnknownObject)
++            }
++            _ => Err(FrozenError::UnknownObject),
++        }
++    }
+ }
+ 
+ /// Read-only view handed to resolvers during linking. Containment is indexed
+@@ -960,9 +1041,13 @@
+         }
+         self.set_state(index, ProxyState::Active);
+         // No RefCell borrow is held across the call: resolvers re-enter the view.
+-        let outcome = self
+-            .resolver
+-            .resolve(self, record.owner, record.feature, spelling);
++        let outcome = self.resolver.resolve_occurrence(LinkOccurrence {
++            view: self,
++            proxy,
++            owner: record.owner,
++            feature: record.feature,
++            spelling,
++        });
+         let next = match outcome {
+             Ok(Some(target)) if target.index() < self.data.headers.len() => {
+                 ProxyState::Resolved(target)
+@@ -1389,6 +1474,21 @@
+         feature: FeatureId,
+         spelling: &str,
+     ) -> Result<Option<ObjId>, FrozenError>;
++
++    /// Resolve an individual proxy. The default uses its display spelling,
++    /// preserving existing resolver behavior. Override this method to use
++    /// the position within the owning feature to recover exact source data.
++    fn resolve_occurrence(
++        &self,
++        occurrence: LinkOccurrence<'_, '_>,
++    ) -> Result<Option<ObjId>, FrozenError> {
++        self.resolve(
++            occurrence.view(),
++            occurrence.owner,
++            occurrence.feature,
++            occurrence.spelling,
++        )
++    }
+ }
+ impl<F> Resolver for F
+ where
+--- a/crates/intersect-model/src/core/frozen/validate.rs
++++ b/crates/intersect-model/src/core/frozen/validate.rs
+@@ -8,6 +8,7 @@
+     metamodel::{ClassId, FeatureId, FeatureKind, Metamodel},
+     model::{ModelData, ObjId, Slot},
+ };
++use crate::core::storage::ResolvedReferenceOccurrences;
+ use serde_json::Value;
+ use std::collections::{BTreeSet, HashSet};
+ 
+@@ -19,6 +20,7 @@
+     mm: &'a Metamodel,
+     data: &'a ModelData,
+     delegated: Option<&'a dyn Fn(ClassId, FeatureId) -> bool>,
++    occurrences: Option<&'a ResolvedReferenceOccurrences>,
+     problems: Vec<Violation>,
+     /// Attribute validators are pure functions of (feature definition,
+     /// value); interned scalars repeat heavily, so each distinct pair is
+@@ -48,6 +50,7 @@
+             mm,
+             data,
+             delegated,
++            occurrences: None,
+             problems: Vec::new(),
+             checked: HashSet::default(),
+             opposite_edges: Vec::new(),
+@@ -195,10 +198,18 @@
+                         }
+                     }
+                     if info.unique && info.many && has_duplicate(items) {
+-                        problems.push(Violation::Duplicate {
+-                            object: name(data, index),
+-                            feature: mm.feature_name(*feature).to_owned(),
+-                        });
++                        let owner = data.strings.resolve(header.id);
++                        let member = mm.feature_name(*feature);
++                        let permitted = info.kind == FeatureKind::Reference
++                            && self.occurrences.is_some_and(|resolved| {
++                                repeats_resolved(data, items, resolved, owner, member)
++                            });
++                        if !permitted {
++                            problems.push(Violation::Duplicate {
++                                object: owner.to_owned(),
++                                feature: member.to_owned(),
++                            });
++                        }
+                     }
+                 }
+             }
+@@ -214,8 +225,18 @@
+     data: &ModelData,
+     delegated: Option<&dyn Fn(ClassId, FeatureId) -> bool>,
+ ) -> Result<Vec<(u32, u32)>, Diagnostics> {
++    validate_with_occurrences(mm, data, delegated, None)
++}
++
++pub(super) fn validate_with_occurrences(
++    mm: &Metamodel,
++    data: &ModelData,
++    delegated: Option<&dyn Fn(ClassId, FeatureId) -> bool>,
++    occurrences: Option<&ResolvedReferenceOccurrences>,
++) -> Result<Vec<(u32, u32)>, Diagnostics> {
+     let mut containers = vec![(NONE, NONE); data.headers.len()];
+     let mut rows = Rows::new(mm, data, delegated, true);
++    rows.occurrences = occurrences;
+     for index in 0..data.headers.len() {
+         rows.check(index, &mut |problems, owner, feature, target| {
+             let entry = &mut containers[target.index()];
+@@ -391,3 +412,19 @@
+         ids.windows(2).any(|w| w[0] == w[1])
+     }
+ }
++
++fn repeats_resolved(
++    data: &ModelData,
++    items: &[Slot],
++    occurrences: &ResolvedReferenceOccurrences,
++    owner: &str,
++    feature: &str,
++) -> bool {
++    let mut seen = HashSet::<_, FxBuild>::default();
++    items.iter().enumerate().all(|(index, item)| match item {
++        Slot::Ref(target) if !seen.insert(*target) => data.header(*target).is_some_and(|header| {
++            occurrences.matches(owner, feature, index, data.strings.resolve(header.id))
++        }),
++        _ => true,
++    })
++}
+--- a/crates/intersect-model/src/core/frozen.rs
++++ b/crates/intersect-model/src/core/frozen.rs
+@@ -34,8 +34,8 @@
+ 
+ pub use builder::{
+     ById, ByName, DefaultItem, Defaults, INTERNAL_VALIDATION, ImplicitObject, ImplicitValue,
+-    Implicits, Issue, LinkError, LinkValue, LinkView, LinkedModel, ModelBuilder, ObjectIssue,
+-    Resolver, Severity, Validators,
++    Implicits, Issue, LinkError, LinkOccurrence, LinkValue, LinkView, LinkedModel, ModelBuilder,
++    ObjectIssue, Resolver, Severity, Validators,
+ };
+ pub use intern::Sym;
+ pub use interop::ImportError;
+--- a/crates/intersect-model/src/core/storage/completed_reference_tests.rs
++++ b/crates/intersect-model/src/core/storage/completed_reference_tests.rs
+@@ -40,7 +40,14 @@
+     let mut pending = StructuralPreparation::new(true, false);
+     pending.synchronous = true;
+     let mut completed = CompletedReferences::default();
+-    while !pending.advance_cached(&view, schema, None, None, reuse.then_some(&mut completed))? {}
++    while !pending.advance_cached(
++        &view,
++        schema,
++        None,
++        None,
++        &mut NoConstructionShapes,
++        reuse.then_some(&mut completed),
++    )? {}
+     pending.finish().map(|_| ())
+ }
+ 
+--- a/crates/intersect-model/src/core/storage/construction_shapes.rs
++++ b/crates/intersect-model/src/core/storage/construction_shapes.rs
+@@ -5,6 +5,10 @@
+ 
+ pub(super) trait ConstructionShapes {
+     const ENABLED: bool;
++    const REPEATED_REFERENCES: bool = false;
++    fn repeated_reference(&self, _: &str, _: &str, _: usize, _: &str) -> bool {
++        false
++    }
+     fn absent(
+         &mut self,
+         element: ObjectView<'_>,
+@@ -12,6 +16,54 @@
+         fields: &impl initialization::MemberLookup,
+         observation: &InvocationContext<'_>,
+     ) -> StorageResult<bool>;
++}
++
++/// Exact positions and targets retained by the source linker during one load.
++/// The evidence applies only to validation of that completed construction.
++#[derive(Default)]
++pub struct ResolvedReferenceOccurrences {
++    slots: BTreeMap<String, BTreeMap<String, BTreeMap<usize, String>>>,
++}
++
++impl ResolvedReferenceOccurrences {
++    pub fn record(&mut self, owner: &str, feature: &str, index: usize, target: &str) {
++        self.slots
++            .entry(owner.to_owned())
++            .or_default()
++            .entry(feature.to_owned())
++            .or_default()
++            .insert(index, target.to_owned());
++    }
++
++    pub fn is_empty(&self) -> bool {
++        self.slots.is_empty()
++    }
++
++    pub(crate) fn matches(&self, owner: &str, feature: &str, index: usize, target: &str) -> bool {
++        self.slots
++            .get(owner)
++            .and_then(|fields| fields.get(feature))
++            .and_then(|slots| slots.get(&index))
++            .is_some_and(|recorded| recorded == target)
++    }
++}
++
++impl ConstructionShapes for &ResolvedReferenceOccurrences {
++    const ENABLED: bool = false;
++    const REPEATED_REFERENCES: bool = true;
++    fn repeated_reference(&self, owner: &str, feature: &str, index: usize, target: &str) -> bool {
++        self.matches(owner, feature, index, target)
++    }
++
++    fn absent(
++        &mut self,
++        _: ObjectView<'_>,
++        _: &str,
++        _: &impl initialization::MemberLookup,
++        _: &InvocationContext<'_>,
++    ) -> StorageResult<bool> {
++        Ok(false)
++    }
+ }
+ pub(super) struct NoConstructionShapes;
+ impl ConstructionShapes for NoConstructionShapes {
+--- a/crates/intersect-model/src/core/storage/feature_shape.rs
++++ b/crates/intersect-model/src/core/storage/feature_shape.rs
+@@ -118,7 +118,16 @@
+     pub(super) fn advance(
+         &mut self,
+         value: Option<ValueView<'_>>,
++        charge: impl FnMut() -> StorageResult<()>,
++    ) -> StorageResult<bool> {
++        self.advance_with_occurrences(value, charge, |_, _| false)
++    }
++
++    pub(super) fn advance_with_occurrences(
++        &mut self,
++        value: Option<ValueView<'_>>,
+         mut charge: impl FnMut() -> StorageResult<()>,
++        permits_repeat: impl FnOnce(usize, ValueView<'_>) -> bool,
+     ) -> StorageResult<bool> {
+         if let Some(cleanup) = self.cleanup.as_mut() {
+             if cleanup.len() > 0 {
+@@ -136,7 +145,7 @@
+                 .and_then(|v| v.collection())
+                 .and_then(|v| v.get(self.next))
+                 .ok_or("Missing uniqueness value")?;
+-            if !self.seen.insert(atom.to_json()) {
++            if !self.seen.insert(atom.to_json()) && !permits_repeat(self.next, atom) {
+                 return Err(format!("Duplicate value: {}", self.label));
+             }
+             self.next += 1;
+--- a/crates/intersect-model/src/core/storage/structural_preparation.rs
++++ b/crates/intersect-model/src/core/storage/structural_preparation.rs
+@@ -491,6 +491,23 @@
+     /// Drain a private audit without retaining codec continuations for fields
+     /// whose validation is entirely schema-local.
+     pub(super) fn run(
++        self,
++        store: &(impl ModelRead + ?Sized),
++        schema: &intersect_model::definitions::schema::SchemaRepresentation<
++            impl intersect_model::definitions::schema::RuntimeAlternative,
++        >,
++        conversions: Option<&ConversionRegistry<'_>>,
++        scoped: Option<&InvocationContext<'_>>,
++    ) -> StorageResult<OwnershipIndex> {
++        self.run_with_shapes(
++            store,
++            schema,
++            conversions,
++            scoped,
++            &mut NoConstructionShapes,
++        )
++    }
++    pub(super) fn run_with_shapes<D: ConstructionShapes>(
+         mut self,
+         store: &(impl ModelRead + ?Sized),
+         schema: &intersect_model::definitions::schema::SchemaRepresentation<
+@@ -498,6 +515,7 @@
+         >,
+         conversions: Option<&ConversionRegistry<'_>>,
+         scoped: Option<&InvocationContext<'_>>,
++        shapes: &mut D,
+     ) -> StorageResult<OwnershipIndex> {
+         self.synchronous = scoped.is_none() && conversions.is_none();
+         if self.synchronous
+@@ -518,6 +536,7 @@
+             schema,
+             conversions,
+             scoped,
++            shapes,
+             self.synchronous.then_some(&mut completed),
+         )? {}
+         self.finish()
+@@ -540,7 +559,7 @@
+         probe.synchronous = true;
+         while matches!(probe.stage, Stage::Start | Stage::Revision) {
+             if probe
+-                .advance_cached(store, schema, None, None, None)
++                .advance_cached(store, schema, None, None, &mut NoConstructionShapes, None)
+                 .is_err()
+             {
+                 return false;
+@@ -556,7 +575,7 @@
+             Stage::Cache | Stage::CachePrepare | Stage::CacheOrder
+         ) {
+             if probe
+-                .advance_cached(store, schema, None, None, None)
++                .advance_cached(store, schema, None, None, &mut NoConstructionShapes, None)
+                 .is_err()
+             {
+                 return false;
+@@ -582,7 +601,14 @@
+         conversions: Option<&ConversionRegistry<'_>>,
+         scoped: Option<&InvocationContext<'_>>,
+     ) -> StorageResult<bool> {
+-        self.advance_cached(store, schema, conversions, scoped, None)
++        self.advance_cached(
++            store,
++            schema,
++            conversions,
++            scoped,
++            &mut NoConstructionShapes,
++            None,
++        )
+     }
+     fn advance_cached(
+         &mut self,
+@@ -592,6 +618,7 @@
+         >,
+         conversions: Option<&ConversionRegistry<'_>>,
+         scoped: Option<&InvocationContext<'_>>,
++        shapes: &mut impl ConstructionShapes,
+         completed: Option<&mut CompletedReferences>,
+     ) -> StorageResult<bool> {
+         if self.checked_schema.is_some() {
+@@ -604,15 +631,8 @@
+             return Err("Structural preparation has failed".into());
+         }
+         self.ordinary_schema_started = true;
+-        let result = self.advance_inner(
+-            store,
+-            schema,
+-            conversions,
+-            scoped,
+-            &mut NoConstructionShapes,
+-            None,
+-            completed,
+-        );
++        let result =
++            self.advance_inner(store, schema, conversions, scoped, shapes, None, completed);
+         if result.is_err() {
+             self.failed = true;
+         }
+@@ -1460,7 +1480,17 @@
+                     .shape
+                     .as_mut()
+                     .ok_or("Missing feature shape preparation")?;
+-                if shape.advance(value, || observation.work(1))? {
++                let complete = if D::REPEATED_REFERENCES && field.reference && !field.containment {
++                    shape.advance_with_occurrences(
++                        value,
++                        || observation.work(1),
++                        |index, target| target.as_str().is_some_and(|target|
++                            shapes.repeated_reference(element.id(), name, index, target)),
++                    )?
++                } else {
++                    shape.advance(value, || observation.work(1))?
++                };
++                if complete {
+                     self.shape = None;
+                     self.stage = Stage::Value;
+                 }
+--- a/crates/intersect-model/src/core/storage.rs
++++ b/crates/intersect-model/src/core/storage.rs
+@@ -42,6 +42,7 @@
+ mod feature_shape;
+ use feature_shape::FeatureShape;
+ mod construction_shapes;
++pub use construction_shapes::ResolvedReferenceOccurrences;
+ mod structural_preparation;
+ pub use structural_preparation::{DraftReferencePolicy, StructuralPreparation};
+ mod structure_acceptance;
+@@ -966,6 +967,24 @@
+ ) -> Result<(), String> {
+     validate_context(store, schema, Some(conversions), None)
+ }
++/// Validate a linked construction. A repeated non-containment reference may
++/// retain an occurrence whose exact slot and target were recorded by the linker.
++/// Cardinality, target, reciprocal and all other structural checks still run.
++pub fn validate_with_resolved_occurrences(
++    store: &(impl ModelRead + ?Sized),
++    schema: &intersect_model::definitions::schema::SchemaRepresentation<
++        impl intersect_model::definitions::schema::RuntimeAlternative,
++    >,
++    conversions: Option<&ConversionRegistry<'_>>,
++    mut occurrences: &ResolvedReferenceOccurrences,
++) -> Result<(), String> {
++    if occurrences.is_empty() {
++        return validate_context(store, schema, conversions, None);
++    }
++    StructuralPreparation::new(true, false)
++        .run_with_shapes(store, schema, conversions, None, &mut occurrences)
++        .map(|_| ())
++}
+ /// Validate with operation-scoped work/cancellation observation. Storage adapter
+ /// calls and individual schema/codec operations remain synchronous atomic units.
+ pub fn validate_with_conversions_observed(
+--- a/crates/intersect-model/tests/frozen_engine.rs
++++ b/crates/intersect-model/tests/frozen_engine.rs
+@@ -412,6 +412,115 @@
+ }
+ 
+ #[test]
++fn linked_duplicate_references_require_exact_occurrence_evidence() {
++    use intersect_model::core::storage::ResolvedReferenceOccurrences;
++
++    let schema = fixture_schema();
++    let metamodel = Arc::new(ok(Metamodel::freeze(&schema)));
++    let class = metamodel.class(&key(&schema, "Node")).unwrap();
++    let links = metamodel.feature(class, "links").unwrap();
++    let link = || {
++        let mut builder = ModelBuilder::new(metamodel.clone());
++        let owner = ok(builder.create("owner", class, R0));
++        ok(builder.create("target", class, R1));
++        ok(builder.add_proxy(owner, links, "target"));
++        ok(builder.add_proxy(owner, links, "target"));
++        ok(builder.link(&ById))
++    };
++    assert!(link().validate().is_err());
++
++    let mut evidence = ResolvedReferenceOccurrences::default();
++    evidence.record("owner", "links", 0, "target");
++    assert!(
++        link()
++            .validate_with_resolved_occurrences(&evidence)
++            .is_err()
++    );
++    evidence.record("owner", "links", 1, "wrong-target");
++    assert!(
++        link()
++            .validate_with_resolved_occurrences(&evidence)
++            .is_err()
++    );
++    evidence.record("owner", "links", 1, "target");
++    let graph = ok(ok(link().validate_with_resolved_occurrences(&evidence)).to_model());
++    let owner = graph
++        .elements
++        .iter()
++        .find(|element| element.id == "owner")
++        .unwrap();
++    assert_eq!(owner.values["links"], json!(["target", "target"]));
++}
++
++#[test]
++fn occurrence_evidence_preserves_other_constraints() -> storage::StorageResult<()> {
++    let package = intersect_model::compile_rcore(
++        r#"rcore 1; package occurrences version "1";
++        metamodel "urn:occurrences" prefix t {
++            class Node {
++                ref links: Node [0,2];
++                attr names: String [0,*];
++            }
++        }"#,
++    )
++    .map_err(|error| error.to_string())?;
++    let schema = package.schema();
++    let node = schema.language_class_key("Node")?;
++    assert!(schema.effective_feature(node, "links")?.feature.unique);
++    assert!(schema.effective_feature(node, "names")?.feature.unique);
++    let mut model = materialized::Model::default();
++    model.create(schema, "owner", node, "memory:/model", 0, 0)?;
++    model.create(schema, "target", node, "memory:/model", 0, 0)?;
++    model.elements[0]
++        .values
++        .insert("links".into(), json!(["target", "target"]));
++
++    let mut occurrences = storage::ResolvedReferenceOccurrences::default();
++    occurrences.record("owner", "links", 0, "target");
++    occurrences.record("owner", "links", 1, "wrong-target");
++    let duplicate = format!("Duplicate value: {node}.links");
++    let view = storage::ModelView::new(&model)?;
++    assert_eq!(storage::validate(&view, schema).unwrap_err(), duplicate);
++    assert_eq!(
++        storage::validate_with_resolved_occurrences(&view, schema, None, &occurrences).unwrap_err(),
++        duplicate,
++    );
++    occurrences.record("owner", "links", 1, "target");
++    storage::validate_with_resolved_occurrences(&view, schema, None, &occurrences)?;
++
++    model.elements[0]
++        .values
++        .insert("names".into(), json!(["name", "name"]));
++    occurrences.record("owner", "names", 1, "name");
++    assert_eq!(
++        storage::validate_with_resolved_occurrences(
++            &storage::ModelView::new(&model)?,
++            schema,
++            None,
++            &occurrences
++        )
++        .unwrap_err(),
++        format!("Duplicate value: {node}.names"),
++    );
++    model.elements[0].values.insert("names".into(), json!([]));
++    model.elements[0]
++        .values
++        .insert("links".into(), json!(["target", "target", "target"]));
++    occurrences.record("owner", "links", 2, "target");
++    assert_eq!(
++        storage::validate_with_resolved_occurrences(
++            &storage::ModelView::new(&model)?,
++            schema,
++            None,
++            &occurrences
++        )
++        .unwrap_err(),
++        format!("Multiplicity violation: {node}.links"),
++    );
++    Ok(())
++}
++
++#[test]
+ fn link_reports_every_unresolved_and_ambiguous_name() {
+     let schema = fixture_schema();
+     let mm = Arc::new(ok(Metamodel::freeze(&schema)));

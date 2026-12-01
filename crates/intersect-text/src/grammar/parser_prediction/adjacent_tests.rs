@@ -42,6 +42,7 @@ fn program(states: Vec<State>) -> ParserPrediction {
     ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states,
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),
@@ -104,7 +105,11 @@ fn transparent_single_edge_uses_literal_fees_and_moves_call_vectors() -> Result<
             path: "unbound-classifier-metadata".into(),
             target: 1,
         },
-        Edge::Full { target: 1, stop: 2 },
+        Edge::Full {
+            target: 1,
+            stop: 2,
+            scope: None,
+        },
     ] {
         let graph = vec![node(vec![edge]), State::default(), State::default()];
         let before = serde_json::to_value(&graph).map_err(|e| e.to_string())?;

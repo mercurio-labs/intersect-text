@@ -292,6 +292,11 @@ impl<I: PredictionInput> PredictionInput for Recorder<'_, I> {
     fn restore_lookahead(&mut self, mark: usize) {
         self.inner.restore_lookahead(mark);
     }
+    fn record_fixed_lookahead_mismatch(&mut self, position: usize) {
+        // A cached verdict cannot replay the diagnostic token.
+        self.notes.get_mut().unusable = true;
+        self.inner.record_fixed_lookahead_mismatch(position);
+    }
     fn nested_decision_outcome(&self, key: &NestedDecisionKey) -> Option<Option<usize>> {
         let answer = self.inner.nested_decision_outcome(key);
         if self.recording
@@ -366,6 +371,20 @@ impl<I: PredictionInput> PredictionInput for Recorder<'_, I> {
     fn rewind(&mut self, checkpoint: usize) -> Result<(), String> {
         self.inner.rewind(checkpoint)
     }
+    fn enter_predicate_hidden(
+        &mut self,
+        hidden: &[String],
+        remaining: &mut Option<usize>,
+    ) -> Result<(), String> {
+        self.note(|notes| notes.unusable = true);
+        self.inner.enter_predicate_hidden(hidden, remaining)
+    }
+    fn leave_predicate_hidden(&mut self) {
+        self.inner.leave_predicate_hidden();
+    }
+    fn return_predicate_hidden(&mut self, remaining: &mut Option<usize>) -> Result<(), String> {
+        self.inner.return_predicate_hidden(remaining)
+    }
 }
 
 fn satisfied(
@@ -414,6 +433,7 @@ fn requirement_bytes(requirements: &[Requirement]) -> usize {
 fn symbol_bytes(symbol: &Option<PredictionSymbol>) -> usize {
     match symbol {
         Some(PredictionSymbol::Keyword(text) | PredictionSymbol::Terminal(text)) => text.len(),
+        Some(PredictionSymbol::UnitKeyword(units)) => units.len() * size_of::<u16>(),
         _ => 0,
     }
 }
@@ -649,23 +669,22 @@ pub(super) fn memoized<I: PredictionInput>(
 
 /// Most completion scopes one source retains.
 const MAX_SCOPES: usize = 4096;
+const MAX_ORDINARY_SCOPES: usize = 32;
 
 type ScopeKey = (
+    usize,
     usize,
     usize,
     CompletionVerification,
     Option<(usize, usize, usize, usize, usize)>,
 );
 
-/// Completion scopes of full syntactic predicates verified by the live
-/// decisions of one source. A scope is a fact of the immutable graph: its
-/// verification depends only on its start and stop, the verification policy
-/// and the rule-local decision, and consumes the same work each time it
-/// succeeds. A retained scope is reused when that much work remains and is
-/// charged exactly that work, so pools, results and errors are those of the
-/// uncached verification; failures are not retained.
+/// Successful completion proofs for one source. A proof depends on the
+/// immutable program, operand endpoints, verification policy and optional
+/// rule-local decision. Live prediction charges the original proof cost on
+/// reuse to preserve its existing work accounting.
 #[derive(Default)]
-pub(super) struct ScopeCache<'g> {
+pub(crate) struct ScopeCache<'g> {
     scopes: std::cell::RefCell<HashMap<ScopeKey, (std::rc::Rc<CompletionScope<'g>>, usize)>>,
     /// Verify mode: a retained scope is verified again and must agree.
     pub(super) verify: std::cell::Cell<bool>,
@@ -680,7 +699,39 @@ impl<'g> ScopeCache<'g> {
         verification: CompletionVerification,
         local: Option<RuleLocalCompletionDecision<'_>>,
     ) -> Result<std::rc::Rc<CompletionScope<'g>>, String> {
+        self.verified_with_policy(
+            program,
+            (start, stop),
+            remaining,
+            verification,
+            local,
+            false,
+        )
+    }
+
+    /// Ordinary resource analysis pays for each successful proof once and
+    /// charges a lookup on reuse. The cache is private to the parser machine.
+    pub(super) fn verified_ordinary(
+        &self,
+        program: &'g ParserPrediction,
+        endpoints: (usize, usize),
+        remaining: &mut usize,
+        verification: CompletionVerification,
+    ) -> Result<std::rc::Rc<CompletionScope<'g>>, String> {
+        self.verified_with_policy(program, endpoints, remaining, verification, None, true)
+    }
+
+    fn verified_with_policy(
+        &self,
+        program: &'g ParserPrediction,
+        (start, stop): (usize, usize),
+        remaining: &mut usize,
+        verification: CompletionVerification,
+        local: Option<RuleLocalCompletionDecision<'_>>,
+        ordinary: bool,
+    ) -> Result<std::rc::Rc<CompletionScope<'g>>, String> {
         let key = (
+            std::ptr::from_ref(program) as usize,
             start,
             stop,
             verification,
@@ -699,12 +750,12 @@ impl<'g> ScopeCache<'g> {
             .try_borrow()
             .ok()
             .and_then(|scopes| scopes.get(&key).cloned());
-        if let Some((scope, work)) = &retained
-            && *remaining >= *work
-            && !self.verify.get()
-        {
-            *remaining -= work;
-            return Ok(scope.clone());
+        if let Some((scope, proof_work)) = &retained {
+            let work = if ordinary { 1 } else { *proof_work };
+            if *remaining >= work && !self.verify.get() {
+                *remaining -= work;
+                return Ok(scope.clone());
+            }
         }
         let before = *remaining;
         let scope = std::rc::Rc::new(program.verify_completion_scope_with_local_decision(
@@ -732,8 +783,13 @@ impl<'g> ScopeCache<'g> {
             }
             return Ok(scope);
         }
+        let limit = if ordinary {
+            MAX_ORDINARY_SCOPES
+        } else {
+            MAX_SCOPES
+        };
         if let Ok(mut scopes) = self.scopes.try_borrow_mut()
-            && scopes.len() < MAX_SCOPES
+            && scopes.len() < limit
         {
             scopes.insert(key, (scope.clone(), before.saturating_sub(*remaining)));
         }

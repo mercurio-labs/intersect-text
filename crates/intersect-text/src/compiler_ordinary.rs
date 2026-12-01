@@ -124,9 +124,10 @@ pub fn compile_bundle_with_authored_source_validation(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: None,
             validate_authored: Some(&validate_authored),
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
     )
@@ -150,9 +151,10 @@ pub fn compile_bundle_with_borrowed_authored_validation(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: None,
             validate_authored: Some(validate_authored),
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
     )
@@ -170,9 +172,41 @@ pub fn prepare_bundle_with_borrowed_authored_validation<'inputs>(
     host: CompilationSourcePolicy,
     validate_authored: &grammar::AuthoredSourceValidator<'_>,
 ) -> Result<crate::preparation::PreparedLanguageDefinition<'inputs>, Vec<Diagnostic>> {
+    prepare_bundle_with_options(
+        compilation,
+        origin,
+        profile,
+        settings,
+        conversions,
+        requested,
+        host,
+        validate_authored,
+        None,
+        Default::default(),
+    )
+}
+
+/// Inspect the configured grammar over the original borrowed model selection.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn prepare_bundle_with_options<'inputs>(
+    compilation: &'inputs BundleCompilation,
+    origin: &'inputs intersect_model::definitions::ecore_migration::BundleMigrationReport,
+    profile: grammar::Profile,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: CompilationSourcePolicy,
+    host: CompilationSourcePolicy,
+    validate_authored: &grammar::AuthoredSourceValidator<'_>,
+    program: Option<crate::inference::parameter_program::Program>,
+    options: grammar::GeneratorOptions,
+) -> Result<crate::preparation::PreparedLanguageDefinition<'inputs>, Vec<Diagnostic>> {
     let checked_origin =
         crate::preparation::validate_origin(compilation.into(), origin, requested, host)?;
-    let parts = compile_bundle_parts_observed(
+    let source_program = program.as_ref().map(|program| grammar::SourceProgram {
+        bindings: &program.bindings,
+        producers: &program.producers,
+    });
+    let parts = compile_bundle_parts_prediction_policy(
         compilation.into(),
         conversions,
         profile,
@@ -180,14 +214,38 @@ pub fn prepare_bundle_with_borrowed_authored_validation<'inputs>(
         host,
         settings,
         CompilationProgramContext {
-            program: None,
+            options,
+            program: source_program.as_ref(),
             validate_authored: Some(validate_authored),
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
         None,
         SemanticFinish::Inspection,
-    )?;
+        None,
+        grammar::RecursiveFrontierOrder::Historical,
+        None,
+        None,
+        program
+            .as_ref()
+            .map(|program| (&program.bundle, &program.entry)),
+    )
+    .map_err(|errors| match &program {
+        Some(program) => errors
+            .into_iter()
+            .map(|error| program.project_diagnostic(error))
+            .collect(),
+        None => errors,
+    })?;
+    let mut grammar = parts.grammar.map(CompiledGrammarOutput::into_metadata);
+    let generated = if let Some(mut program) = program {
+        if let Some(grammar) = &mut grammar {
+            program.attach_parameter_metadata(grammar);
+        }
+        program.generated
+    } else {
+        Vec::new()
+    };
     Ok(crate::preparation::PreparedLanguageDefinition::new(
         compilation,
         origin,
@@ -196,7 +254,8 @@ pub fn prepare_bundle_with_borrowed_authored_validation<'inputs>(
             .into_prepared_definition()
             .with_origin(checked_origin)
             .map_err(|message| vec![Diagnostic::new("migration", 0, 1, message)])?,
-        parts.grammar.map(CompiledGrammarOutput::into_metadata),
+        grammar,
+        generated,
     ))
 }
 /// In-process supplemental grammar-phase observation; the package contract is unchanged.
@@ -290,9 +349,10 @@ pub fn compile_bundle_with_borrowed_authored_validation_frontier_selected(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: None,
             validate_authored: Some(validate_authored),
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
         observation,
@@ -326,9 +386,10 @@ pub fn compile_bundle_with_borrowed_authored_validation_prefix_inspected(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: None,
             validate_authored: Some(validate_authored),
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
         observation,
@@ -355,9 +416,10 @@ pub fn compile_bundle_with_borrowed_authored_validation_work_observed(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: None,
             validate_authored: Some(validate_authored),
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
         Some(observation),
@@ -392,9 +454,10 @@ pub fn compile_bundle_with_context_and_budget(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: None,
             validate_authored,
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget,
         },
         observation,
@@ -410,6 +473,32 @@ pub fn compile_bundle_with_borrowed_source_program_validation(
     host: CompilationSourcePolicy,
     adapter: &grammar::BorrowedAuthoredSourceProgramAdapter<'_, '_, '_>,
 ) -> Result<Package, Vec<Diagnostic>> {
+    compile_bundle_with_source_program_context(
+        compilation,
+        profile,
+        settings,
+        conversions,
+        requested,
+        host,
+        adapter.program,
+        Some(adapter.validate_authored),
+        Default::default(),
+        Default::default(),
+    )
+}
+#[allow(clippy::too_many_arguments)] // Transient source program, provider context and host policy.
+pub(crate) fn compile_bundle_with_source_program_context(
+    compilation: BundleCompilation,
+    profile: grammar::Profile,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: CompilationSourcePolicy,
+    host: CompilationSourcePolicy,
+    program: &grammar::SourceProgram<'_>,
+    validate_authored: Option<&grammar::AuthoredSourceValidator<'_>>,
+    options: grammar::GeneratorOptions,
+    work_budget: grammar::GrammarAnalysisWorkBudget,
+) -> Result<Package, Vec<Diagnostic>> {
     compile_bundle_admitted(
         compilation,
         conversions,
@@ -418,10 +507,38 @@ pub fn compile_bundle_with_borrowed_source_program_validation(
         host,
         settings,
         CompilationProgramContext {
-            program: Some(adapter.program),
-            validate_authored: Some(adapter.validate_authored),
-            imported_models: false,
-            work_budget: grammar::GrammarAnalysisWorkBudget::default(),
+            options,
+            program: Some(program),
+            validate_authored,
+            model_semantics: ModelSemantics::Standard,
+            work_budget,
+        },
+    )
+}
+
+#[allow(clippy::too_many_arguments)] // Existing source and provider context with explicit generator options.
+pub(crate) fn compile_bundle_with_generator_options(
+    compilation: BundleCompilation,
+    options: grammar::GeneratorOptions,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: CompilationSourcePolicy,
+    host: CompilationSourcePolicy,
+    validate_authored: &grammar::AuthoredSourceValidator<'_>,
+    program: Option<&grammar::SourceProgram<'_>>,
+) -> Result<Package, Vec<Diagnostic>> {
+    compile_bundle_admitted(
+        compilation,
+        conversions,
+        grammar::Profile::NativeV82,
+        Some(requested),
+        host,
+        settings,
+        CompilationProgramContext {
+            options,
+            validate_authored: Some(validate_authored),
+            program,
+            ..Default::default()
         },
     )
 }
@@ -444,9 +561,10 @@ pub fn compile_bundle_with_source_program(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: Some(program),
             validate_authored: None,
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
     )
@@ -470,9 +588,10 @@ pub fn compile_bundle_with_source_program_and_authored_validation(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: Some(adapter.program),
             validate_authored: Some(&adapter.validate_authored),
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
     )
@@ -495,18 +614,53 @@ pub fn compile_bundle_with_imported_semantics(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: None,
             validate_authored: None,
-            imported_models: true,
+            model_semantics: ModelSemantics::Imported,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
     )
 }
+/// Prepare the model for inference, which admits the Xtext program separately.
+pub(crate) fn compile_inferred_structure(
+    compilation: BundleCompilation,
+    profile: grammar::Profile,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    policy: CompilationSourcePolicy,
+    imported_models: bool,
+) -> Result<Package, Vec<Diagnostic>> {
+    compile_bundle_admitted(
+        compilation,
+        conversions,
+        profile,
+        Some(policy),
+        policy,
+        settings,
+        CompilationProgramContext {
+            model_semantics: ModelSemantics::Inferred { imported_models },
+            ..Default::default()
+        },
+    )
+}
+
+#[derive(Default)]
+enum ModelSemantics {
+    #[default]
+    Standard,
+    Imported,
+    Inferred {
+        imported_models: bool,
+    },
+}
+
 #[derive(Default)]
 struct CompilationProgramContext<'a, 'b> {
+    options: grammar::GeneratorOptions,
     program: Option<&'a grammar::SourceProgram<'b>>,
     validate_authored: Option<&'a grammar::AuthoredSourceValidator<'a>>,
-    imported_models: bool,
+    model_semantics: ModelSemantics,
     /// Grammar-analysis grant when no runtime admission supplies one. Every
     /// existing facade keeps `GrammarAnalysisWorkBudget::default()`.
     work_budget: grammar::GrammarAnalysisWorkBudget,
@@ -665,6 +819,7 @@ fn compile_bundle_admitted_prediction_policy(
         order,
         pool,
         runtime,
+        None,
     )?;
     let metadata = parts.model.into_metadata();
     Ok(Package {
@@ -755,119 +910,6 @@ struct CompiledDefinitionParts<'inputs> {
     sources: BTreeMap<String, String>,
 }
 
-#[allow(clippy::too_many_arguments)] // Transient shared source/provider/observation context; no runtime holder change.
-fn compile_bundle_parts_observed<'inputs>(
-    compilation: TextCompilationView<'inputs>,
-    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
-    profile: grammar::Profile,
-    requested: Option<CompilationSourcePolicy>,
-    host: CompilationSourcePolicy,
-    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
-    context: CompilationProgramContext<'_, '_>,
-    observation: Option<grammar::admission_observation::AnalysisWorkObservers<'_>>,
-    finish: SemanticFinish,
-) -> Result<CompiledDefinitionParts<'inputs>, Vec<Diagnostic>> {
-    compile_bundle_parts_prefix_inspected(
-        compilation,
-        conversions,
-        profile,
-        requested,
-        host,
-        settings,
-        context,
-        observation,
-        finish,
-        None,
-    )
-}
-
-#[allow(clippy::too_many_arguments)] // Explicit transient diagnostic; old facades pass None.
-fn compile_bundle_parts_prefix_inspected<'inputs>(
-    compilation: TextCompilationView<'inputs>,
-    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
-    profile: grammar::Profile,
-    requested: Option<CompilationSourcePolicy>,
-    host: CompilationSourcePolicy,
-    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
-    context: CompilationProgramContext<'_, '_>,
-    observation: Option<grammar::admission_observation::AnalysisWorkObservers<'_>>,
-    finish: SemanticFinish,
-    prefix: Option<&grammar::SourcePrefixDiagnostic<'_>>,
-) -> Result<CompiledDefinitionParts<'inputs>, Vec<Diagnostic>> {
-    compile_bundle_parts_prefix_inspected_frontier_selected(
-        compilation,
-        conversions,
-        profile,
-        requested,
-        host,
-        settings,
-        context,
-        observation,
-        finish,
-        prefix,
-        grammar::RecursiveFrontierOrder::Historical,
-    )
-}
-#[allow(clippy::too_many_arguments)] // Same worker plus explicit transient search order.
-fn compile_bundle_parts_prefix_inspected_frontier_selected<'inputs>(
-    compilation: TextCompilationView<'inputs>,
-    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
-    profile: grammar::Profile,
-    requested: Option<CompilationSourcePolicy>,
-    host: CompilationSourcePolicy,
-    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
-    context: CompilationProgramContext<'_, '_>,
-    observation: Option<grammar::admission_observation::AnalysisWorkObservers<'_>>,
-    finish: SemanticFinish,
-    prefix: Option<&grammar::SourcePrefixDiagnostic<'_>>,
-    order: grammar::RecursiveFrontierOrder,
-) -> Result<CompiledDefinitionParts<'inputs>, Vec<Diagnostic>> {
-    compile_bundle_parts_prefix_inspected_frontier_selected_pool(
-        compilation,
-        conversions,
-        profile,
-        requested,
-        host,
-        settings,
-        context,
-        observation,
-        finish,
-        prefix,
-        order,
-        None,
-    )
-}
-#[allow(clippy::too_many_arguments)] // One transient caller-owned diagnostic; same worker.
-fn compile_bundle_parts_prefix_inspected_frontier_selected_pool<'inputs>(
-    compilation: TextCompilationView<'inputs>,
-    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
-    profile: grammar::Profile,
-    requested: Option<CompilationSourcePolicy>,
-    host: CompilationSourcePolicy,
-    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
-    context: CompilationProgramContext<'_, '_>,
-    observation: Option<grammar::admission_observation::AnalysisWorkObservers<'_>>,
-    finish: SemanticFinish,
-    prefix: Option<&grammar::SourcePrefixDiagnostic<'_>>,
-    order: grammar::RecursiveFrontierOrder,
-    pool: Option<&grammar::admission_observation::pool_blocks::CompilerPoolDiagnostic>,
-) -> Result<CompiledDefinitionParts<'inputs>, Vec<Diagnostic>> {
-    compile_bundle_parts_prediction_policy(
-        compilation,
-        conversions,
-        profile,
-        requested,
-        host,
-        settings,
-        context,
-        observation,
-        finish,
-        prefix,
-        order,
-        pool,
-        None,
-    )
-}
 #[allow(clippy::too_many_arguments)]
 fn compile_bundle_parts_prediction_policy<'inputs>(
     compilation: TextCompilationView<'inputs>,
@@ -883,13 +925,24 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
     order: grammar::RecursiveFrontierOrder,
     pool: Option<&grammar::admission_observation::pool_blocks::CompilerPoolDiagnostic>,
     runtime: Option<grammar::RuntimeGrammarRequest>,
+    grammar_selection: Option<(&DefinitionBundle, &SourceId)>,
 ) -> Result<CompiledDefinitionParts<'inputs>, Vec<Diagnostic>> {
     let CompilationProgramContext {
+        options,
         program,
         validate_authored,
-        imported_models,
+        model_semantics,
         work_budget,
     } = context;
+    let imported_models = match model_semantics {
+        // NativeV82 inspection retains checked declarations for imported
+        // receivers as well as local ones. Provider activation stays separate.
+        ModelSemantics::Standard => {
+            profile == grammar::Profile::NativeV82 && matches!(finish, SemanticFinish::Inspection)
+        }
+        ModelSemantics::Imported => true,
+        ModelSemantics::Inferred { imported_models } => imported_models,
+    };
     let failure = |source: &str, message: String| vec![Diagnostic::new(source, 0, 0, message)];
     let policy = requested.unwrap_or_default();
     if program.is_some() && compilation.xtext.is_none() {
@@ -913,18 +966,29 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
         .bundle
         .validate()
         .map_err(|e| failure("bundle", e))?;
-    let source = |id: &intersect_model::definitions::bundle::SourceId, kind: SourceKind| {
-        let source = compilation
-            .bundle
-            .source(id)
-            .map_err(|e| failure(&id.uri, e))?;
+    fn selected_source<'a>(
+        bundle: &'a DefinitionBundle,
+        id: &SourceId,
+        kind: SourceKind,
+        limit: usize,
+    ) -> Result<&'a intersect_model::definitions::bundle::DefinitionSource, String> {
+        let source = bundle.source(id)?;
         if source.kind != kind {
-            return Err(failure(&id.uri, "Incorrect selected source kind".into()));
+            return Err("Incorrect selected source kind".into());
         }
-        if source.text.len() > byte_limit(source.kind) {
-            return Err(failure(&id.uri, "Definition size budget exceeded".into()));
+        if source.text.len() > limit {
+            return Err("Definition size budget exceeded".into());
         }
         Ok(source)
+    }
+    let source = |id: &SourceId, kind: SourceKind| {
+        selected_source(compilation.bundle, id, kind, byte_limit(kind))
+            .map_err(|error| failure(&id.uri, error))
+    };
+    let grammar_bundle = grammar_selection.map_or(compilation.bundle, |(bundle, _)| bundle);
+    let grammar_source = |id: &SourceId| {
+        selected_source(grammar_bundle, id, SourceKind::Xtext, policy.xtext_bytes)
+            .map_err(|error| failure(&id.uri, error))
     };
     let model_kind = compilation
         .bundle
@@ -938,22 +1002,20 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
                 .into(),
         ));
     }
-    if let Some(imported) = compilation
-        .bundle
-        .sources
-        .iter()
-        .find(|source| source.kind == SourceKind::Ecore)
-    {
+    if let Some(imported) = compilation.bundle.sources.iter().find(|source| {
+        source.kind == SourceKind::Ecore
+            && !(profile == grammar::Profile::NativeV82 && super::is_pinned_standard_ecore(source))
+    }) {
         return Err(failure(
             &imported.id.uri,
             "Ecore sources are migration inputs; convert the complete bundle to Rcore before compilation".into(),
         ));
     }
     let ecore = source(compilation.ecore, model_kind)?;
-    let xtext = compilation
-        .xtext
-        .as_ref()
-        .map(|id| source(id, SourceKind::Xtext))
+    let xtext = grammar_selection
+        .map(|(_, entry)| entry)
+        .or(compilation.xtext)
+        .map(grammar_source)
         .transpose()?;
     let behavior_kind = compilation
         .bundle
@@ -1001,6 +1063,9 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
         }
     }
     let mut package_imports = grammar::PackageImports {
+        case_insensitive_keywords: options.case_insensitive_keywords,
+        parser_backtracking: options.parser_backtracking,
+        parser_lookahead: options.parser_lookahead,
         collect_classifiers: matches!(
             profile,
             grammar::Profile::NativeV45
@@ -1086,6 +1151,7 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
             | grammar::Profile::NativeV81
             | grammar::Profile::NativeV82
     );
+    package_imports.scalar_conversions = conversions;
     package_imports.validate_authored = validate_authored;
     package_imports.work_budget = work_budget;
     if profile.has_terminal_cardinality_decisions() {
@@ -1098,7 +1164,13 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
     // Only the private inspection runtime owner retains these actual ordinary
     // compiler outputs. Strict/public/materialized paths preserve old behavior.
     let capture_inputs = matches!(finish, SemanticFinish::Inspection) && runtime.is_some();
-    let mut compiled = intersect_model::definitions::model_definition::CompiledStructure::prepare(
+    use intersect_model::definitions::model_definition::CompiledStructure;
+    let prepare = if profile == grammar::Profile::NativeV82 {
+        CompiledStructure::prepare_with_deferred_opaque_attributes
+    } else {
+        CompiledStructure::prepare
+    };
+    let mut compiled = prepare(
         intersect_model::definitions::model_definition::StructureSelection {
             bundle: compilation.bundle,
             entry: compilation.ecore,
@@ -1152,7 +1224,9 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
         },
     )?;
     let Some(xtext) = xtext else {
-        if !settings.is_empty() {
+        // Inference validates the contracts against the original grammar before
+        // returning the package to the caller.
+        if !settings.is_empty() && !matches!(model_semantics, ModelSemantics::Inferred { .. }) {
             return Err(failure(
                 "bundle",
                 "Text settings require an Xtext grammar".into(),
@@ -1184,8 +1258,7 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
         });
     };
     let composed = xtext.dependencies.iter().any(|id| {
-        compilation
-            .bundle
+        grammar_bundle
             .source(id)
             .is_ok_and(|source| source.kind == SourceKind::Xtext)
     });
@@ -1233,84 +1306,85 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
             declarations: policy.xtext_declarations,
         };
         let grammar = if let Some(program) = program {
-            if let Some(validate_authored) = validate_authored {
-                grammar::compile_source_program_with_borrowed_authored_limits(
-                    compilation.bundle,
-                    &xtext.id,
-                    &mut compiled,
-                    profile,
-                    limits,
-                    settings,
-                    &grammar::BorrowedAuthoredSourceProgramAdapter {
-                        program,
-                        validate_authored,
-                    },
-                    if profile.has_terminal_cardinality_decisions() {
-                        grammar::SourceLimits {
-                            source_bytes: policy
-                                .structure_bytes
-                                .max(policy.xtext_bytes)
-                                .max(256_000),
-                            declarations: policy.xtext_declarations,
-                        }
-                    } else {
-                        limits
-                    },
-                )
-            } else {
-                grammar::compile_source_program(
-                    compilation.bundle,
-                    &xtext.id,
-                    &mut compiled,
-                    profile,
-                    limits,
-                    settings,
+            let authored_source_limits =
+                if validate_authored.is_some() && profile.has_terminal_cardinality_decisions() {
+                    grammar::SourceLimits {
+                        source_bytes: policy.structure_bytes.max(policy.xtext_bytes).max(256_000),
+                        declarations: policy.xtext_declarations,
+                    }
+                } else {
+                    limits
+                };
+            grammar::compile_source_program_context(
+                grammar_bundle,
+                &xtext.id,
+                &mut compiled,
+                profile,
+                limits,
+                settings,
+                grammar::SourceProgramContext {
                     program,
-                )
-            }.map(CompiledGrammarOutput::Metadata)
-        } else {
-            if let Some(request) = runtime {
-                grammar::compile_runtime_sources_with_package_imports(
-                    compilation.bundle,
-                    &xtext.id,
-                    &mut compiled,
-                    profile,
-                    limits,
-                    settings,
-                    package_imports,
-                    observation,
-                    prefix,
-                    order,
-                    pool,
-                    request,
-                ).map(CompiledGrammarOutput::Runtime).map_err(|error| match error {
+                    validate_authored,
+                    conversions,
+                    authored_source_limits,
+                    options,
+                    work_budget,
+                },
+            )
+            .map(CompiledGrammarOutput::Metadata)
+            .map_err(grammar::SourceAdmissionFailure::into_diagnostics)
+        } else if let Some(request) = runtime {
+            grammar::compile_runtime_sources_with_package_imports(
+                grammar_bundle,
+                &xtext.id,
+                &mut compiled,
+                profile,
+                limits,
+                settings,
+                package_imports,
+                observation,
+                prefix,
+                order,
+                pool,
+                request,
+            )
+            .map(CompiledGrammarOutput::Runtime)
+            .map_err(|error| {
+                vec![match error {
                     grammar::RuntimeGrammarError::Diagnostic(error) => error,
-                    grammar::RuntimeGrammarError::NoObligations => Diagnostic::new("bundle", 0, 1,
+                    grammar::RuntimeGrammarError::NoObligations => Diagnostic::new(
+                        "bundle",
+                        0,
+                        1,
                         if matches!(finish, SemanticFinish::Inspection) {
                             "No bounded runtime obligation was admitted for draft preparation"
-                        } else { "No productive linear whole-Full runtime obligation was admitted" }),
-                    grammar::RuntimeGrammarError::Publication(message) => Diagnostic::new("bundle", 0, 1, message),
-                })
-            } else if order != grammar::RecursiveFrontierOrder::Historical || pool.is_some() {
-                grammar::compile_sources_with_package_imports_prefix_inspected_frontier_selected_pool(
-                    compilation.bundle, &xtext.id, &mut compiled, profile, limits,
-                    settings, package_imports, observation, prefix, order, pool,
-                ).map(CompiledGrammarOutput::Metadata)
-            } else {
-                grammar::compile_sources_with_package_imports_prefix_inspected(
-                    compilation.bundle,
-                    &xtext.id,
-                    &mut compiled,
-                    profile,
-                    limits,
-                    settings,
-                    package_imports,
-                    observation,
-                    prefix,
-                ).map(CompiledGrammarOutput::Metadata)
-            }
-        }
-        .map_err(|error| vec![error])?;
+                        } else {
+                            "No productive linear whole-Full runtime obligation was admitted"
+                        },
+                    ),
+                    grammar::RuntimeGrammarError::Publication(message) => {
+                        Diagnostic::new("bundle", 0, 1, message)
+                    }
+                }]
+            })
+        } else {
+            grammar::compile_sources_with_package_imports_prediction_policy(
+                grammar_bundle,
+                &xtext.id,
+                &mut compiled,
+                profile,
+                limits,
+                settings,
+                package_imports,
+                observation,
+                prefix,
+                order,
+                pool,
+                None,
+            )
+            .map(CompiledGrammarOutput::Metadata)
+            .map_err(grammar::SourceAdmissionFailure::into_diagnostics)
+        }?;
         let grammar_sources = grammar
             .grammar()
             .declaration_sources
@@ -1319,7 +1393,7 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
             .map(|span| &span.source)
             .collect::<std::collections::BTreeSet<_>>();
         for id in grammar_sources {
-            let consumed = source(id, SourceKind::Xtext)?;
+            let consumed = grammar_source(id)?;
             if !consumed.dependencies.contains(&ecore.id) {
                 return Err(failure(
                     &id.uri,
@@ -1458,9 +1532,10 @@ pub fn compile_bundle_with_borrowed_authored_validation_pool_observed(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: None,
             validate_authored: Some(validate_authored),
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
         observation,
@@ -1622,12 +1697,12 @@ fn compile_bundle_runtime_guarded_policy_impl(
     observation: Option<grammar::admission_observation::AnalysisWorkObservers<'_>>,
     work_budget: grammar::GrammarAnalysisWorkBudget,
 ) -> Result<RuntimeGuardedCompilation, Vec<Diagnostic>> {
-    if profile != grammar::Profile::NativeV80 || compilation.xtext.is_none() {
+    if !profile.supports_guarded_runtime() || compilation.xtext.is_none() {
         return Err(vec![Diagnostic::new(
             "bundle",
             0,
             1,
-            "Runtime guarded admission requires explicit NativeV80 ordinary sources",
+            "Runtime guarded admission requires explicit NativeV80 or NativeV82 ordinary sources",
         )]);
     }
     let owner = compile_runtime_owner(
@@ -1821,12 +1896,12 @@ pub fn prepare_bundle_with_borrowed_runtime_guarded_validation_policy_and_call_d
     observation: Option<&grammar::admission_observation::PredictionObservation>,
     call_depth: usize,
 ) -> Result<DraftRuntimeCompilation, Vec<Diagnostic>> {
-    if profile != grammar::Profile::NativeV80 || compilation.xtext.is_none() {
+    if !profile.supports_guarded_runtime() || compilation.xtext.is_none() {
         return Err(vec![Diagnostic::new(
             "bundle",
             0,
             1,
-            "Draft runtime preparation requires explicit NativeV80 ordinary sources",
+            "Draft runtime preparation requires explicit NativeV80 or NativeV82 ordinary sources",
         )]);
     }
     compile_runtime_owner(
@@ -1871,9 +1946,10 @@ fn compile_runtime_owner(
         host,
         settings,
         CompilationProgramContext {
+            options: Default::default(),
             program: None,
             validate_authored: Some(validate_authored),
-            imported_models: false,
+            model_semantics: ModelSemantics::Standard,
             work_budget: grammar::GrammarAnalysisWorkBudget::default(),
         },
         observation,
@@ -1886,6 +1962,7 @@ fn compile_runtime_owner(
             work_budget,
             call_depth,
         }),
+        None,
     )?;
     let CompiledDefinitionParts {
         model,

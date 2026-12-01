@@ -1,0 +1,2181 @@
+[
+  {
+    "grammar": "audit.NestedMixedHiddenReturnDefault.xtext",
+    "source": "grammar audit.NestedMixedHiddenReturnDefault with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: {k::Model} 'start' (=> (name=Strict 'one') | -> (name=Relaxed 'two') | name=Other 'three') 'end';\nStrict returns e::EString hidden(WS): 'a' Middle 'z';\nRelaxed returns e::EString hidden(WS, ML_COMMENT): 'a' Middle 'z';\nOther returns e::EString hidden(WS, SL_COMMENT): 'a' Middle 'z';\nMiddle returns e::EString hidden(WS, SL_COMMENT): 'x';\n",
+    "standard_ecore_genmodel": true,
+    "cases": [
+      {
+        "text": "start a x z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a /*before*/ x z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a /*before*/ x z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a /*before*/ x z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*before*/' expecting 'x'",
+            "utf16_start": 8,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "start a //before\nx z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a //before\nx z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a //before\nx z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x /*after*/ z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x /*after*/ z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x /*after*/ z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*after*/' expecting 'z'",
+            "utf16_start": 10,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "start a x //after\nz one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x //after\nz two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x //after\nz three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z /*return*/ one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z /*return*/ two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z //return\nthree end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z one /*tail*/ end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.NestedMixedHiddenReturnFour.xtext",
+    "source": "grammar audit.NestedMixedHiddenReturnFour with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: {k::Model} 'start' (=> (name=Strict 'one') | -> (name=Relaxed 'two') | name=Other 'three') 'end';\nStrict returns e::EString hidden(WS): 'a' Middle 'z';\nRelaxed returns e::EString hidden(WS, ML_COMMENT): 'a' Middle 'z';\nOther returns e::EString hidden(WS, SL_COMMENT): 'a' Middle 'z';\nMiddle returns e::EString hidden(WS, SL_COMMENT): 'x';\n",
+    "standard_ecore_genmodel": true,
+    "cases": [
+      {
+        "text": "start a x z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a /*before*/ x z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a /*before*/ x z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a /*before*/ x z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*before*/' expecting 'x'",
+            "utf16_start": 8,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "start a //before\nx z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a //before\nx z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a //before\nx z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x /*after*/ z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x /*after*/ z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x /*after*/ z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*after*/' expecting 'z'",
+            "utf16_start": 10,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "start a x //after\nz one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x //after\nz two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x //after\nz three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z /*return*/ one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z /*return*/ two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z //return\nthree end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z one /*tail*/ end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 4,
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.NestedMixedHiddenReturnBacktrack.xtext",
+    "source": "grammar audit.NestedMixedHiddenReturnBacktrack with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: {k::Model} 'start' (=> (name=Strict 'one') | -> (name=Relaxed 'two') | name=Other 'three') 'end';\nStrict returns e::EString hidden(WS): 'a' Middle 'z';\nRelaxed returns e::EString hidden(WS, ML_COMMENT): 'a' Middle 'z';\nOther returns e::EString hidden(WS, SL_COMMENT): 'a' Middle 'z';\nMiddle returns e::EString hidden(WS, SL_COMMENT): 'x';\n",
+    "standard_ecore_genmodel": true,
+    "cases": [
+      {
+        "text": "start a x z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a /*before*/ x z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*before*/' expecting 'x'",
+            "utf16_start": 8,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "start a /*before*/ x z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a /*before*/ x z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*before*/' expecting 'x'",
+            "utf16_start": 8,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "start a //before\nx z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a //before\nx z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a //before\nx z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x /*after*/ z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*after*/' expecting 'z'",
+            "utf16_start": 10,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "start a x /*after*/ z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x /*after*/ z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*after*/' expecting 'z'",
+            "utf16_start": 10,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "start a x //after\nz one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x //after\nz two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x //after\nz three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z /*return*/ one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z /*return*/ two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z //return\nthree end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z one /*tail*/ end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "parser_backtracking": true,
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.LongNestedMixedHiddenReturnDefault.xtext",
+    "source": "grammar audit.LongNestedMixedHiddenReturnDefault with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: {k::Model} 'start' (=> (name=Strict 'one') | -> (name=Relaxed 'two') | name=Other 'three') 'end';\nStrict returns e::EString hidden(WS): 'a' Middle 'z';\nRelaxed returns e::EString hidden(WS, ML_COMMENT): 'a' Middle 'z';\nOther returns e::EString hidden(WS, SL_COMMENT): 'a' Middle 'z';\nMiddle returns e::EString hidden(WS, SL_COMMENT): 'x' 'u' 'v' 'q' 'r' 's' 'w';\n",
+    "standard_ecore_genmodel": true,
+    "cases": [
+      {
+        "text": "start a x u v q r s w z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w z wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'wrong'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x bad v",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'bad'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w /*after*/ z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'one'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w /*after*/ z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w /*after*/ z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*after*/' expecting 'z'",
+            "utf16_start": 22,
+            "utf16_end": 31
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w z /*return*/ one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v //inside\nq r s w z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.LongNestedMixedHiddenReturnBacktrack.xtext",
+    "source": "grammar audit.LongNestedMixedHiddenReturnBacktrack with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: {k::Model} 'start' (=> (name=Strict 'one') | -> (name=Relaxed 'two') | name=Other 'three') 'end';\nStrict returns e::EString hidden(WS): 'a' Middle 'z';\nRelaxed returns e::EString hidden(WS, ML_COMMENT): 'a' Middle 'z';\nOther returns e::EString hidden(WS, SL_COMMENT): 'a' Middle 'z';\nMiddle returns e::EString hidden(WS, SL_COMMENT): 'x' 'u' 'v' 'q' 'r' 's' 'w';\n",
+    "standard_ecore_genmodel": true,
+    "cases": [
+      {
+        "text": "start a x u v q r s w z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w z wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'wrong'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x bad v",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'bad'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w /*after*/ z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*after*/' expecting 'z'",
+            "utf16_start": 22,
+            "utf16_end": 31
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w /*after*/ z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w /*after*/ z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*after*/' expecting 'z'",
+            "utf16_start": 22,
+            "utf16_end": 31
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w z /*return*/ one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v //inside\nq r s w z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "parser_backtracking": true,
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.NestedMixedHiddenReturnDefaultReverse.xtext",
+    "source": "grammar audit.NestedMixedHiddenReturnDefaultReverse with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: {k::Model} 'start' (-> (name=Relaxed 'two') | => (name=Strict 'one') | name=Other 'three') 'end';\nStrict returns e::EString hidden(WS): 'a' Middle 'z';\nRelaxed returns e::EString hidden(WS, ML_COMMENT): 'a' Middle 'z';\nOther returns e::EString hidden(WS, SL_COMMENT): 'a' Middle 'z';\nMiddle returns e::EString hidden(WS, SL_COMMENT): 'x';\n",
+    "standard_ecore_genmodel": true,
+    "cases": [
+      {
+        "text": "start a x z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a /*before*/ x z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a /*before*/ x z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a /*before*/ x z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*before*/' expecting 'x'",
+            "utf16_start": 8,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "start a //before\nx z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a //before\nx z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a //before\nx z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x /*after*/ z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x /*after*/ z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x /*after*/ z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*after*/' expecting 'z'",
+            "utf16_start": 10,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "start a x //after\nz one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x //after\nz two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x //after\nz three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z /*return*/ one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z /*return*/ two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z //return\nthree end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z one /*tail*/ end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x z",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.LongNestedMixedHiddenReturnDefaultReverse.xtext",
+    "source": "grammar audit.LongNestedMixedHiddenReturnDefaultReverse with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: {k::Model} 'start' (-> (name=Relaxed 'two') | => (name=Strict 'one') | name=Other 'three') 'end';\nStrict returns e::EString hidden(WS): 'a' Middle 'z';\nRelaxed returns e::EString hidden(WS, ML_COMMENT): 'a' Middle 'z';\nOther returns e::EString hidden(WS, SL_COMMENT): 'a' Middle 'z';\nMiddle returns e::EString hidden(WS, SL_COMMENT): 'x' 'u' 'v' 'q' 'r' 's' 'w';\n",
+    "standard_ecore_genmodel": true,
+    "cases": [
+      {
+        "text": "start a x u v q r s w z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w z three end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w z wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'wrong'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x bad v",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'bad'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w /*after*/ z one end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'one'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w /*after*/ z two end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v q r s w /*after*/ z three end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/*after*/' expecting 'z'",
+            "utf16_start": 22,
+            "utf16_end": 31
+          }
+        ]
+      },
+      {
+        "text": "start a x u v q r s w z /*return*/ one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a x u v //inside\nq r s w z one end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a x u v q r s w z",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  }
+]

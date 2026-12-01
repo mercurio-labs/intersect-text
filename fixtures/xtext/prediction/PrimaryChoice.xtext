@@ -1,0 +1,12 @@
+grammar audit.PrimaryChoice with org.eclipse.xtext.common.Terminals
+generate primary "urn:primary-choice"
+
+Root: value=Primary;
+Primary: EnhancedFor | BasicFor | Name | Group | Block;
+EnhancedFor returns Primary: =>({EnhancedFor} 'for' '(' parameter=FormalParameter ':') collection=Primary ')' body=Primary;
+BasicFor returns Primary: {BasicFor} 'for' '(' init=Primary? ';' condition=Primary? ';' update=Primary? ')' body=Primary;
+Name returns Primary: {Name} name=ID;
+Group returns Primary: '(' Primary ')';
+Block returns Primary: {Block} '{' values+=Primary* '}';
+FormalParameter: (type=TypeRef)? name=ID;
+TypeRef: {TypeRef} ('(' inner=TypeRef ')' | name=ID);

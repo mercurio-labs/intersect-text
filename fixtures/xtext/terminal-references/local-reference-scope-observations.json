@@ -1,0 +1,293 @@
+[
+  {
+    "grammar": "example.LocalReferenceScope.xtext",
+    "source": "grammar example.LocalReferenceScope with org.eclipse.xtext.common.Terminals\n\ngenerate localScope \"urn:intersect:xtext:local-reference-scope\"\n\nModel: nodes+=Node*;\n\nNode: 'node' name=ID\n    ('local' local=[Node] | 'inherited' inherited=[Node|super::ID]\n    | 'qualified' qualified=[Node|org::eclipse::xtext::common::Terminals::ID])?\n    ';';\n\nterminal ID: '#' ('a'..'z')+;\n",
+    "cases": [
+      {
+        "text": "node #first local #second; node #second;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#first",
+              "local": {
+                "object": 2,
+                "class": "urn:intersect:xtext:local-reference-scope#//Node"
+              },
+              "inherited": null,
+              "qualified": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#second",
+              "local": null,
+              "inherited": null,
+              "qualified": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "node #first inherited second; node #second;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#first",
+              "local": null,
+              "inherited": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:xtext:local-reference-scope#//Node"
+              },
+              "qualified": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#second",
+              "local": null,
+              "inherited": null,
+              "qualified": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 22,
+            "utf16_end": 28
+          }
+        ]
+      },
+      {
+        "text": "node #first local second; node #second;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#first",
+              "local": null,
+              "inherited": null,
+              "qualified": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#second",
+              "local": null,
+              "inherited": null,
+              "qualified": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'second' expecting RULE_ID",
+            "utf16_start": 18,
+            "utf16_end": 24
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "text": "node #first inherited #second; node #second;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#first",
+              "local": null,
+              "inherited": null,
+              "qualified": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#second",
+              "local": null,
+              "inherited": null,
+              "qualified": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '#second' expecting SUPER_ID",
+            "utf16_start": 22,
+            "utf16_end": 29
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "text": "node #first qualified second; node #second;",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#first",
+              "local": null,
+              "inherited": null,
+              "qualified": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:intersect:xtext:local-reference-scope#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#second",
+              "local": null,
+              "inherited": null,
+              "qualified": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 22,
+            "utf16_end": 28
+          }
+        ]
+      },
+      {
+        "text": "node #first qualified #second; node #second;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:local-reference-scope#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#first",
+              "local": null,
+              "inherited": null,
+              "qualified": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:local-reference-scope#//Node",
+            "values": {
+              "name": "#second",
+              "local": null,
+              "inherited": null,
+              "qualified": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '#second' expecting SUPER_ID",
+            "utf16_start": 22,
+            "utf16_end": 29
+          }
+        ],
+        "link_diagnostics": []
+      }
+    ],
+    "inference": true,
+    "grammar_validation_clean": true
+  }
+]

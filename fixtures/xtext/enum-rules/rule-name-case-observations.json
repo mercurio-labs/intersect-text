@@ -1,0 +1,129 @@
+[
+  {
+    "grammar": "audit.FoldedCommonId.xtext",
+    "source": "grammar audit.FoldedCommonId with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel returns p::Model: Local | Id;\nLocal returns p::Model: {p::Model} 'first';\nId returns p::Model: {p::Model} 'second';\n",
+    "metamodel": "alias-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "parents": [],
+    "cases": [],
+    "generation_error": "A rule's name has to be unique even case insensitive. A used grammar contains another rule 'ID'.",
+    "generation_error_span": [
+      183,
+      185
+    ]
+  },
+  {
+    "grammar": "audit.FoldedChild.xtext",
+    "source": "grammar audit.FoldedChild with audit.FoldedParent\nimport \"urn:probe:unit-enum\" as p\n@Override Model returns p::Model: branch | Branch;\nbranch returns p::Model: {p::Model} 'second';\n",
+    "metamodel": "alias-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "parents": [
+      {
+        "grammar": "audit.FoldedParent.xtext",
+        "source": "grammar audit.FoldedParent with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel returns p::Model: Branch;\nBranch returns p::Model: {p::Model} 'first';\n"
+      }
+    ],
+    "cases": [],
+    "generation_error": "A rule's name has to be unique even case insensitive. A used grammar contains another rule 'Branch'.",
+    "generation_error_span": [
+      135,
+      141
+    ]
+  },
+  {
+    "grammar": "audit.FoldedLocalParser.xtext",
+    "source": "grammar audit.FoldedLocalParser with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel returns p::Model: Choice | choice;\nChoice returns p::Model: {p::Model} 'first';\nchoice returns p::Model: {p::Model} 'second';\n",
+    "metamodel": "alias-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "parents": [],
+    "cases": [],
+    "generation_error": "A rule's name has to be unique even case insensitive. This grammar contains another rule 'Choice'.",
+    "generation_error_span": [
+      192,
+      198
+    ]
+  },
+  {
+    "grammar": "audit.FoldedLocalGroups.xtext",
+    "source": "grammar audit.FoldedLocalGroups with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel returns p::Model: {p::Model} 'root' first=Shade TAG;\nenum Shade returns p::Shade: HIGH='first' | LOW='second';\nterminal SHaDE: 'third';\nterminal TAG: 'tag';\n",
+    "metamodel": "alias-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "parents": [],
+    "cases": [],
+    "generation_error": "A rule's name has to be unique even case insensitive. This grammar contains another rule 'Shade'.",
+    "generation_error_span": [
+      232,
+      237
+    ]
+  },
+  {
+    "grammar": "audit.ExactChild.xtext",
+    "source": "grammar audit.ExactChild with audit.FoldedParent\nimport \"urn:probe:unit-enum\" as p\n@Override Model returns p::Model: Branch | super::Branch;\n@Override Branch returns p::Model: {p::Model} 'second';\n",
+    "metamodel": "alias-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "parents": [
+      {
+        "grammar": "audit.FoldedParent.xtext",
+        "source": "grammar audit.FoldedParent with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel returns p::Model: Branch;\nBranch returns p::Model: {p::Model} 'first';\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "first",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "second",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "third",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'third'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      }
+    ]
+  }
+]

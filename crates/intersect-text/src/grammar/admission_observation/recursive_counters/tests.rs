@@ -59,6 +59,7 @@ fn recursive_counter_unavailable_capture_never_truncates_or_guesses_owner() {
         parameterized_rules: Default::default(),
         final_rules: Default::default(),
         computed_settings: vec![],
+        assignment_conversions: Default::default(),
         profile: crate::grammar::Profile::NativeV73,
         name: "control".into(),
         entry: "Entry".into(),
@@ -69,6 +70,10 @@ fn recursive_counter_unavailable_capture_never_truncates_or_guesses_owner() {
         parser_prediction: None,
         declaration_sources: Default::default(),
         terminal_order: vec![],
+        keyword_aliases: Default::default(),
+        case_insensitive_keywords: false,
+        parser_backtracking: false,
+        parser_lookahead: None,
         shadowed_declarations: Default::default(),
     };
     let source = SourceId {

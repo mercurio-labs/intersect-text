@@ -1,0 +1,935 @@
+[
+  {
+    "grammar": "audit.CurrentUnorderedNullableThenAction.xtext",
+    "source": "grammar audit.CurrentUnorderedNullableThenAction with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Type: ('item' ('x' & (name=ID)?) {k::Type} 'done' | Piece);\nPiece returns k::Type: {k::Type} 'piece' name=ID;\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "item x done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": null,
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "item x value done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": null,
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "item value x done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": null,
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "piece value",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "value",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.CurrentUnorderedRequiredThenDelegate.xtext",
+    "source": "grammar audit.CurrentUnorderedRequiredThenDelegate with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Type: 'item' (name=ID & 'x') Piece 'done';\nPiece returns k::Type: {k::Type} 'piece' name=ID;\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "item x old piece current done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "current",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "item old x piece current done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "current",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.UnorderedReplaceNullDelegate.xtext",
+    "source": "grammar audit.UnorderedReplaceNullDelegate with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Type: 'item' (name=ID & 'x') Optional 'done';\nOptional returns k::Type: 'maybe' name=ID?;\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "item x old maybe done",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "item x old maybe current done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "current",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.UnorderedReplaceSubtree.xtext",
+    "source": "grammar audit.UnorderedReplaceSubtree with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Model: ('item' (members+=Type & 'x') {k::Model} 'as' members+=Type);\nType returns k::Type: 'type' name=ID;\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "item x type discarded as type retained",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "retained",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "item",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "type",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "discarded",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "as",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": "type",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 29,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": "retained",
+            "hidden": false,
+            "utf16_start": 30,
+            "utf16_end": 38,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "item type discarded x as type retained",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "retained",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "item",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "type",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "discarded",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 19,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 19,
+            "utf16_end": 20,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 20,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "as",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": "type",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 29,
+            "utf16_end": 30,
+            "syntax_error": null
+          },
+          {
+            "text": "retained",
+            "hidden": false,
+            "utf16_start": 30,
+            "utf16_end": 38,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "item x type discarded as type",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 25,
+            "utf16_end": 29
+          }
+        ],
+        "leaves": [
+          {
+            "text": "item",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "type",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "discarded",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "as",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": "type",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 29,
+            "syntax_error": "mismatched input '<EOF>' expecting RULE_ID"
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.UnorderedReplaceNestedSubtree.xtext",
+    "source": "grammar audit.UnorderedReplaceNestedSubtree with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Model: {k::Model} 'root' members+=Entry;\nEntry returns k::Type: 'item' (name=ID & 'x') {k::Type} 'as' name=ID;\n\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "root item x discarded as retained",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "retained",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "root",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "item",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "discarded",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "as",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": "retained",
+            "hidden": false,
+            "utf16_start": 25,
+            "utf16_end": 33,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "root item x discarded as",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": null,
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 22,
+            "utf16_end": 24
+          }
+        ],
+        "leaves": [
+          {
+            "text": "root",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "item",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 11,
+            "utf16_end": 12,
+            "syntax_error": null
+          },
+          {
+            "text": "discarded",
+            "hidden": false,
+            "utf16_start": 12,
+            "utf16_end": 21,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 21,
+            "utf16_end": 22,
+            "syntax_error": null
+          },
+          {
+            "text": "as",
+            "hidden": false,
+            "utf16_start": 22,
+            "utf16_end": 24,
+            "syntax_error": "mismatched input '<EOF>' expecting RULE_ID"
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.UnorderedReplaceTrackedAfterGroup.xtext",
+    "source": "grammar audit.UnorderedReplaceTrackedAfterGroup with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Type: 'item' (name=ID & 'x') ('set' isAbstract?='yes') {k::Type} 'done';\n",
+    "first_parser_rule": true,
+    "cases": [],
+    "generation_error": "An unassigned action is not allowed, when the 'current' was already created."
+  },
+  {
+    "grammar": "audit.UnorderedReplaceTrackedBeforeGroup.xtext",
+    "source": "grammar audit.UnorderedReplaceTrackedBeforeGroup with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Type: 'item' name=ID ('x' & 'y') {k::Type} 'done';\n",
+    "first_parser_rule": true,
+    "cases": [],
+    "generation_error": "An unassigned action is not allowed, when the 'current' was already created."
+  },
+  {
+    "grammar": "audit.UnorderedReplaceAcrossGroups.xtext",
+    "source": "grammar audit.UnorderedReplaceAcrossGroups with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Type: 'item' (name=ID & 'x') 'and' ((isAbstract?='abstract')? & 'y') {k::Type} 'as' name=ID;\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "item x old and y as new",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "new",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "item",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 6,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 6,
+            "utf16_end": 7,
+            "syntax_error": null
+          },
+          {
+            "text": "old",
+            "hidden": false,
+            "utf16_start": 7,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": "and",
+            "hidden": false,
+            "utf16_start": 11,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": "y",
+            "hidden": false,
+            "utf16_start": 15,
+            "utf16_end": 16,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 16,
+            "utf16_end": 17,
+            "syntax_error": null
+          },
+          {
+            "text": "as",
+            "hidden": false,
+            "utf16_start": 17,
+            "utf16_end": 19,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 19,
+            "utf16_end": 20,
+            "syntax_error": null
+          },
+          {
+            "text": "new",
+            "hidden": false,
+            "utf16_start": 20,
+            "utf16_end": 23,
+            "syntax_error": null
+          }
+        ]
+      },
+      {
+        "text": "item old x and abstract y as new",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "new",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "leaves": [
+          {
+            "text": "item",
+            "hidden": false,
+            "utf16_start": 0,
+            "utf16_end": 4,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 4,
+            "utf16_end": 5,
+            "syntax_error": null
+          },
+          {
+            "text": "old",
+            "hidden": false,
+            "utf16_start": 5,
+            "utf16_end": 8,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 8,
+            "utf16_end": 9,
+            "syntax_error": null
+          },
+          {
+            "text": "x",
+            "hidden": false,
+            "utf16_start": 9,
+            "utf16_end": 10,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 10,
+            "utf16_end": 11,
+            "syntax_error": null
+          },
+          {
+            "text": "and",
+            "hidden": false,
+            "utf16_start": 11,
+            "utf16_end": 14,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 14,
+            "utf16_end": 15,
+            "syntax_error": null
+          },
+          {
+            "text": "abstract",
+            "hidden": false,
+            "utf16_start": 15,
+            "utf16_end": 23,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 23,
+            "utf16_end": 24,
+            "syntax_error": null
+          },
+          {
+            "text": "y",
+            "hidden": false,
+            "utf16_start": 24,
+            "utf16_end": 25,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 25,
+            "utf16_end": 26,
+            "syntax_error": null
+          },
+          {
+            "text": "as",
+            "hidden": false,
+            "utf16_start": 26,
+            "utf16_end": 28,
+            "syntax_error": null
+          },
+          {
+            "text": " ",
+            "hidden": true,
+            "utf16_start": 28,
+            "utf16_end": 29,
+            "syntax_error": null
+          },
+          {
+            "text": "new",
+            "hidden": false,
+            "utf16_start": 29,
+            "utf16_end": 32,
+            "syntax_error": null
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true
+  }
+]

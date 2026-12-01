@@ -1,0 +1,1278 @@
+[
+  {
+    "grammar": "audit.FullOption.xtext",
+    "source": "grammar audit.FullOption with org.eclipse.xtext.common.Terminals\ngenerate fixture \"urn:audit:FullOption\"\nModel: 'root' items+=Item* 'end';\nItem: =>Opt | Field | Other;\nOpt: Native | Custom;\nNative: 'option' name=ID '=' value=Value ';'+;\nCustom: 'option' =>'(' name=ID ')' '=' value=Value ';'+;\nValue: name=ID | number=INT | '{' children+=Value* '}';\nField: type=Type name=ID '=' number=INT ('[' flag?='flag' ']')? ';'+;\nType: ID | 'option';\nOther: 'other' name=ID ';';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root option foo = 2; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Native"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Native",
+            "values": {
+              "name": "foo",
+              "value": {
+                "object": 2,
+                "class": "urn:audit:FullOption#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Value",
+            "values": {
+              "name": null,
+              "number": 2,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = 2 [flag]; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": "foo",
+              "type": "option",
+              "number": 2,
+              "flag": true
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = x; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Native"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Native",
+            "values": {
+              "name": "foo",
+              "value": {
+                "object": 2,
+                "class": "urn:audit:FullOption#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Value",
+            "values": {
+              "name": "x",
+              "number": 0,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = {x {2}}; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Native"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Native",
+            "values": {
+              "name": "foo",
+              "value": {
+                "object": 2,
+                "class": "urn:audit:FullOption#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Value",
+            "values": {
+              "name": null,
+              "number": 0,
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit:FullOption#//Value"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:audit:FullOption#//Value"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Value",
+            "values": {
+              "name": "x",
+              "number": 0,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Value",
+            "values": {
+              "name": null,
+              "number": 0,
+              "children": [
+                {
+                  "object": 5,
+                  "class": "urn:audit:FullOption#//Value"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Value",
+            "values": {
+              "name": null,
+              "number": 2,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option (foo) = {2}; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Custom"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Custom",
+            "values": {
+              "name": "foo",
+              "value": {
+                "object": 2,
+                "class": "urn:audit:FullOption#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Value",
+            "values": {
+              "name": null,
+              "number": 0,
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit:FullOption#//Value"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Value",
+            "values": {
+              "name": null,
+              "number": 2,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root other foo; A bar = 3; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Other"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:FullOption#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Other",
+            "values": {
+              "name": "foo"
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": "bar",
+              "type": "A",
+              "number": 3,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = ; A bar = 3; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Field"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:FullOption#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 0,
+              "flag": false
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": "bar",
+              "type": "A",
+              "number": 3,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "missing RULE_INT at ';'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "root option foo = 2 [flag; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": "foo",
+              "type": "option",
+              "number": 2,
+              "flag": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ']' at ';'",
+            "utf16_start": 25,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "root option foo = 2 end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 2,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "required (...)+ loop did not match anything at input 'end'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "root end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = 2; option bar = 3 [flag]; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Native"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:FullOption#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Native",
+            "values": {
+              "name": "foo",
+              "value": {
+                "object": 2,
+                "class": "urn:audit:FullOption#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Value",
+            "values": {
+              "name": null,
+              "number": 2,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": "bar",
+              "type": "option",
+              "number": 3,
+              "flag": true
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = /* gap */ ; A bar = 3; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Field"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:FullOption#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 0,
+              "flag": false
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": "bar",
+              "type": "A",
+              "number": 3,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "missing RULE_INT at ';'",
+            "utf16_start": 28,
+            "utf16_end": 29
+          }
+        ]
+      },
+      {
+        "text": "root option foo = 2 /* gap */ end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 2,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "required (...)+ loop did not match anything at input 'end'",
+            "utf16_start": 30,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "root option (foo) = ; A bar = 3; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Field"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:FullOption#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 0,
+              "flag": false
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Field",
+            "values": {
+              "name": "bar",
+              "type": "A",
+              "number": 3,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '('",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "mismatched input ')' expecting RULE_ID",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "root other foo end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOption#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOption#//Other"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOption#//Other",
+            "values": {
+              "name": "foo"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ';' at 'end'",
+            "utf16_start": 15,
+            "utf16_end": 18
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.FullOptionMulti.xtext",
+    "source": "grammar audit.FullOptionMulti with org.eclipse.xtext.common.Terminals\ngenerate fixture \"urn:audit:FullOptionMulti\"\nModel: 'root' items+=Item* 'end';\nItem: =>Opt | Field | Other;\nOpt: Native | Custom;\nNative: 'option' name=ID '=' value=Value ';'+;\nCustom: 'option' =>'(' name=ID ')' '=' value=Value ';'+;\nValue: name=ID | number=INT | '{' children+=Value* '}';\nField: type=Type name=ID '=' number=INT ('[' flag?='flag' ']')? ';'+;\nType: ID | 'option' | 'other';\nOther: 'other' name=ID ';';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root option foo = 2; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Native"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Native",
+            "values": {
+              "name": "foo",
+              "value": {
+                "object": 2,
+                "class": "urn:audit:FullOptionMulti#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Value",
+            "values": {
+              "name": null,
+              "number": 2,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = 2 [flag]; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": "foo",
+              "type": "option",
+              "number": 2,
+              "flag": true
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = x; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Native"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Native",
+            "values": {
+              "name": "foo",
+              "value": {
+                "object": 2,
+                "class": "urn:audit:FullOptionMulti#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Value",
+            "values": {
+              "name": "x",
+              "number": 0,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = {x {2}}; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Native"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Native",
+            "values": {
+              "name": "foo",
+              "value": {
+                "object": 2,
+                "class": "urn:audit:FullOptionMulti#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Value",
+            "values": {
+              "name": null,
+              "number": 0,
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit:FullOptionMulti#//Value"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:audit:FullOptionMulti#//Value"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Value",
+            "values": {
+              "name": "x",
+              "number": 0,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Value",
+            "values": {
+              "name": null,
+              "number": 0,
+              "children": [
+                {
+                  "object": 5,
+                  "class": "urn:audit:FullOptionMulti#//Value"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Value",
+            "values": {
+              "name": null,
+              "number": 2,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option (foo) = {2}; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Custom"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Custom",
+            "values": {
+              "name": "foo",
+              "value": {
+                "object": 2,
+                "class": "urn:audit:FullOptionMulti#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Value",
+            "values": {
+              "name": null,
+              "number": 0,
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit:FullOptionMulti#//Value"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Value",
+            "values": {
+              "name": null,
+              "number": 2,
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root other foo; A bar = 3; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Other"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Other",
+            "values": {
+              "name": "foo"
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": "bar",
+              "type": "A",
+              "number": 3,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = ; A bar = 3; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 0,
+              "flag": false
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": "bar",
+              "type": "A",
+              "number": 3,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "missing RULE_INT at ';'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "root option foo = 2 [flag; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": "foo",
+              "type": "option",
+              "number": 2,
+              "flag": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ']' at ';'",
+            "utf16_start": 25,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "root option foo = 2 end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 2,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "required (...)+ loop did not match anything at input 'end'",
+            "utf16_start": 20,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "root end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = 2; option bar = 3 [flag]; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Native"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Native",
+            "values": {
+              "name": "foo",
+              "value": {
+                "object": 2,
+                "class": "urn:audit:FullOptionMulti#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Value",
+            "values": {
+              "name": null,
+              "number": 2,
+              "children": []
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": "bar",
+              "type": "option",
+              "number": 3,
+              "flag": true
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root option foo = /* gap */ ; A bar = 3; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 0,
+              "flag": false
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": "bar",
+              "type": "A",
+              "number": 3,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ';'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "missing RULE_INT at ';'",
+            "utf16_start": 28,
+            "utf16_end": 29
+          }
+        ]
+      },
+      {
+        "text": "root option foo = 2 /* gap */ end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 2,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "missing RULE_ID at '='",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "required (...)+ loop did not match anything at input 'end'",
+            "utf16_start": 30,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "root option (foo) = ; A bar = 3; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 0,
+              "flag": false
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": "bar",
+              "type": "A",
+              "number": 3,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '('",
+            "utf16_start": 5,
+            "utf16_end": 11
+          },
+          {
+            "message": "mismatched input ')' expecting RULE_ID",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "root other foo end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:FullOptionMulti#//Model",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:FullOptionMulti#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:FullOptionMulti#//Field",
+            "values": {
+              "name": null,
+              "type": "foo",
+              "number": 0,
+              "flag": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          },
+          {
+            "message": "mismatched input 'end' expecting RULE_ID",
+            "utf16_start": 15,
+            "utf16_end": 18
+          }
+        ]
+      }
+    ]
+  }
+]

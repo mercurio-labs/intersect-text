@@ -12,6 +12,15 @@ pub struct XtextInferenceInputs {
     /// historical inference profile. This is admission policy, never cached IR.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<crate::grammar::Profile>,
+    /// Expand parser keyword characters using Xtext's simple case policy.
+    #[serde(default, skip_serializing_if = "crate::grammar::is_false")]
+    pub case_insensitive_keywords: bool,
+    /// Enable Xtext parser speculation at qualifying ambiguous decisions.
+    #[serde(default, skip_serializing_if = "crate::grammar::is_false")]
+    pub parser_backtracking: bool,
+    /// Maximum tokens read to distinguish alternatives. Zero uses the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parser_lookahead: Option<u32>,
 
     pub version: u32,
     pub bundle: intersect_model::definitions::bundle::DefinitionBundle,
@@ -20,6 +29,15 @@ pub struct XtextInferenceInputs {
     /// interprets it. Old strict readers reject new selections rather than lose them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub behavior: Option<intersect_model::definitions::bundle::SourceId>,
+}
+impl XtextInferenceInputs {
+    pub(crate) fn generator_options(&self) -> crate::grammar::GeneratorOptions {
+        crate::grammar::GeneratorOptions {
+            case_insensitive_keywords: self.case_insensitive_keywords,
+            parser_backtracking: self.parser_backtracking,
+            parser_lookahead: self.parser_lookahead,
+        }
+    }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Package {
@@ -41,6 +59,19 @@ pub struct Package {
 }
 
 impl Package {
+    pub(crate) fn runtime_generator_options(&self) -> crate::grammar::GeneratorOptions {
+        // Inferred packages keep their options in the source recipe. The
+        // grammar contains only the resulting compiled decisions.
+        self.xtext_inference.as_ref().map_or_else(
+            || {
+                self.grammar
+                    .as_ref()
+                    .map_or_else(Default::default, Grammar::generator_options)
+            },
+            XtextInferenceInputs::generator_options,
+        )
+    }
+
     /// Borrow the modeling portion without copying its schema or behavior data.
     /// The returned view grants no source verification or installed providers.
     pub fn model_definition(
@@ -303,14 +334,13 @@ impl<'a> From<&'a Package>
         package.model_package()
     }
 }
-// Preserve the observed legacy owner footprint on the two supported pointer widths.
-// The physical layout remains pinned after relocation. Logical accounting uses
-// the model's portable 64-bit charge on both native and WASM hosts.
+// Pin the owner footprint, including the grammar's keyword bindings.
+// Logical accounting uses the portable 64-bit charge on both targets.
 const _: () = {
     let expected = if cfg!(target_pointer_width = "64") {
-        1696
+        1760
     } else {
-        852
+        892
     };
     assert!(std::mem::size_of::<Package>() + std::mem::size_of::<Box<Package>>() == expected);
 };

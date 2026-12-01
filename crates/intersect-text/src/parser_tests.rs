@@ -171,15 +171,16 @@ fn nested_rollback_control(annotated_resource: bool) {
     let before = storage::export(&store).unwrap();
     let lexical_types = BTreeMap::new();
     let unsettable = BTreeMap::new();
+    let input = "First Second member child; target";
     let mut machine = Machine {
         nested_decisions: Default::default(),
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
-        raw_source: "",
+        raw_source: input,
         utf16_positions: Vec::new(),
         datatype_text: None,
         initializers: None,
@@ -190,14 +191,14 @@ fn nested_rollback_control(annotated_resource: bool) {
         package: &package,
         keywords: &words,
         uri: "test",
-        tokens: grammar::lex_borrowed("First Second member child; target", None).unwrap(),
+        tokens: grammar::lex_borrowed(input, None).unwrap(),
         retained_tokens: false,
         hidden_policy: &[],
         cursor: TokenCursor::default(),
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 1,
+        elements: ParsedElements::default().after_allocation().unwrap(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -219,7 +220,7 @@ fn nested_rollback_control(annotated_resource: bool) {
     machine
         .expr(&sequence, &mut Some(Current::local(0)))
         .unwrap();
-    assert_eq!(machine.elements, 2);
+    assert_eq!(machine.elements.count(), 2);
     assert_eq!(machine.pending.len(), 1);
     let inner = machine.checkpoint().unwrap();
     machine.rollback(inner).unwrap();
@@ -254,15 +255,16 @@ fn failed_optional_sequence_rolls_back_successful_children() {
     let before = storage::export(&store).unwrap();
     let lexical_types = BTreeMap::new();
     let unsettable = BTreeMap::new();
+    let input = "member child; unexpected";
     let mut machine = Machine {
         nested_decisions: Default::default(),
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
-        raw_source: "",
+        raw_source: input,
         utf16_positions: Vec::new(),
         datatype_text: None,
         initializers: None,
@@ -273,14 +275,14 @@ fn failed_optional_sequence_rolls_back_successful_children() {
         package: &package,
         keywords: &words,
         uri: "test",
-        tokens: grammar::lex_borrowed("member child; unexpected", None).unwrap(),
+        tokens: grammar::lex_borrowed(input, None).unwrap(),
         retained_tokens: false,
         hidden_policy: &[],
         cursor: TokenCursor::default(),
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 1,
+        elements: ParsedElements::default().after_allocation().unwrap(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -323,7 +325,7 @@ fn failed_optional_sequence_rolls_back_successful_children() {
         ])),
     ]));
     machine.expr(&choice, &mut Some(Current::local(0))).unwrap();
-    assert_eq!(machine.elements, 2);
+    assert_eq!(machine.elements.count(), 2);
     assert_eq!(
         machine.store.value("test#0", "members").unwrap(),
         Some(json!(["test#1"]))
@@ -350,10 +352,10 @@ fn repeated_appends_keep_reference_journal_empty_and_outer_rollback_restores_the
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
-        raw_source: "",
+        raw_source: &input,
         utf16_positions: Vec::new(),
         datatype_text: None,
         initializers: None,
@@ -371,7 +373,7 @@ fn repeated_appends_keep_reference_journal_empty_and_outer_rollback_restores_the
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 1,
+        elements: ParsedElements::default().after_allocation().unwrap(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -387,10 +389,10 @@ fn repeated_appends_keep_reference_journal_empty_and_outer_rollback_restores_the
     machine
         .expr(&repeated, &mut Some(Current::local(0)))
         .unwrap();
-    assert_eq!(machine.elements, 2001);
+    assert_eq!(machine.elements.count(), 2001);
     assert!(machine.undo.is_empty());
     machine.rollback(outer).unwrap();
-    assert_eq!(machine.elements, 1);
+    assert_eq!(machine.elements.count(), 1);
     assert_eq!(
         machine.store.value("test#0", "members").unwrap(),
         Some(json!([]))
@@ -416,15 +418,16 @@ fn scalar_reference_rollback_restores_unresolved_state_and_spelling() {
         .unwrap();
     let lexical_types = BTreeMap::new();
     let unsettable = BTreeMap::new();
+    let input = "First Second";
     let mut machine = Machine {
         nested_decisions: Default::default(),
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
-        raw_source: "",
+        raw_source: input,
         utf16_positions: Vec::new(),
         datatype_text: None,
         initializers: None,
@@ -435,14 +438,14 @@ fn scalar_reference_rollback_restores_unresolved_state_and_spelling() {
         package: &package,
         keywords: &words,
         uri: "test",
-        tokens: grammar::lex_borrowed("First Second", None).unwrap(),
+        tokens: grammar::lex_borrowed(input, None).unwrap(),
         retained_tokens: false,
         hidden_policy: &[],
         cursor: TokenCursor::default(),
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 1,
+        elements: ParsedElements::default().after_allocation().unwrap(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -509,15 +512,16 @@ fn speculative_assignments_restore_unsettable_markers_and_pending_reference_stat
         "Item".into(),
         BTreeSet::from(["value".into(), "tags".into(), "link".into()]),
     )]);
+    let input = r#""seed" "x" target"#;
     let mut machine = Machine {
         nested_decisions: Default::default(),
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
-        raw_source: "",
+        raw_source: input,
         utf16_positions: Vec::new(),
         datatype_text: None,
         initializers: None,
@@ -528,14 +532,14 @@ fn speculative_assignments_restore_unsettable_markers_and_pending_reference_stat
         package: &package,
         keywords: &words,
         uri: "test",
-        tokens: grammar::lex_borrowed(r#""seed" "x" target"#, None).unwrap(),
+        tokens: grammar::lex_borrowed(input, None).unwrap(),
         retained_tokens: false,
         hidden_policy: &[],
         cursor: TokenCursor::default(),
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 1,
+        elements: ParsedElements::default().after_allocation().unwrap(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -607,15 +611,16 @@ fn boolean_keyword_rollback_restores_values_markers_and_token_position() {
         "Type".into(),
         BTreeSet::from(["isAbstract".into(), "isStandard".into()]),
     )]);
+    let input = "abstract standard";
     let mut machine = Machine {
         nested_decisions: Default::default(),
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
-        raw_source: "",
+        raw_source: input,
         utf16_positions: Vec::new(),
         datatype_text: None,
         initializers: None,
@@ -626,14 +631,14 @@ fn boolean_keyword_rollback_restores_values_markers_and_token_position() {
         package: &package,
         keywords: &words,
         uri: "test",
-        tokens: grammar::lex_borrowed("abstract standard", None).unwrap(),
+        tokens: grammar::lex_borrowed(input, None).unwrap(),
         retained_tokens: false,
         hidden_policy: &[],
         cursor: TokenCursor::default(),
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 1,
+        elements: ParsedElements::default().after_allocation().unwrap(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -686,7 +691,7 @@ fn boolean_keyword_rollback_restores_values_markers_and_token_position() {
     machine.rollback(checkpoint).unwrap();
     assert_eq!(storage::export(machine.store).unwrap(), before);
     assert_eq!(machine.cursor.position, 0);
-    assert_eq!(machine.elements, 1);
+    assert_eq!(machine.elements.count(), 1);
 }
 
 #[test]
@@ -733,15 +738,16 @@ fn fragment_rollback(generic: bool) {
         "Feature".into(),
         BTreeSet::from(["name".into(), "target".into()]),
     )]);
+    let input = "wheel Vehicle";
     let mut machine = Machine {
         nested_decisions: Default::default(),
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
-        raw_source: "",
+        raw_source: input,
         utf16_positions: Vec::new(),
         datatype_text: None,
         initializers: None,
@@ -752,14 +758,14 @@ fn fragment_rollback(generic: bool) {
         package: &package,
         keywords: &words,
         uri: "test",
-        tokens: grammar::lex_borrowed("wheel Vehicle", None).unwrap(),
+        tokens: grammar::lex_borrowed(input, None).unwrap(),
         retained_tokens: false,
         hidden_policy: &[],
         cursor: TokenCursor::default(),
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 1,
+        elements: ParsedElements::default().after_allocation().unwrap(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -789,7 +795,7 @@ fn fragment_rollback(generic: bool) {
     assert_eq!(machine.cursor.position, 0);
     assert_eq!(machine.depth, 0);
     assert!(!machine.generic_fragment);
-    assert_eq!(machine.elements, 1);
+    assert_eq!(machine.elements.count(), 1);
     assert!(machine.pending.is_empty());
     assert!(machine.scalar_pending.is_empty());
     assert!(machine.undo.is_empty());
@@ -805,7 +811,7 @@ fn fragment_rollback(generic: bool) {
     assert_eq!(machine.pending.len(), 1);
     assert_eq!(&*machine.pending[0].owner, "test#0");
     assert_eq!(machine.pending[0].spelling, "Vehicle");
-    assert_eq!(machine.elements, 1);
+    assert_eq!(machine.elements.count(), 1);
     machine.rollback(checkpoint).unwrap();
     assert_eq!(storage::export(machine.store).unwrap(), before);
     assert!(machine.pending.is_empty());
@@ -847,7 +853,7 @@ fn speculative_scalar_group_restores_raw_text_and_utf16_cursor() {
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
         raw_source: raw,
@@ -868,7 +874,7 @@ fn speculative_scalar_group_restores_raw_text_and_utf16_cursor() {
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 1,
+        elements: ParsedElements::default().after_allocation().unwrap(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -908,7 +914,7 @@ fn speculative_scalar_group_restores_raw_text_and_utf16_cursor() {
         machine.datatype_text.take().unwrap().into_text().as_deref(),
         Some("P :: A")
     );
-    assert_eq!(machine.elements, 1);
+    assert_eq!(machine.elements.count(), 1);
 }
 
 #[test]
@@ -934,7 +940,7 @@ fn speculative_capture_restores_current_wrapper_span_graph_and_ordinals() {
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
         raw_source: "1 + 2 - 3",
@@ -958,7 +964,7 @@ fn speculative_capture_restores_current_wrapper_span_graph_and_ordinals() {
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 0,
+        elements: ParsedElements::default(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -982,7 +988,7 @@ fn speculative_capture_restores_current_wrapper_span_graph_and_ordinals() {
     ]));
     machine.expr(&fold, &mut current).unwrap();
     assert_eq!(current.map(|current| current.index), Some(1));
-    assert_eq!(machine.elements, 3);
+    assert_eq!(machine.elements.count(), 3);
     let before = storage::export(machine.store).unwrap();
     let undo = machine.undo.len();
     let steps = machine.steps;
@@ -994,7 +1000,7 @@ fn speculative_capture_restores_current_wrapper_span_graph_and_ordinals() {
     optional.cardinality = '?';
     machine.expr(&optional, &mut current).unwrap();
     assert_eq!(current.map(|current| current.index), Some(1));
-    assert_eq!(machine.elements, 3);
+    assert_eq!(machine.elements.count(), 3);
     assert_eq!(machine.cursor.position, 3);
     assert_eq!(machine.depth, 0);
     assert_eq!(machine.undo.len(), undo);
@@ -1004,7 +1010,7 @@ fn speculative_capture_restores_current_wrapper_span_graph_and_ordinals() {
     assert_eq!(storage::export(machine.store).unwrap(), before);
     machine.expr(&fold, &mut current).unwrap();
     assert_eq!(current.map(|current| current.index), Some(3));
-    assert_eq!(machine.elements, 5);
+    assert_eq!(machine.elements.count(), 5);
     assert_eq!(
         machine.store.value("test#3", "operand").unwrap(),
         Some(json!(["test#1", "test#4"]))
@@ -1034,15 +1040,16 @@ fn storage_savepoints_restore_provider_side_effects_after_nested_commit() {
     let before = storage::export(&store).unwrap();
     let lexical_types = BTreeMap::new();
     let unsettable = BTreeMap::new();
+    let input = "First Second member child; target";
     let mut machine = Machine {
         nested_decisions: Default::default(),
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
-        raw_source: "",
+        raw_source: input,
         utf16_positions: Vec::new(),
         datatype_text: None,
         initializers: None,
@@ -1053,14 +1060,14 @@ fn storage_savepoints_restore_provider_side_effects_after_nested_commit() {
         package: &package,
         keywords: &words,
         uri: "test",
-        tokens: grammar::lex_borrowed("First Second member child; target", None).unwrap(),
+        tokens: grammar::lex_borrowed(input, None).unwrap(),
         retained_tokens: false,
         hidden_policy: &[],
         cursor: TokenCursor::default(),
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 1,
+        elements: ParsedElements::default().after_allocation().unwrap(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -1090,7 +1097,7 @@ fn storage_savepoints_restore_provider_side_effects_after_nested_commit() {
     machine.rollback(checkpoint).unwrap();
     assert_eq!(storage::export(machine.store).unwrap(), before);
     assert_eq!(machine.cursor.position, 0);
-    assert_eq!(machine.elements, 1);
+    assert_eq!(machine.elements.count(), 1);
     // Every successful or rejected expression must close its storage frame.
     let expressions = [
         assign("name", false, Kind::Call("ID".into())),
@@ -1199,7 +1206,7 @@ fn speculative_default_containment_restores_foreign_metadata_at_revision_limit()
         document: None,
         document_origin: None,
         document_feature: None,
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: None,
         settings: None,
         raw_source: "",
@@ -1220,7 +1227,7 @@ fn speculative_default_containment_restores_foreign_metadata_at_revision_limit()
         datatype_span: None,
         diagnostic_position: None,
         store: &mut store,
-        elements: 0,
+        elements: ParsedElements::default(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         undo: vec![],
@@ -1241,6 +1248,6 @@ fn speculative_default_containment_restores_foreign_metadata_at_revision_limit()
     machine.commit_checkpoint(inner).unwrap();
     machine.rollback(outer).unwrap();
     assert_eq!(storage::export(machine.store).unwrap(), before);
-    assert_eq!(machine.elements, 0);
+    assert_eq!(machine.elements.count(), 0);
     assert!(machine.undo.is_empty());
 }

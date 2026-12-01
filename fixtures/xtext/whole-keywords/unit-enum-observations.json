@@ -1,0 +1,815 @@
+[
+  {
+    "grammar": "audit.UnitEnum.xtext",
+    "source": "grammar audit.UnitEnum with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel returns p::Model: 'root' first=Shade second=Shade;\nenum Shade returns p::Shade: HIGH='\\uD83D' | LOW='\\uDE00' | ASCII='other';\n",
+    "metamodel": "unit-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "cases": [
+      {
+        "text": "root 😀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              },
+              "second": {
+                "name": "LOW",
+                "literal": "LOW",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root other other",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "ASCII",
+                "literal": "ASCII",
+                "value": 2
+              },
+              "second": {
+                "name": "ASCII",
+                "literal": "ASCII",
+                "value": 2
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root 😀 other",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              },
+              "second": {
+                "name": "LOW",
+                "literal": "LOW",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'other' expecting EOF",
+            "utf16_start": 8,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root 😃",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                110,
+                111,
+                32,
+                118,
+                105,
+                97,
+                98,
+                108,
+                101,
+                32,
+                97,
+                108,
+                116,
+                101,
+                114,
+                110,
+                97,
+                116,
+                105,
+                118,
+                101,
+                32,
+                97,
+                116,
+                32,
+                105,
+                110,
+                112,
+                117,
+                116,
+                32,
+                39,
+                56835,
+                39
+              ]
+            },
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "root other 😀",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "ASCII",
+                "literal": "ASCII",
+                "value": 2
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                101,
+                120,
+                116,
+                114,
+                97,
+                110,
+                101,
+                111,
+                117,
+                115,
+                32,
+                105,
+                110,
+                112,
+                117,
+                116,
+                32,
+                39,
+                56832,
+                39,
+                32,
+                101,
+                120,
+                112,
+                101,
+                99,
+                116,
+                105,
+                110,
+                103,
+                32,
+                69,
+                79,
+                70
+              ]
+            },
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "preserve_isolated_string_units": true,
+    "canonical_outputs": {
+      "root 😀": "root 😀",
+      "root other other": "root other other"
+    }
+  },
+  {
+    "grammar": "audit.OnlyUnitEnums.xtext",
+    "source": "grammar audit.OnlyUnitEnums with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel returns p::Model: 'root' first=High 'split'? second=Low 'end';\nenum High returns p::Shade: HIGH='\\uD83D';\nenum Low returns p::Shade: LOW='\\uDE00' | ASCII='\\uDE03';\n",
+    "metamodel": "unit-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "cases": [
+      {
+        "text": "root 😀 end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              },
+              "second": {
+                "name": "LOW",
+                "literal": "LOW",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root 😃 end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              },
+              "second": {
+                "name": "ASCII",
+                "literal": "ASCII",
+                "value": 2
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root 😀 split end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              },
+              "second": {
+                "name": "LOW",
+                "literal": "LOW",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'split' expecting 'end'",
+            "utf16_start": 8,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root split end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                109,
+                105,
+                115,
+                115,
+                105,
+                110,
+                103,
+                32,
+                39,
+                55357,
+                39,
+                32,
+                97,
+                116,
+                32,
+                39,
+                115,
+                112,
+                108,
+                105,
+                116,
+                39
+              ]
+            },
+            "utf16_start": 5,
+            "utf16_end": 10
+          },
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 11,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "HIGH",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                109,
+                105,
+                115,
+                109,
+                97,
+                116,
+                99,
+                104,
+                101,
+                100,
+                32,
+                105,
+                110,
+                112,
+                117,
+                116,
+                32,
+                39,
+                101,
+                110,
+                100,
+                39,
+                32,
+                101,
+                120,
+                112,
+                101,
+                99,
+                116,
+                105,
+                110,
+                103,
+                32,
+                39,
+                55357,
+                39
+              ]
+            },
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "preserve_isolated_string_units": true,
+    "inference": true,
+    "canonical_outputs": {
+      "root 😀 end": "root 😀 end",
+      "root 😃 end": "root 😃 end"
+    }
+  },
+  {
+    "grammar": "audit.GeneratedEnumAliases.xtext",
+    "source": "grammar audit.GeneratedEnumAliases with org.eclipse.xtext.common.Terminals\ngenerate generated \"urn:probe:generated-unit-enum\"\nModel: 'root' first=Shade second=Shade;\nenum Shade: HIGH='high' | HIGH='\\uD83D' | LOW='low' | LOW='\\uDE00';\n",
+    "metamodel": "unit-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "cases": [
+      {
+        "text": "root 😀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:generated-unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "high",
+                "value": 0
+              },
+              "second": {
+                "name": "LOW",
+                "literal": "low",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root high low",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:generated-unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "high",
+                "value": 0
+              },
+              "second": {
+                "name": "LOW",
+                "literal": "low",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root high 😀",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:generated-unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "high",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "high",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                101,
+                120,
+                116,
+                114,
+                97,
+                110,
+                101,
+                111,
+                117,
+                115,
+                32,
+                105,
+                110,
+                112,
+                117,
+                116,
+                32,
+                39,
+                56832,
+                39,
+                32,
+                101,
+                120,
+                112,
+                101,
+                99,
+                116,
+                105,
+                110,
+                103,
+                32,
+                69,
+                79,
+                70
+              ]
+            },
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "root 😃",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:generated-unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "high",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "high",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                110,
+                111,
+                32,
+                118,
+                105,
+                97,
+                98,
+                108,
+                101,
+                32,
+                97,
+                108,
+                116,
+                101,
+                114,
+                110,
+                97,
+                116,
+                105,
+                118,
+                101,
+                32,
+                97,
+                116,
+                32,
+                105,
+                110,
+                112,
+                117,
+                116,
+                32,
+                39,
+                56835,
+                39
+              ]
+            },
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "root 😀 low",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:generated-unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "high",
+                "value": 0
+              },
+              "second": {
+                "name": "LOW",
+                "literal": "low",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'low' expecting EOF",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ]
+      }
+    ],
+    "inference": true,
+    "compare_syntax_messages": true,
+    "preserve_isolated_string_units": true,
+    "canonical_outputs": {
+      "root 😀": "root high low"
+    }
+  },
+  {
+    "grammar": "audit.GeneratedUnitEnum.xtext",
+    "source": "grammar audit.GeneratedUnitEnum with org.eclipse.xtext.common.Terminals\ngenerate generated \"urn:probe:generated-unit-enum\"\nModel: 'root' first=Shade second=Shade;\nenum Shade: HIGH='\\uD83D' | LOW='\\uDE00' | ASCII='other';\n",
+    "metamodel": "unit-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "cases": [],
+    "inference": true,
+    "grammar_validation_clean": true,
+    "generator_failure": "An unpaired high surrogate character (Unicode: 0xd83d) was found in the element content",
+    "generation_error_span": [
+      180,
+      188
+    ]
+  },
+  {
+    "grammar": "audit.RejoinedEnumAlias.xtext",
+    "source": "grammar audit.RejoinedEnumAlias with org.eclipse.xtext.common.Terminals\ngenerate generated \"urn:probe:rejoined-enum-alias\"\nModel: 'root' first=Shade '\\uDE00';\nenum Shade: HIGH='high' | HIGH='\\uD83D';\n",
+    "metamodel": "unit-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "cases": [
+      {
+        "text": "root 😀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:rejoined-enum-alias#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "high",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root high",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:rejoined-enum-alias#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "high",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                109,
+                105,
+                115,
+                109,
+                97,
+                116,
+                99,
+                104,
+                101,
+                100,
+                32,
+                105,
+                110,
+                112,
+                117,
+                116,
+                32,
+                39,
+                60,
+                69,
+                79,
+                70,
+                62,
+                39,
+                32,
+                101,
+                120,
+                112,
+                101,
+                99,
+                116,
+                105,
+                110,
+                103,
+                32,
+                39,
+                56832,
+                39
+              ]
+            },
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root 😃",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:rejoined-enum-alias#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "high",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": {
+              "utf16_units": [
+                109,
+                105,
+                115,
+                109,
+                97,
+                116,
+                99,
+                104,
+                101,
+                100,
+                32,
+                105,
+                110,
+                112,
+                117,
+                116,
+                32,
+                39,
+                56835,
+                39,
+                32,
+                101,
+                120,
+                112,
+                101,
+                99,
+                116,
+                105,
+                110,
+                103,
+                32,
+                39,
+                56832,
+                39
+              ]
+            },
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "inference": true,
+    "compare_syntax_messages": true,
+    "preserve_isolated_string_units": true,
+    "canonical_outputs": {
+      "root 😀": "root 😀"
+    }
+  }
+]

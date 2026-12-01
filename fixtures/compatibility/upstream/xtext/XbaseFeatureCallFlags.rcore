@@ -1,0 +1,18 @@
+rcore 1;
+package xtext.featureCallFlags version "1";
+
+import model "http://www.eclipse.org/xtext/xbase/Xbase" as xbase;
+
+extern fn featurePackage(call: xbase.XFeatureCall) -> Option<Bool>;
+extern fn featureType(call: xbase.XFeatureCall) -> Option<Bool>;
+extern fn memberPackage(call: xbase.XMemberFeatureCall) -> Option<Bool>;
+extern fn memberType(call: xbase.XMemberFeatureCall) -> Option<Bool>;
+extern fn memberStatic(call: xbase.XMemberFeatureCall) -> Option<Bool>;
+extern fn assignmentStatic(call: xbase.XAssignment) -> Option<Bool>;
+
+derive xbase.XFeatureCall.packageFragment(self) -> Option<Bool> = featurePackage(self);
+derive xbase.XFeatureCall.typeLiteral(self) -> Option<Bool> = featureType(self);
+derive xbase.XMemberFeatureCall.packageFragment(self) -> Option<Bool> = memberPackage(self);
+derive xbase.XMemberFeatureCall.typeLiteral(self) -> Option<Bool> = memberType(self);
+derive xbase.XMemberFeatureCall.staticWithDeclaringType(self) -> Option<Bool> = memberStatic(self);
+derive xbase.XAssignment.staticWithDeclaringType(self) -> Option<Bool> = assignmentStatic(self);

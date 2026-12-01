@@ -1,0 +1,358 @@
+--- a/crates/intersect-model/src/core/frozen/builder.rs
++++ b/crates/intersect-model/src/core/frozen/builder.rs
+@@ -557,21 +557,10 @@
+                 let obj = ObjId(index as u32);
+                 let class = self.data.headers[index].class;
+                 for feature in features {
+-                    // A feature redefined in this class takes its value from the
+-                    // redefining feature, which has its own default if any.
+-                    if self.metamodel.redefined_by(class, *feature).is_some() {
+-                        continue;
+-                    }
+-                    let Some(slot) = self.metamodel.slot(class, *feature) else {
++                    let Some(empty) = view.default_slot(obj, class, *feature) else {
+                         continue;
+                     };
+                     let header = &self.data.headers[index];
+-                    let value = self.data.slots[header.slots as usize + slot];
+-                    let unassigned = matches!(value, Slot::Default | Slot::Absent);
+-                    let empty = self.data.is_empty_slot(&self.metamodel, *feature, value);
+-                    if !unassigned && !empty {
+-                        continue;
+-                    }
+                     match defaults.values(&view, obj, *feature) {
+                         // Already holds no value.
+                         Ok(values) if values.is_empty() && empty => {}
+@@ -903,6 +892,20 @@
+     /// Constructed object identities in storage order.
+     pub fn objects(&self) -> impl ExactSizeIterator<Item = ObjId> + '_ {
+         (0..self.data.headers.len()).map(|index| ObjId(index as u32))
++    }
++    /// If a default may fill this stored slot, whether the slot is empty.
++    pub(crate) fn default_slot(
++        &self,
++        object: ObjId,
++        class: ClassId,
++        feature: FeatureId,
++    ) -> Option<bool> {
++        if self.metamodel.redefined_by(class, feature).is_some() {
++            return None;
++        }
++        let value = self.data.slot(self.metamodel, object, feature)?;
++        let empty = self.data.is_empty_slot(self.metamodel, feature, value);
++        (empty || matches!(value, Slot::Default | Slot::Absent)).then_some(empty)
+     }
+     pub(crate) fn unresolved_occurrences(
+         &self,
+--- a/crates/intersect-model/src/frozen_scopes.rs
++++ b/crates/intersect-model/src/frozen_scopes.rs
+@@ -9,9 +9,9 @@
+ use crate::{
+     core::{
+         frozen::{
+-            ClassId, DefaultItem, Defaults, FeatureId, FrozenError, ImplicitObject, ImplicitValue,
+-            Implicits, Issue, LinkError, LinkValue, LinkView, Metamodel, ObjId, ObjectIssue,
+-            Resolver, Severity, Validators,
++            ClassId, DefaultItem, Defaults, FeatureId, FeatureKind, FrozenError, ImplicitObject,
++            ImplicitValue, Implicits, Issue, LinkError, LinkValue, LinkView, Metamodel, ObjId,
++            ObjectIssue, Resolver, Severity, Validators,
+         },
+         query::QueryBudget,
+     },
+@@ -26,7 +26,7 @@
+         schema::MemberIdentity,
+     },
+     rcore_behavior_functions::{ExecutionContext, ExecutionLimits},
+-    rcore_fast::{FastClasses, FastError, FastLimits, FastMemo, FastProgram, V},
++    rcore_fast::{FastClasses, FastError, FastLimits, FastMemo, FastProgram, FastRead, V},
+     scope_runtime::{self, ScopePage, ScopeRead, ScopeSchema, ScopeValue},
+     semantic_bindings::BorrowedBindingWork,
+ };
+@@ -453,13 +453,23 @@
+         owner: ObjId,
+         spelling: Option<&str>,
+     ) -> Result<Vec<ObjId>, FastError> {
++        let memo = view.phase_value::<FastMemo>();
++        self.run_reference_binding(program, target, view, owner, spelling, &memo)
++    }
++    fn run_reference_binding(
++        &self,
++        program: &FastProgram,
++        target: ClassId,
++        view: &dyn FastRead,
++        owner: ObjId,
++        spelling: Option<&str>,
++        memo: &FastMemo,
++    ) -> Result<Vec<ObjId>, FastError> {
+         let arguments = match spelling {
+             Some(spelling) => vec![V::Obj(owner), V::Str(Rc::from(spelling))],
+             None => vec![V::Obj(owner)],
+         };
+-        // Pure call results are shared by every run in this view's phase.
+-        let memo = view.phase_value::<crate::rcore_fast::FastMemo>();
+-        let result = program.run_memo(view, arguments, self.fast_limits(), &memo)?;
++        let result = program.run_memo(view, arguments, self.fast_limits(), memo)?;
+         let V::Seq(items) = result else {
+             return Err(FastError::Fallback("scope result is not a sequence"));
+         };
+@@ -605,9 +615,58 @@
+         &self,
+         view: &LinkView<'_>,
+         objects: impl IntoIterator<Item = ObjId>,
++        reference_defaults: &[FeatureId],
+         mut observe: impl FnMut(ObjId, &ScopeBinding, Result<Vec<Issue>, FrozenError>),
+     ) -> Result<(), FrozenError> {
+-        let read = validation_proxies::ValidationProxyRead::new(view)?;
++        let mut read = validation_proxies::ValidationProxyRead::new(view)?;
++        let objects: Vec<_> = objects.into_iter().collect();
++        let mut additions = BTreeMap::new();
++        let default_memo = FastMemo::default();
++        let mm = view.metamodel();
++        for feature in reference_defaults {
++            let valid = mm
++                .feature_info(*feature)
++                .is_some_and(|info| info.kind == FeatureKind::Reference && !info.many);
++            let Some(route) = self.defaults.get(feature).filter(|_| valid) else {
++                return Err(FrozenError::Scope(
++                    "Partial validation needs a bound single-valued reference default".into(),
++                ));
++            };
++            let (Some(program), Some(target)) = (&route.fast, route.target) else {
++                return Err(FrozenError::Scope(
++                    "Partial validation default needs the direct executor".into(),
++                ));
++            };
++            for &object in &objects {
++                let class = view.class(object).ok_or(FrozenError::UnknownObject)?;
++                if view.default_slot(object, class, *feature).is_none()
++                    || matches!(read.value(object, *feature), Ok(Some(LinkValue::Ref(_))))
++                {
++                    continue;
++                }
++                match self.run_reference_binding(
++                    program,
++                    target,
++                    &read,
++                    object,
++                    None,
++                    &default_memo,
++                ) {
++                    Ok(values) if values.is_empty() => {}
++                    Ok(values) if values.len() == 1 && view.class(values[0]).is_some() => {
++                        additions.insert((object, *feature), values[0]);
++                    }
++                    other => observe(
++                        object,
++                        route.scope.binding(),
++                        Err(FrozenError::Scope(format!(
++                            "Partial reference default failed: {other:?}"
++                        ))),
++                    ),
++                }
++            }
++        }
++        read.install_defaults(additions);
+         let memo = FastMemo::default();
+         for object in objects {
+             let class = view.class(object).ok_or(FrozenError::UnknownObject)?;
+--- a/crates/intersect-model/src/frozen_scopes/validation_proxies.rs
++++ b/crates/intersect-model/src/frozen_scopes/validation_proxies.rs
+@@ -1,7 +1,8 @@
+ use super::IndexedScopeRead;
+ use crate::{
+     core::frozen::{
+-        ClassId, FeatureId, FrozenError, LinkError, LinkValue, LinkView, Metamodel, ObjId,
++        ClassId, FeatureId, FeatureKind, FrozenError, LinkError, LinkValue, LinkView, Metamodel,
++        ObjId,
+     },
+     rcore_fast::FastRead,
+ };
+@@ -14,6 +15,7 @@
+     by_slot: BTreeMap<(ObjId, FeatureId, Option<usize>), ObjId>,
+     by_identity: BTreeMap<String, ObjId>,
+     proxies: Vec<ValidationProxy>,
++    defaults: BTreeMap<(ObjId, FeatureId), ObjId>,
+ }
+ struct ValidationProxy {
+     class: ClassId,
+@@ -27,6 +29,7 @@
+             by_slot: BTreeMap::new(),
+             by_identity: BTreeMap::new(),
+             proxies: Vec::new(),
++            defaults: BTreeMap::new(),
+         };
+         for occurrence in view.unresolved_occurrences()? {
+             let Some(class) = view
+@@ -61,6 +64,26 @@
+     fn proxy(&self, obj: ObjId) -> Option<&ValidationProxy> {
+         self.proxies.get(obj.index().checked_sub(self.view.len())?)
+     }
++
++    pub(super) fn install_defaults(&mut self, defaults: BTreeMap<(ObjId, FeatureId), ObjId>) {
++        self.defaults = defaults;
++    }
++
++    fn inverse_containment(&self, obj: ObjId, feature: FeatureId) -> Option<ObjId> {
++        let (parent, containment) = self.view.container(obj)?;
++        let info = self.view.metamodel().feature_info(feature)?;
++        if info.many || info.kind != FeatureKind::Reference || info.opposite != Some(containment) {
++            return None;
++        }
++        let source_class = self.view.class(obj)?;
++        let parent_class = self.view.class(parent)?;
++        if self.view.default_slot(obj, source_class, feature) != Some(true)
++            || !self.view.metamodel().conforms(parent_class, feature)
++        {
++            return None;
++        }
++        Some(parent)
++    }
+ }
+ 
+ impl FastRead for ValidationProxyRead<'_, '_> {
+@@ -76,8 +99,14 @@
+         if self.proxy(obj).is_some() {
+             return Err(LinkError::Unresolved);
+         }
+-        match self.by_slot.get(&(obj, feature, None)) {
+-            Some(target) => Ok(Some(LinkValue::Ref(*target))),
++        match self
++            .by_slot
++            .get(&(obj, feature, None))
++            .copied()
++            .or_else(|| self.inverse_containment(obj, feature))
++            .or_else(|| self.defaults.get(&(obj, feature)).copied())
++        {
++            Some(target) => Ok(Some(LinkValue::Ref(target))),
+             None => self.view.value(obj, feature),
+         }
+     }
+--- a/crates/intersect-model/tests/frozen_validate.rs
++++ b/crates/intersect-model/tests/frozen_validate.rs
+@@ -607,9 +607,14 @@
+                 );
+                 let mut visited = Vec::new();
+                 scopes
+-                    .visit_declared_proxy_checks(view, [missing, checked], |object, _, outcome| {
+-                        visited.push((object, outcome.map(|issues| issues.len()).ok()));
+-                    })
++                    .visit_declared_proxy_checks(
++                        view,
++                        [missing, checked],
++                        &[],
++                        |object, _, outcome| {
++                            visited.push((object, outcome.map(|issues| issues.len()).ok()));
++                        },
++                    )
+                     .unwrap();
+                 assert_eq!(
+                     visited,
+@@ -623,3 +628,108 @@
+     assert!(linked.is_err());
+     Ok(())
+ }
++
++#[test]
++fn partial_validation_can_read_selected_ownership_defaults_without_writing() -> Result<(), String> {
++    use intersect_model::core::frozen::{LinkValue, ModelBuilder};
++    let source = r#"rcore 1;
++package example.validationDefaults version "1";
++metamodel "urn:validation-defaults" prefix m {
++  class Group { ref children: Child [0,*] containment opposite Child.home; }
++  class Child {
++    ref home: Group [0,1] opposite Group.children;
++    ref group: Group [1,1];
++    ref trigger: Group [0,1];
++  }
++}
++behavior {
++  import model "urn:validation-defaults" as m;
++  bind default m.Child.group = owning;
++  bind validate m.Child = checked;
++  fn owning(c:m.Child)->Sequence<m.Group> = match c.home {
++    Some(group) => Sequence([group]),
++    None => []
++  };
++  fn checked(c:m.Child)->Sequence<Issue> =
++    [issue("info", "test.owner", identity(c.group))];
++}
++"#;
++    let bundle = bundle("memory:validation-defaults.rcore", source);
++    let entry = &bundle.sources[0].id;
++    let schema =
++        compile_structure_bundle(&bundle, entry, "urn:validation-defaults").map_err(err)?;
++    let limits = ParseLimits::default();
++    let declarations: Vec<_> = intersect_model::definitions::rcore_scope::source_default_bindings(
++        &bundle.sources[0],
++        limits,
++    )
++    .map_err(err)?
++    .into_iter()
++    .map(|binding| (binding.declaration, BindingKind::Default))
++    .chain(
++        source_validate_bindings(&bundle.sources[0], limits)
++            .map_err(err)?
++            .into_iter()
++            .map(|binding| (binding.declaration, BindingKind::Validate)),
++    )
++    .collect();
++    let bindings = compile_binding_kinds_with_source_limits(
++        &bundle,
++        entry,
++        &declarations,
++        &Limits::default(),
++        ParseLimits::default(),
++    )
++    .map_err(err)?;
++    let mm = Arc::new(Metamodel::freeze(&schema).map_err(err)?);
++    let group_class = mm
++        .class(&class_key(&schema, "Group")?)
++        .ok_or("missing Group")?;
++    let child_class = mm
++        .class(&class_key(&schema, "Child")?)
++        .ok_or("missing Child")?;
++    let children = mm
++        .feature(group_class, "children")
++        .ok_or("missing children")?;
++    let home = mm.feature(child_class, "home").ok_or("missing home")?;
++    let default = mm.feature(child_class, "group").ok_or("missing group")?;
++    let trigger = mm
++        .feature(child_class, "trigger")
++        .ok_or("missing trigger")?;
++    let mut b = ModelBuilder::new(mm.clone());
++    let parent = b.create("parent", group_class, "memory:r").map_err(err)?;
++    let other = b.create("manual", group_class, "memory:r").map_err(err)?;
++    let child = b.create("child", child_class, "memory:r").map_err(err)?;
++    let manual = b.create("override", child_class, "memory:r").map_err(err)?;
++    b.add_ref(parent, children, child).map_err(err)?;
++    b.add_ref(parent, children, manual).map_err(err)?;
++    b.add_ref(manual, default, other).map_err(err)?;
++    b.add_proxy(child, trigger, "missing").map_err(err)?;
++    let mut policies = Vec::new();
++    for execution in [Execution::Fast, Execution::Vm, Execution::Shadow] {
++        policies.push(
++            RcoreScopes::new(&mm, &bundle, &bindings)
++                .map_err(err)?
++                .with_execution(execution),
++        );
++    }
++    let linked = b.link_with_failure_view(&ById, |view, _| {
++        let original_home = view.value(child, home);
++        let original_group = view.value(child, default);
++        assert!(!matches!(original_home, Ok(Some(LinkValue::Ref(_)))));
++        assert!(!matches!(original_group, Ok(Some(LinkValue::Ref(_)))));
++        for scopes in &policies {
++            let mut visited = Vec::new();
++            scopes
++                .visit_declared_proxy_checks(view, [child, manual], &[default], |_, _, result| {
++                    visited.extend(result.unwrap().into_iter().map(|issue| issue.message));
++                })
++                .unwrap();
++            assert_eq!(visited, ["parent", "manual"]);
++        }
++        assert_eq!(view.value(child, home), original_home);
++        assert_eq!(view.value(child, default), original_group);
++    });
++    assert!(linked.is_err());
++    Ok(())
++}

@@ -1,0 +1,216 @@
+[
+  {
+    "grammar": "audit.SuperNameShadow.xtext",
+    "source": "grammar audit.SuperNameShadow with audit.SuperNameBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\n@Override Model returns k::Model: 'node' Node | 'helper' Helper;\n@Override Node returns k::Model: 'child' super;\nHelper returns k::Model: super;\n",
+    "parents": [
+      {
+        "grammar": "audit.SuperNameBase.xtext",
+        "source": "grammar audit.SuperNameBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: Node;\nNode returns k::Model: 'base' name=ID;\nsuper returns k::Model: 'ordinary' name=ID;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "node child base a",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "base",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'ordinary' at 'base'",
+            "utf16_start": 11,
+            "utf16_end": 15
+          },
+          {
+            "message": "extraneous input 'a' expecting EOF",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "node child ordinary a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "helper ordinary a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "helper base a",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "base",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'ordinary' at 'base'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          },
+          {
+            "message": "extraneous input 'a' expecting EOF",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  },
+  {
+    "grammar": "audit.SuperTokenShadow.xtext",
+    "source": "grammar audit.SuperTokenShadow with audit.SuperTokenBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\n@Override Model returns k::Model: 'token' name=STAMP | 'ordinary' name=super;\n@Override terminal STAMP: '@' super;\n",
+    "parents": [
+      {
+        "grammar": "audit.SuperTokenBase.xtext",
+        "source": "grammar audit.SuperTokenBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'token' name=STAMP;\nterminal STAMP: '#' ('0'..'9')+;\nterminal super: '~' ('0'..'9')+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "token @#123",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@' expecting RULE_STAMP",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "token @~123",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "@~123",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ordinary ~123",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "~123",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ordinary #123",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '#' expecting RULE_SUPER",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  },
+  {
+    "grammar": "example.ShorthandSuperScope.xtext",
+    "source": "grammar example.ShorthandSuperScope with org.eclipse.xtext.common.Terminals\n\ngenerate shorthand \"urn:intersect:xtext:shorthand-super-scope\"\n\nModel: 'prefix' name=ID;\n\nterminal ID: '#' super;\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "prefix #value",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shorthand-super-scope#//Model",
+            "values": {
+              "name": "#value"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "prefix #^value",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:shorthand-super-scope#//Model",
+            "values": {
+              "name": "#^value"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "prefix #9",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '#' expecting RULE_ID",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "prefix value",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'v' expecting RULE_ID",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  }
+]

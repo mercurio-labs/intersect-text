@@ -341,6 +341,7 @@ fn explicit_completion_policy_retains_static_call64_and_work10000_inside_larger_
     let program = ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states: vec![
             State {
                 edges: vec![Edge::Epsilon(1); 10_000],
@@ -531,6 +532,7 @@ fn bounded_completion_policy_retains_static_call64_and_work10000_inside_larger_a
     let program = ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states: vec![
             State {
                 edges: vec![Edge::Epsilon(1); 10_000],
@@ -709,6 +711,7 @@ fn input_checked_ordinary_choice_shape_keeps_guards_recursive_commit_and_finite_
             vec![Edge::Full {
                 target: entry,
                 stop: entry,
+                scope: None,
             }]
         } else {
             vec![Edge::First {
@@ -1074,6 +1077,7 @@ fn input_checked_one_shot_optional_keeps_guard_boundary_and_malformed_failures()
                 changed.states[body].edges = vec![Edge::Full {
                     target: done,
                     stop: end,
+                    scope: None,
                 }]
             }
             6 => {
@@ -1170,6 +1174,7 @@ fn asymmetric_guarded_choice_program(nullable_prefix: bool) -> ParserPrediction 
         first_guards: BTreeMap::new(),
         recursive_decisions: BTreeSet::new(),
         allow_empty_choices: true,
+        ordered_guard_choices: false,
         runtime_requirement: None,
     };
     for name in g.rules.keys() {
@@ -1186,7 +1191,7 @@ fn asymmetric_guarded_choice_program(nullable_prefix: bool) -> ParserPrediction 
                 start,
                 stop,
                 &format!("rule/{name}"),
-                (0, None, None),
+                (None, 0, None, None),
                 None,
             )
             .unwrap();
@@ -1294,6 +1299,7 @@ fn input_checked_asymmetric_guarded_choice_keeps_ambiguity_hidden_and_forged_bou
     let Edge::Full {
         target: _,
         stop: suffix,
+        ..
     } = full
     else {
         panic!("Full entry missing");
@@ -1460,13 +1466,13 @@ fn input_checked_asymmetric_guarded_choice_propagates_cancel_and_restores_specul
 
 #[test]
 fn input_checked_asymmetric_guarded_choice_real_source_emission_and_native_seal() {
-    use intersect_model::definitions::bundle::DefinitionSource;
-    use intersect_model::definitions::bundle::SourceKind;
-    use intersect_model::definitions::bundle::SourceSpan;
-    use crate::grammar::backend_test_support::inspect_ecore_schema;
     use crate::grammar;
     use crate::grammar::GrammarAnalysisWorkBudget;
     use crate::grammar::RuntimeGuardedPolicy;
+    use crate::grammar::backend_test_support::inspect_ecore_schema;
+    use intersect_model::definitions::bundle::DefinitionSource;
+    use intersect_model::definitions::bundle::SourceKind;
+    use intersect_model::definitions::bundle::SourceSpan;
     let schema = inspect_ecore_schema(r#"<e:EPackage xmlns:e="http://www.eclipse.org/emf/2002/Ecore" xmlns:x="http://www.w3.org/2001/XMLSchema-instance" name="t" nsURI="urn:t"><eClassifiers x:type="e:EClass" name="Root"/></e:EPackage>"#).unwrap();
     let source = DefinitionSource::new(
         "memory:asymmetric-guarded-native.xtext",
@@ -1625,7 +1631,7 @@ fn input_checked_guarded_prefix_choice_first_actual_tail_ambiguity_and_exact_sha
             body_start,
             body_stop,
             "rule/Body",
-            (0, None, None),
+            (None, 0, None, None),
             None,
         )
         .unwrap();
@@ -1737,13 +1743,13 @@ fn input_checked_guarded_prefix_choice_first_foreign_marker_hidden_operand_and_r
 
 #[test]
 fn input_checked_guarded_prefix_choice_first_real_source_emission_and_native_seal() {
-    use intersect_model::definitions::bundle::DefinitionSource;
-    use intersect_model::definitions::bundle::SourceKind;
-    use intersect_model::definitions::bundle::SourceSpan;
-    use crate::grammar::backend_test_support::inspect_ecore_schema;
     use crate::grammar;
     use crate::grammar::GrammarAnalysisWorkBudget;
     use crate::grammar::RuntimeGuardedPolicy;
+    use crate::grammar::backend_test_support::inspect_ecore_schema;
+    use intersect_model::definitions::bundle::DefinitionSource;
+    use intersect_model::definitions::bundle::SourceKind;
+    use intersect_model::definitions::bundle::SourceSpan;
     let schema = inspect_ecore_schema(r#"<e:EPackage xmlns:e="http://www.eclipse.org/emf/2002/Ecore" xmlns:x="http://www.w3.org/2001/XMLSchema-instance" name="t" nsURI="urn:t"><eClassifiers x:type="e:EClass" name="Root"/></e:EPackage>"#).unwrap();
     let source = DefinitionSource::new(
         "memory:first-guarded-prefix-native.xtext",
@@ -1844,6 +1850,7 @@ fn qualified_guard_visibility_program(overlap: bool, hidden: bool) -> ParserPred
         first_guards: BTreeMap::new(),
         recursive_decisions: BTreeSet::new(),
         allow_empty_choices: true,
+        ordered_guard_choices: false,
         runtime_requirement: None,
     };
     for name in g.rules.keys() {
@@ -1860,7 +1867,7 @@ fn qualified_guard_visibility_program(overlap: bool, hidden: bool) -> ParserPred
                 start,
                 stop,
                 &format!("rule/{name}"),
-                (0, None, None),
+                (None, 0, None, None),
                 None,
             )
             .unwrap();
@@ -2019,7 +2026,7 @@ fn input_checked_qualified_guard_visibility_rejects_overlap_hidden_and_forged_bo
         let mut forged = program.clone();
         let dangling = forged.states.len();
         match &mut forged.states[entry].edges[0] {
-            Edge::Full { target, stop } => {
+            Edge::Full { target, stop, .. } => {
                 if change_target {
                     *target = dangling;
                 } else {
@@ -2150,13 +2157,13 @@ fn input_checked_qualified_guard_visibility_cancel_and_finite_pool_preserve_repl
 
 #[test]
 fn input_checked_qualified_guard_visibility_real_parsed_native_pipeline() {
-    use intersect_model::definitions::bundle::DefinitionSource;
-    use intersect_model::definitions::bundle::SourceKind;
-    use intersect_model::definitions::bundle::SourceSpan;
-    use crate::grammar::backend_test_support::inspect_ecore_schema;
     use crate::grammar;
     use crate::grammar::GrammarAnalysisWorkBudget;
     use crate::grammar::RuntimeGuardedPolicy;
+    use crate::grammar::backend_test_support::inspect_ecore_schema;
+    use intersect_model::definitions::bundle::DefinitionSource;
+    use intersect_model::definitions::bundle::SourceKind;
+    use intersect_model::definitions::bundle::SourceSpan;
     let schema = inspect_ecore_schema(r#"<e:EPackage xmlns:e="http://www.eclipse.org/emf/2002/Ecore" xmlns:x="http://www.w3.org/2001/XMLSchema-instance" name="t" nsURI="urn:t"><eClassifiers x:type="e:EClass" name="Root"/></e:EPackage>"#).unwrap();
     let source = DefinitionSource::new(
         "memory:qualified-guard-visibility-native.xtext",
@@ -2311,16 +2318,17 @@ fn deferred_source_choice_text_compilation_with_model(
     let converted = migration.remap_model_compilation(&input)?;
     // This trusted authored-source test adapter admits only the exact supplied
     // identity. The same native compiler still parses all actual source text.
-    let validator =
-        |bundle: &DefinitionBundle, id: &intersect_model::definitions::bundle::SourceId, _limits| {
-            if id != &expected {
-                return Err(Diagnostic::new(&id.uri, 0, 1, "Foreign authored source"));
-            }
-            bundle
-                .source(id)
-                .map(|_| ())
-                .map_err(|e| Diagnostic::new(&id.uri, 0, 1, e))
-        };
+    let validator = |bundle: &DefinitionBundle,
+                     id: &intersect_model::definitions::bundle::SourceId,
+                     _limits| {
+        if id != &expected {
+            return Err(Diagnostic::new(&id.uri, 0, 1, "Foreign authored source"));
+        }
+        bundle
+            .source(id)
+            .map(|_| ())
+            .map_err(|e| Diagnostic::new(&id.uri, 0, 1, e))
+    };
     crate::grammar::backend_test_support::runtime(&converted, &expected, work_budget, &validator)
 }
 
@@ -2794,16 +2802,17 @@ fn required_call_text_compilation(
     let converted = migration.remap_model_compilation(&input)?;
     // This trusted authored-source test adapter admits only the exact supplied
     // identity. The same native compiler still parses all actual source text.
-    let validator =
-        |bundle: &DefinitionBundle, id: &intersect_model::definitions::bundle::SourceId, _limits| {
-            if id != &expected {
-                return Err(Diagnostic::new(&id.uri, 0, 1, "Foreign authored source"));
-            }
-            bundle
-                .source(id)
-                .map(|_| ())
-                .map_err(|e| Diagnostic::new(&id.uri, 0, 1, e))
-        };
+    let validator = |bundle: &DefinitionBundle,
+                     id: &intersect_model::definitions::bundle::SourceId,
+                     _limits| {
+        if id != &expected {
+            return Err(Diagnostic::new(&id.uri, 0, 1, "Foreign authored source"));
+        }
+        bundle
+            .source(id)
+            .map(|_| ())
+            .map_err(|e| Diagnostic::new(&id.uri, 0, 1, e))
+    };
     crate::grammar::backend_test_support::runtime(
         &converted,
         &expected,
@@ -2853,6 +2862,8 @@ fn required_call_reserved_stage_with_text(text: &str) -> Result<RequiredCallStag
             &grammar,
             &format!("rule/{name}"),
             &mut deferred,
+            &mut None,
+            &super::super::guarded_repeat::Prepared::default(),
             super::super::GrammarAnalysisWorkBudget::default(),
         )?;
     }
@@ -3349,6 +3360,7 @@ fn input_checked_required_entry_priority_native_guarded_first_is_not_missing_run
                     stop,
                     returns: &[],
                 }),
+                scoped_predicate: None,
             },
             &mut input,
             &mut work,

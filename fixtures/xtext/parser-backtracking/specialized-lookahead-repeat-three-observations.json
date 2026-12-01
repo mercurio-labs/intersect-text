@@ -1,0 +1,470 @@
+[
+  {
+    "grammar": "audit.SpecializedLookaheadOptional.xtext",
+    "source": "grammar audit.SpecializedLookaheadOptional with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:lookahead:SpecializedLookaheadOptional\"\nModel: part=Item<false>? 'start' suffix='two';\nItem<Flag>: (<Flag> 'start' 'one' one=ID | <!Flag> 'start' 'two' two=ID);\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "start two",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadOptional#//Model",
+            "values": {
+              "part": null,
+              "suffix": "two"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start two x start two",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadOptional#//Model",
+            "values": {
+              "part": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadOptional#//Item"
+              },
+              "suffix": "two"
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadOptional#//Item",
+            "values": {
+              "one": null,
+              "two": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start two x start two y start two",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadOptional#//Model",
+            "values": {
+              "part": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadOptional#//Item"
+              },
+              "suffix": "two"
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadOptional#//Item",
+            "values": {
+              "one": null,
+              "two": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at 'y'",
+            "utf16_start": 22,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "start two x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadOptional#//Model",
+            "values": {
+              "part": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadOptional#//Item"
+              },
+              "suffix": null
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadOptional#//Item",
+            "values": {
+              "one": null,
+              "two": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'start'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "start one x start two",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'one' expecting 'two'",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "start",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'two'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'start'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 3
+  },
+  {
+    "grammar": "audit.SpecializedLookaheadStar.xtext",
+    "source": "grammar audit.SpecializedLookaheadStar with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:lookahead:SpecializedLookaheadStar\"\nModel: parts+=Item<false>* 'start' suffix='two';\nItem<Flag>: (<Flag> 'start' 'one' one=ID | <!Flag> 'start' 'two' two=ID);\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "start two",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Model",
+            "values": {
+              "parts": [],
+              "suffix": "two"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start two x start two",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Item"
+                }
+              ],
+              "suffix": "two"
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Item",
+            "values": {
+              "one": null,
+              "two": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start two x start two y start two",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Item"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Item"
+                }
+              ],
+              "suffix": "two"
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Item",
+            "values": {
+              "one": null,
+              "two": "x"
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Item",
+            "values": {
+              "one": null,
+              "two": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start two x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Model",
+            "values": {
+              "parts": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Item"
+                }
+              ],
+              "suffix": null
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadStar#//Item",
+            "values": {
+              "one": null,
+              "two": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'start'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "start one x start two",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'one' expecting 'two'",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "start",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'two'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'start'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 3
+  },
+  {
+    "grammar": "audit.SpecializedLookaheadGuardedLocal.xtext",
+    "source": "grammar audit.SpecializedLookaheadGuardedLocal with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:lookahead:SpecializedLookaheadGuardedLocal\"\nModel: part=Item<true>;\nItem<Flag>: (<Flag> =>('start' 'two') two=ID | <!Flag> 'start' 'one' one=ID)? 'start' suffix='two';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "start two",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Model",
+            "values": {
+              "part": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Item"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Item",
+            "values": {
+              "two": null,
+              "one": null,
+              "suffix": "two"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start two x start two",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Model",
+            "values": {
+              "part": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Item"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Item",
+            "values": {
+              "two": "x",
+              "one": null,
+              "suffix": "two"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start two x start two y start two",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Model",
+            "values": {
+              "part": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Item"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Item",
+            "values": {
+              "two": "x",
+              "one": null,
+              "suffix": "two"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at 'y'",
+            "utf16_start": 22,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "start two x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Model",
+            "values": {
+              "part": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Item"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Item",
+            "values": {
+              "two": "x",
+              "one": null,
+              "suffix": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'start'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "start one x start two",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Model",
+            "values": {
+              "part": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'one' expecting 'two'",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "start",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Model",
+            "values": {
+              "part": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'two'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadGuardedLocal#//Model",
+            "values": {
+              "part": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'start'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 3
+  }
+]

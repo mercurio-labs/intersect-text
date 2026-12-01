@@ -1,0 +1,930 @@
+[
+  {
+    "grammar": "audit.FullRepeatSharedPrefix3.xtext",
+    "source": "grammar audit.FullRepeatSharedPrefix3 with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} 'root' '{' Body '}';\nfragment Body returns k::Model: => Item* Result?;\nfragment Item returns k::Model: members+=Usage | members+=Return;\nUsage returns k::Feature: Assert | Named | Extra;\nAssert returns k::Feature: 'assert' (name=ID | 'named' name=ID) ';';\nNamed returns k::Feature: name=ID 'p0' 'p1' 'p2' ';';\nExtra returns k::Feature: 'extra' name=ID ';';\nReturn returns k::Feature: 'return' name=ID ';';\nfragment Result returns k::Model: name=ID 'p0' 'p1' 'p2' 'done';\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root { assert ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root { assert named ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root { assert okay }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root { assert okay; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root { assert okay; assert ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 20,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "root { /* leading */ assert /* inner */ ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 21,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "root { return ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'return'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root { extra ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'extra'",
+            "utf16_start": 7,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "root { x p0 p1 p2 ; y p0 p1 p2 done }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "y",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "x",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root { x p0 p1 p2 done }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "x",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root { x p0 p1 p2 bogus }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'bogus'",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root { x p0 p1 p2 ; assert ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "x",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 20,
+            "utf16_end": 26
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.FullRepeatSharedPrefix4.xtext",
+    "source": "grammar audit.FullRepeatSharedPrefix4 with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} 'root' '{' Body '}';\nfragment Body returns k::Model: => Item* Result?;\nfragment Item returns k::Model: members+=Usage | members+=Return;\nUsage returns k::Feature: Assert | Named | Extra;\nAssert returns k::Feature: 'assert' (name=ID | 'named' name=ID) ';';\nNamed returns k::Feature: name=ID 'p0' 'p1' 'p2' 'p3' ';';\nExtra returns k::Feature: 'extra' name=ID ';';\nReturn returns k::Feature: 'return' name=ID ';';\nfragment Result returns k::Model: name=ID 'p0' 'p1' 'p2' 'p3' 'done';\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root { assert ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root { assert named ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root { assert okay }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root { assert okay; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root { assert okay; assert ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 20,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "root { /* leading */ assert /* inner */ ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 21,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "root { return ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'return'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root { extra ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'extra'",
+            "utf16_start": 7,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "root { x p0 p1 p2 p3 ; y p0 p1 p2 p3 done }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "y",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "x",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root { x p0 p1 p2 p3 done }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "x",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root { x p0 p1 p2 p3 bogus }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'bogus'",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root { x p0 p1 p2 p3 ; assert ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "x",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 23,
+            "utf16_end": 29
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.FullRepeatSharedPrefix2Aliases.xtext",
+    "source": "grammar audit.FullRepeatSharedPrefix2Aliases with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} 'root' '{' Body '}';\nfragment Body returns k::Model: => Item* Result?;\nfragment Item returns k::Model: members+=Usage | members+=Return;\nUsage returns k::Feature: Assert | Named | Extra;\nAssert returns k::Feature: ('assert' | 'check' | 'verify') (name=ID | 'named' name=ID) ';';\nNamed returns k::Feature: name=ID 'p0' 'p1' ';';\nExtra returns k::Feature: 'extra' name=ID ';';\nReturn returns k::Feature: 'return' name=ID ';';\nfragment Result returns k::Model: name=ID 'p0' 'p1' 'done';\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root { assert ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root { check ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'check'",
+            "utf16_start": 7,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "root { verify ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'verify'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root { assert okay; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root { check okay; verify ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'verify'",
+            "utf16_start": 19,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "root { verify okay; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.FullRepeatSharedPrefix3Aliases.xtext",
+    "source": "grammar audit.FullRepeatSharedPrefix3Aliases with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} 'root' '{' Body '}';\nfragment Body returns k::Model: => Item* Result?;\nfragment Item returns k::Model: members+=Usage | members+=Return;\nUsage returns k::Feature: Assert | Named | Extra;\nAssert returns k::Feature: ('assert' | 'check' | 'verify') (name=ID | 'named' name=ID) ';';\nNamed returns k::Feature: name=ID 'p0' 'p1' 'p2' ';';\nExtra returns k::Feature: 'extra' name=ID ';';\nReturn returns k::Feature: 'return' name=ID ';';\nfragment Result returns k::Model: name=ID 'p0' 'p1' 'p2' 'done';\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root { assert ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'assert'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root { check ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'check'",
+            "utf16_start": 7,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "root { verify ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'verify'",
+            "utf16_start": 7,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root { assert okay; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root { check okay; verify ; }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'verify'",
+            "utf16_start": 19,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "root { verify okay; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "okay",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  }
+]

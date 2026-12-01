@@ -14,6 +14,30 @@ mod values;
 pub use values::ParsedValues;
 #[path = "document_association_index.rs"]
 mod association_index;
+#[path = "document_resource_index.rs"]
+pub(crate) mod resource_index;
+pub use resource_index::ResourceExport;
+
+/// Project an exact document issue onto the enclosing UTF-8 byte range.
+pub(crate) fn diagnostic_byte_cover(
+    document: &TextDocument,
+    range: TextRange,
+) -> Result<TextRange, String> {
+    if let Some(bytes) = document.utf8_range(range)? {
+        return Ok(bytes);
+    }
+    let boundary = |offset| {
+        document.utf8_range(TextRange {
+            start: offset,
+            end: offset,
+        })
+    };
+    let start = range.start - usize::from(boundary(range.start)?.is_none());
+    let end = range.end + usize::from(boundary(range.end)?.is_none());
+    document
+        .utf8_range(TextRange { start, end })?
+        .ok_or_else(|| "Missing UTF-8 diagnostic cover".into())
+}
 
 // Portable V65 document logical bytes are fixed per record, independent of
 // target pointer widths. Payload units, operation order and admission precedence
@@ -40,7 +64,7 @@ mod logical_debit {
     header!(SYNTAX_ISSUE, SyntaxIssue, 136);
     header!(UNIT_MESSAGE, (String, Vec<u16>), 48);
     header!(PARSED_OBJECT, ParsedObject, 136);
-    header!(PARSED_REFERENCE, ParsedReference, 184);
+    header!(PARSED_REFERENCE, ParsedReference, 192);
     header!(ENTRY_VALUE, entry::EntryValue, 32);
     header!(WORD, usize, 8);
     header!(OBJECT_IDENTITY, SemanticObjectIdentity, 192);
@@ -74,6 +98,8 @@ pub(crate) struct Origins {
     entries: Vec<GrammarOrigin>,
     #[serde(skip)]
     by_key: BTreeMap<String, usize>,
+    #[serde(skip)]
+    choice_failure_tokens: BTreeMap<String, bool>,
 }
 #[derive(Clone, Copy, Debug)]
 pub struct AnalysisLimits {
@@ -181,12 +207,15 @@ impl AssociationUsage {
 }
 fn kind(expr: &Expr) -> Option<OriginKind> {
     match expr.kind {
-        Kind::Literal(_) => Some(OriginKind::Keyword),
+        Kind::Literal(_) | Kind::UnitLiteral(_) => Some(OriginKind::Keyword),
         Kind::Call(ref name) if crate::grammar::is_generated_unordered_rule(name) => {
             Some(OriginKind::GeneratedRuleCall)
         }
         Kind::Call(_) => Some(OriginKind::RuleCall),
-        Kind::Reference(_) | Kind::ScalarReference { .. } => Some(OriginKind::CrossReference),
+        Kind::Reference(_)
+        | Kind::ScalarReference { .. }
+        | Kind::KeywordReference { .. }
+        | Kind::UnitKeywordReference { .. } => Some(OriginKind::CrossReference),
         Kind::Action(_) | Kind::Capture { .. } => Some(OriginKind::Action),
         _ => None,
     }
@@ -231,16 +260,23 @@ impl Origins {
             .grammar
             .as_ref()
             .ok_or("Document language needs a text grammar")?;
-        Self::prepare_parts(g, |id| original_source(p, id), limits)
+        Self::prepare_parts(
+            g,
+            |id| original_source(p, id),
+            limits,
+            p.runtime_generator_options(),
+        )
     }
     pub(crate) fn prepare_parts<'s>(
         g: &grammar::Grammar,
         mut source: impl FnMut(&SourceId) -> Result<&'s str, String>,
         limits: AnalysisLimits,
+        options: grammar::GeneratorOptions,
     ) -> Result<Self, String> {
         let mut out = Self {
             entries: Vec::new(),
             by_key: BTreeMap::new(),
+            choice_failure_tokens: BTreeMap::new(),
         };
         let mut budget = AssociationUsage::default();
         let mut add = |key: String, origin: GrammarOrigin| -> Result<(), String> {
@@ -364,6 +400,14 @@ impl Origins {
                 },
             )?;
         }
+        if g.profile == grammar::Profile::NativeV82
+            && let Some(prediction) = &g.parser_prediction
+        {
+            out.choice_failure_tokens = prediction.document_choice_failure_tokens(g, options);
+            for path in out.choice_failure_tokens.keys() {
+                budget.admit(limits, logical_debit::ORIGIN_INDEX + path.len(), 1)?;
+            }
+        }
         Ok(out)
     }
     pub(crate) fn origin(&self, key: &str) -> Option<&GrammarOrigin> {
@@ -381,6 +425,7 @@ impl Origins {
             .ok_or_else(|| format!("Missing exact document grammar occurrence {key}"))
     }
 }
+
 /// Source extent actually read by the shared native syntax predictor. This is
 /// not ANTLR's internal composite-node getLookAhead bookkeeping.
 #[derive(Debug, Serialize)]
@@ -450,12 +495,16 @@ struct Frame {
     fallback: usize,
 }
 pub(crate) struct Capture {
+    pub(crate) suppress_model_links: bool,
     pub(crate) builder: DocumentBuilder,
     origins: Arc<Origins>,
     frames: Vec<Frame>,
     frame_undo: Vec<(usize, Frame)>,
     pub(crate) emitted: usize,
+    last_leaf: Option<NodeId>,
     pub(crate) issues: Vec<SyntaxIssue>,
+    superseded_issues: Vec<usize>,
+    conversion_order: Vec<(usize, usize)>,
     features: Vec<CapturedFeature>,
     dependencies: Vec<PredictionDependency>,
     feature_undo: Vec<(usize, NodeId)>,
@@ -474,7 +523,10 @@ pub(crate) struct Capture {
 pub(crate) struct Mark {
     tree: DocumentMark,
     emitted: usize,
+    last_leaf: Option<NodeId>,
     issues: usize,
+    superseded_issues: usize,
+    conversion_order: usize,
     features: usize,
     dependencies: usize,
     feature_undo: usize,
@@ -738,6 +790,10 @@ impl DocumentSnapshot {
     }
 }
 impl Capture {
+    pub(crate) fn choice_names_rejected_token(&self, occurrence: &str) -> Option<bool> {
+        self.origins.choice_failure_tokens.get(occurrence).copied()
+    }
+
     fn new(
         source: &Source,
         revision: u64,
@@ -776,12 +832,16 @@ impl Capture {
         limits: AnalysisLimits,
     ) -> Self {
         Self {
+            suppress_model_links: false,
             builder,
             origins,
             frames: Vec::new(),
             frame_undo: Vec::new(),
             emitted: 0,
+            last_leaf: None,
             issues: Vec::new(),
+            superseded_issues: Vec::new(),
+            conversion_order: Vec::new(),
             features: Vec::new(),
             dependencies: Vec::new(),
             feature_undo: Vec::new(),
@@ -807,7 +867,10 @@ impl Capture {
         Ok(Mark {
             tree: self.builder.mark()?,
             emitted: self.emitted,
+            last_leaf: self.last_leaf,
             issues: self.issues.len(),
+            superseded_issues: self.superseded_issues.len(),
+            conversion_order: self.conversion_order.len(),
             features: self.features.len(),
             dependencies: self.dependencies.len(),
             feature_undo: self.feature_undo.len(),
@@ -824,13 +887,22 @@ impl Capture {
     pub(crate) fn check_mark(&self, mark: &Mark) -> Result<(), String> {
         self.builder.check_mark(&mark.tree)
     }
+    pub(crate) fn reported_since(&self, mark: &Mark) -> bool {
+        self.issues.len() > mark.issues
+    }
+    pub(crate) fn resynchronized_since(&self, mark: &Mark) -> bool {
+        self.last_error_index.is_some() && self.last_error_index != mark.last_error_index
+    }
     pub(crate) fn commit(&mut self, mark: Mark) -> Result<(), String> {
         self.builder.commit(mark.tree)
     }
     pub(crate) fn rollback(&mut self, mark: Mark) -> Result<(), String> {
         self.builder.rollback(mark.tree)?;
         self.emitted = mark.emitted;
+        self.last_leaf = mark.last_leaf;
         self.issues.truncate(mark.issues);
+        self.superseded_issues.truncate(mark.superseded_issues);
+        self.conversion_order.truncate(mark.conversion_order);
         self.features.truncate(mark.features);
         self.dependencies.truncate(mark.dependencies);
         while self.feature_undo.len() > mark.feature_undo {
@@ -950,6 +1022,9 @@ impl Capture {
         Ok(())
     }
     pub(crate) fn associate(&mut self, object: usize) -> Result<(), String> {
+        if self.suppress_model_links {
+            return Ok(());
+        }
         let frame = self
             .frames
             .last()
@@ -965,6 +1040,9 @@ impl Capture {
         feature: &str,
         node: NodeId,
     ) -> Result<(), String> {
+        if self.suppress_model_links {
+            return Ok(());
+        }
         self.usage.admit(
             self.limits,
             logical_debit::FEATURE + owner.len() + feature.len(),
@@ -1057,6 +1135,15 @@ impl Capture {
             end: r.utf16_end,
         })
     }
+    pub(crate) fn pending_lexical_end_before(&self, token: usize) -> Option<usize> {
+        let preceding = self
+            .lexical_issues
+            .partition_point(|issue| issue.token < token);
+        self.lexical_issues
+            .get(preceding.checked_sub(1)?)
+            .filter(|issue| issue.token >= self.emitted)
+            .map(|issue| issue.token + 1)
+    }
     pub(crate) fn token_positions(&self) -> Vec<usize> {
         self.token_ranges.iter().map(|r| r.utf16_start).collect()
     }
@@ -1069,25 +1156,12 @@ impl Capture {
         &mut self,
         index: usize,
         range: TextRange,
+        native_v82: bool,
     ) -> Result<Option<NodeId>, String> {
         let Some(issue) = self.lexical_issues.iter().find(|e| e.token == index) else {
             return Ok(None);
         };
-        let prefix = if issue.early_exit {
-            "required (...)+ loop did not match anything at character '"
-        } else if issue.expected.is_some() {
-            "mismatched character '"
-        } else {
-            "no viable alternative at character '"
-        };
-        let mut units: Vec<u16> = prefix.encode_utf16().collect();
-        append_error_unit(&mut units, issue.unit);
-        if let Some(expected) = issue.expected {
-            units.extend("' expecting '".encode_utf16());
-            append_error_unit(&mut units, Some(expected));
-        }
-        units.push(39);
-        let (message, message_utf16) = unit_message(units);
+        let (message, message_utf16) = lexical_message(issue.failure(), native_v82);
         self.usage.admit(
             self.limits,
             logical_debit::SYNTAX_ISSUE
@@ -1105,7 +1179,7 @@ impl Capture {
             expected: None,
             recovery: Recovery::Lexical,
         });
-        Ok(Some(self.builder.leaf(
+        let node = self.builder.leaf(
             range,
             NodeData {
                 origin: None,
@@ -1113,7 +1187,9 @@ impl Capture {
                 syntax_error: Some(error),
                 ..NodeData::default()
             },
-        )?))
+        )?;
+        self.last_leaf = Some(node);
+        Ok(Some(node))
     }
     pub(crate) fn token_message(
         &mut self,
@@ -1121,17 +1197,26 @@ impl Capture {
         prefix: &str,
         suffix: &str,
     ) -> Result<String, String> {
+        self.token_message_units(index, prefix.encode_utf16(), suffix.encode_utf16())
+    }
+
+    pub(crate) fn token_message_units(
+        &mut self,
+        index: usize,
+        prefix: impl Iterator<Item = u16> + Clone,
+        suffix: impl Iterator<Item = u16> + Clone,
+    ) -> Result<String, String> {
         let range = self.token_range(index);
         let source_units = range.map_or(5, |r| r.end - r.start);
         let units = prefix
-            .encode_utf16()
+            .clone()
             .count()
             .checked_add(
                 source_units
                     .checked_mul(2)
                     .ok_or("Diagnostic unit count overflow")?,
             )
-            .and_then(|v| v.checked_add(suffix.encode_utf16().count()))
+            .and_then(|v| v.checked_add(suffix.clone().count()))
             .ok_or("Diagnostic unit count overflow")?;
         self.usage.admit(
             self.limits,
@@ -1141,7 +1226,7 @@ impl Capture {
                 .ok_or("Diagnostic unit storage overflow")?,
             1,
         )?;
-        let mut message: Vec<u16> = prefix.encode_utf16().collect();
+        let mut message: Vec<u16> = prefix.collect();
         if let Some(range) = range {
             for unit in self.builder.source_units(range)? {
                 append_error_unit(&mut message, Some(unit));
@@ -1149,14 +1234,33 @@ impl Capture {
         } else {
             message.extend("<EOF>".encode_utf16())
         }
-        message.extend(suffix.encode_utf16());
-        let (display, raw) = unit_message(message);
+        message.extend(suffix);
+        Ok(self.remember_unit_message(message))
+    }
+    pub(crate) fn source_unit_message(
+        &mut self,
+        units: impl Iterator<Item = u16> + Clone,
+    ) -> Result<String, String> {
+        self.usage.admit(
+            self.limits,
+            units
+                .clone()
+                .count()
+                .checked_mul(10)
+                .and_then(|bytes| bytes.checked_add(logical_debit::UNIT_MESSAGE))
+                .ok_or("Diagnostic unit storage overflow")?,
+            1,
+        )?;
+        Ok(self.remember_unit_message(units.collect()))
+    }
+    fn remember_unit_message(&mut self, units: Vec<u16>) -> String {
+        let (display, raw) = unit_message(units);
         self.failure_message = None;
         if let Some(raw) = raw {
             self.failure_message = Some(self.unit_messages.len());
             self.unit_messages.push((display.clone(), raw));
         }
-        Ok(display)
+        display
     }
     pub(crate) fn matched(&mut self) {
         if self.recovered_match {
@@ -1173,14 +1277,15 @@ impl Capture {
         recovery: Recovery,
         force: bool,
     ) -> Result<(), String> {
-        if self.pending_error.is_some() || (self.recovering && !force) {
+        if self.recovering && !force {
             return Ok(());
         }
-        let was_recovering = self.recovering;
-        self.issue(message, range, expected, recovery)?;
-        // Generated rule catches invoke recover directly, not reportError. The
-        // pinned recover helper attaches currentError without entering report suppression.
-        self.recovering = if force { was_recovering } else { true };
+        if self.pending_error.is_none() {
+            self.issue(message, range, expected, recovery)?;
+        }
+        // Token recovery suppresses subsequent reports even if an earlier
+        // rule error still owns the pending diagnostic.
+        self.recovering |= !force;
         Ok(())
     }
     pub(crate) fn conversion_issue(
@@ -1189,9 +1294,13 @@ impl Capture {
         range: TextRange,
         target: ConversionNode,
     ) -> Result<(), String> {
-        // Conversion follows a committed successful match. Terminal conversion
-        // belongs to its leaf; datatype-rule conversion belongs to the retained
-        // caller RuleCall composite. Neither path rewinds or synthesizes tokens.
+        // Terminal conversion belongs to its leaf. Datatype-rule conversion
+        // belongs to the caller's RuleCall composite, including an empty match.
+        if let Some(pending) = self.pending_error {
+            self.usage.admit(self.limits, logical_debit::WORD, 1)?;
+            // Keep the original issue available for rollback until finalization.
+            self.superseded_issues.push(pending);
+        }
         let error = self.issue(message, range, None, Recovery::Conversion)?;
         match target {
             ConversionNode::MatchedTerminal => self.builder.attach_final_error(error)?,
@@ -1206,6 +1315,17 @@ impl Capture {
             }
         }
         self.pending_error = None;
+        Ok(())
+    }
+
+    pub(crate) fn order_last_conversion_before(&mut self, first: usize) -> Result<(), String> {
+        if let Some(index) = self.issues.len().checked_sub(1)
+            && index > first
+            && matches!(self.issues[index].recovery, Recovery::Conversion)
+        {
+            self.usage.admit(self.limits, 2 * logical_debit::WORD, 1)?;
+            self.conversion_order.push((first, index));
+        }
         Ok(())
     }
     pub(crate) fn issue(
@@ -1264,7 +1384,7 @@ impl Capture {
         } else {
             self.pending_error.take()
         };
-        self.builder.leaf(
+        let node = self.builder.leaf(
             range,
             NodeData {
                 origin: key.map(|key| self.origins.get(key)).transpose()?,
@@ -1272,15 +1392,146 @@ impl Capture {
                 syntax_error: error,
                 ..NodeData::default()
             },
-        )
+        )?;
+        self.last_leaf = Some(node);
+        Ok(node)
     }
-    pub(crate) fn finish(mut self) -> Result<DocumentSnapshot, String> {
+    pub(crate) fn retain_parse_objects(
+        &mut self,
+        uri: &str,
+        count: usize,
+        ordinals: &[usize],
+    ) -> Result<(), String> {
+        self.usage.work(self.limits, count)?;
+        let mut remap = vec![None; count];
+        for (index, &ordinal) in ordinals.iter().enumerate() {
+            *remap
+                .get_mut(ordinal)
+                .ok_or("Invalid retained document object")? = Some(index);
+        }
+        if let Some(last) = self.builder.last_node() {
+            self.usage.work(self.limits, last.0 + 1)?;
+            for index in 0..=last.0 {
+                let id = NodeId(index);
+                let mut data = self.builder.node_data(id)?;
+                if let Some(ordinal) = data.semantic_object {
+                    data.semantic_object = *remap.get(ordinal).ok_or("Invalid document object")?;
+                    data.direct_semantic_association &= data.semantic_object.is_some();
+                    self.builder.set_data(id, data)?;
+                }
+            }
+        }
+        self.usage.work(self.limits, self.features.len())?;
+        self.features.retain(|feature| {
+            crate::parsed_object_index(uri, &feature.owner)
+                .and_then(|ordinal| remap.get(ordinal))
+                .is_none_or(Option::is_some)
+        });
+        Ok(())
+    }
+
+    fn prune_superseded_issues(&mut self) -> Result<(), String> {
+        if self.superseded_issues.is_empty() {
+            return Ok(());
+        }
+        if let Some(last) = self.builder.last_node() {
+            self.usage.work(self.limits, last.0 + 1)?;
+            for index in 0..=last.0 {
+                let node = NodeId(index);
+                let mut data = self.builder.node_data(node)?;
+                if let Some(error) = data.syntax_error {
+                    let skipped = self.superseded_issues.partition_point(|&id| id < error);
+                    if skipped != 0 {
+                        data.syntax_error = Some(error - skipped);
+                        self.builder.set_data(node, data)?;
+                    }
+                }
+            }
+        }
+        let mut retired = self.superseded_issues.iter().copied().peekable();
+        let mut index = 0;
+        self.issues.retain(|_| {
+            let keep = retired.next_if_eq(&index).is_none();
+            index += 1;
+            keep
+        });
+        Ok(())
+    }
+
+    fn order_conversion_issues(&mut self) -> Result<(), String> {
+        let mut remap = None;
+        let retained = |id| {
+            id - self
+                .superseded_issues
+                .partition_point(|&retired| retired < id)
+        };
+        for (first, index) in self.conversion_order.iter().copied() {
+            let (first, index) = (retained(first), retained(index));
+            if first < index {
+                // The failed conversion belongs to the enclosing rule. Its
+                // issue precedes its lexical and parser child diagnostics.
+                let positions = match &mut remap {
+                    Some(positions) => positions,
+                    None => {
+                        let count = self.issues.len();
+                        self.usage.admit(
+                            self.limits,
+                            count
+                                .checked_mul(logical_debit::WORD)
+                                .ok_or("Document issue order storage overflow")?,
+                            count,
+                        )?;
+                        remap.insert((0..count).collect::<Vec<_>>())
+                    }
+                };
+                self.usage.work(self.limits, index - first + 1)?;
+                self.issues[first..=index].rotate_right(1);
+                for (old, position) in positions.iter_mut().enumerate().take(index).skip(first) {
+                    *position = old + 1;
+                }
+                positions[index] = first;
+            }
+        }
+        if let Some(positions) = remap
+            && let Some(last) = self.builder.last_node()
+        {
+            self.usage.work(self.limits, last.0 + 1)?;
+            for index in 0..=last.0 {
+                let node = NodeId(index);
+                let mut data = self.builder.node_data(node)?;
+                if let Some(error) = data.syntax_error
+                    && let Some(&position) = positions.get(error)
+                    && position != error
+                {
+                    data.syntax_error = Some(position);
+                    self.builder.set_data(node, data)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn finish(
+        mut self,
+        discard_unattached_final_error: bool,
+    ) -> Result<DocumentSnapshot, String> {
         if !self.frames.is_empty() {
             return Err("Unclosed parser document frame".into());
         }
         if let Some(error) = self.pending_error.take() {
             self.builder.attach_final_error(error)?;
+            if discard_unattached_final_error
+                && let Some(leaf) = self.last_leaf
+                && self.builder.node_data(leaf)?.syntax_error != Some(error)
+            {
+                // An earlier issue already owns the final leaf. Lexer issues
+                // may have been recorded after the pending parser issue.
+                self.usage.admit(self.limits, logical_debit::WORD, 1)?;
+                self.superseded_issues.push(error);
+            }
         }
+        self.prune_superseded_issues()?;
+        self.order_conversion_issues()?;
         let (document, tree_usage, remapping) = self.builder.finish_with_remapping()?;
         if let Some(remapping) = remapping {
             for feature in &mut self.features {
@@ -1329,30 +1580,37 @@ pub struct ParsedReference {
     pub owner: String,
     pub field: String,
     pub spelling: String,
+    /// Exact converted name if its units cannot be represented in `spelling`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exact_spelling: Option<Box<Value>>,
     pub target: String,
     pub source: SourceId,
     pub start: usize,
     pub end: usize,
+    /// Physical proxy index, or the authored ordinal of a computed append.
     pub index: Option<usize>,
     pub active: bool,
+    /// The checked setting operation needed for a computed occurrence.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub computed: Option<crate::setting::ReferenceAssignment>,
 }
 impl DocumentSnapshot {
     pub(crate) fn capture_parse_stage<S: ModelRead>(
         &mut self,
         store: &S,
-        count: usize,
+        indices: impl Iterator<Item = usize>,
         pending: &[Pending],
         returned: Option<&Value>,
         datatype: bool,
         limits: AnalysisLimits,
     ) -> Result<(), String> {
-        self.capture_parse_stage_inner(store, count, pending, returned, datatype, limits)
+        self.capture_parse_stage_inner(store, indices, pending, returned, datatype, limits)
             .map_err(|error| self.association_error("capture_parse_stage", limits, error))
     }
     fn capture_parse_stage_inner<S: ModelRead>(
         &mut self,
         store: &S,
-        count: usize,
+        indices: impl Iterator<Item = usize>,
         pending: &[Pending],
         returned: Option<&Value>,
         datatype: bool,
@@ -1360,7 +1618,7 @@ impl DocumentSnapshot {
     ) -> Result<(), String> {
         let mut pool = values::ValuePool::new(&mut self.association_usage, limits)?;
         let uri = self.document.source().uri.as_str();
-        for index in 0..count {
+        for index in indices {
             self.association_usage.admit(
                 limits,
                 uri.len()
@@ -1402,6 +1660,7 @@ impl DocumentSnapshot {
                 return Err("Parse-stage object disappeared before linking".into());
             }
         }
+        let mut ordinals = crate::linking::ComputedReferenceOrdinals::default();
         for reference in pending {
             if *reference.uri != *self.document.source().uri
                 || reference.start > reference.end
@@ -1413,10 +1672,21 @@ impl DocumentSnapshot {
             {
                 return Err("Parse-stage reference is outside exact source".into());
             }
+            let exact_bytes = match reference.exact_spelling.as_deref() {
+                Some(value) => value["units"]
+                    .as_array()
+                    .ok_or("Invalid exact reference name")?
+                    .len()
+                    .checked_mul(std::mem::size_of::<Value>())
+                    .and_then(|units| units.checked_add(96))
+                    .ok_or("Exact reference name storage overflow")?,
+                None => 0,
+            };
             let bytes = [
                 reference.owner.len(),
                 reference.field.len(),
                 reference.spelling.len(),
+                exact_bytes,
                 reference.target.len(),
                 self.document.source().uri.len(),
                 self.document.source().sha256.len(),
@@ -1432,15 +1702,28 @@ impl DocumentSnapshot {
                 owner: reference.owner.to_string(),
                 field: reference.field.to_string(),
                 spelling: reference.spelling.clone(),
+                exact_spelling: reference.exact_spelling.clone(),
                 target: reference.target.to_string(),
                 source: self.document.source().clone(),
                 start: reference.start,
                 end: reference.end,
-                index: reference.index,
+                index: if reference.active {
+                    ordinals.index(reference)
+                } else {
+                    reference.index
+                },
                 active: reference.active,
+                computed: reference.computed,
             });
         }
-        let payload = returned.and_then(Value::as_str).map_or(0, str::len);
+        let payload = if datatype && let Some(units) = returned.and_then(Value::as_array) {
+            units
+                .len()
+                .checked_mul(2)
+                .ok_or("Parse entry storage overflow")?
+        } else {
+            returned.and_then(Value::as_str).map_or(0, str::len)
+        };
         self.association_usage.admit(
             limits,
             payload
@@ -1448,14 +1731,9 @@ impl DocumentSnapshot {
                 .ok_or("Parse entry storage overflow")?,
             1,
         )?;
-        self.parse_stage.returned = match returned {
-            Some(Value::String(value)) if datatype => {
-                Some(entry::EntryValue::Datatype(value.clone()))
-            }
-            Some(Value::String(id)) => Some(entry::EntryValue::Object(id.clone())),
-            Some(Value::Null) => Some(entry::EntryValue::Empty),
-            _ => None,
-        };
+        self.parse_stage.returned = returned
+            .map(|value| entry::EntryValue::from_parse_value(value, datatype))
+            .transpose()?;
         Ok(())
     }
 }
@@ -1818,6 +2096,10 @@ impl DocumentLanguage {
     pub fn package(&self) -> &Package {
         self.entry.package()
     }
+    /// Warnings about the grammar itself, independent of model diagnostics.
+    pub fn grammar_warnings(&self) -> &[entry::GrammarWarning] {
+        self.entry.grammar_warnings()
+    }
 
     /// Reconcile checked semantic associations after a source edit. Parse-stage
     /// observations deliberately retain the actual parser IDs as source evidence.
@@ -1946,7 +2228,7 @@ impl DocumentSnapshot {
     }
 }
 
-fn append_error_unit(units: &mut Vec<u16>, unit: Option<u16>) {
+pub(crate) fn append_error_unit(units: &mut Vec<u16>, unit: Option<u16>) {
     match unit {
         None => units.extend("<EOF>".encode_utf16()),
         Some(10) => units.extend("\\n".encode_utf16()),
@@ -1955,7 +2237,51 @@ fn append_error_unit(units: &mut Vec<u16>, unit: Option<u16>) {
         Some(unit) => units.push(unit),
     }
 }
-fn unit_message(units: Vec<u16>) -> (String, Option<Vec<u16>>) {
+pub(crate) fn lexical_message(
+    failure: grammar::TerminalFailure,
+    native_v82: bool,
+) -> (String, Option<Vec<u16>>) {
+    let expected_set = failure
+        .expected_set
+        .filter(|set| native_v82 || !matches!(set, grammar::LexicalExpectedSet::Alternatives));
+    let prefix = if failure.early_exit {
+        "required (...)+ loop did not match anything at character '"
+    } else if failure.expected.is_some() || expected_set.is_some() || failure.expected_eof {
+        "mismatched character '"
+    } else {
+        "no viable alternative at character '"
+    };
+    let mut units: Vec<u16> = prefix.encode_utf16().collect();
+    append_error_unit(&mut units, failure.actual);
+    if let Some(expected) = failure.expected {
+        units.extend("' expecting '".encode_utf16());
+        append_error_unit(&mut units, Some(expected));
+    } else if failure.expected_eof {
+        units.extend("' expecting '<EOF>".encode_utf16());
+    }
+    units.push(39);
+    match expected_set {
+        Some(grammar::LexicalExpectedSet::Range { low, high }) => {
+            units.extend(" expecting set '".encode_utf16());
+            append_error_unit(&mut units, Some(low));
+            units.extend("'..'".encode_utf16());
+            append_error_unit(&mut units, Some(high));
+            units.push(39);
+        }
+        Some(grammar::LexicalExpectedSet::Negated) if native_v82 && failure.actual.is_none() => {
+            units.extend(" expecting set null".encode_utf16());
+        }
+        Some(grammar::LexicalExpectedSet::Alternatives) => {
+            units.extend(" expecting set null".encode_utf16());
+        }
+        Some(grammar::LexicalExpectedSet::Negated) => {
+            units.extend(" expecting a character outside the excluded set".encode_utf16());
+        }
+        None => {}
+    }
+    unit_message(units)
+}
+pub(crate) fn unit_message(units: Vec<u16>) -> (String, Option<Vec<u16>>) {
     match String::from_utf16(&units) {
         Ok(text) => (text, None),
         Err(_) => {
@@ -2153,12 +2479,68 @@ impl DocumentLanguage {
         limits: EvaluationLimits,
         services: &mut DocumentServices<'_, '_>,
     ) -> Result<DocumentAnalysisSet, String> {
-        let selected_entry = services.entry;
-        if let Some(entry) = selected_entry
-            && !self.entry.entries().contains_key(entry)
-        {
-            return Err(format!("No emitted no-argument parser entry for {entry}"));
+        self.analyze_sources_with_selected_services(sources, limits, services, None, None)
+    }
+
+    /// Analyze ordinary documents with a host-selected datatype rule converter.
+    /// The provider sees the committed rule and its retained source identity.
+    pub fn analyze_sources_with_string_rules(
+        &self,
+        sources: &[Source],
+        limits: EvaluationLimits,
+        services: &mut DocumentServices<'_, '_>,
+        string_rules: &dyn crate::draft::StringRuleConversion,
+    ) -> Result<DocumentAnalysisSet, String> {
+        self.analyze_sources_with_selected_services(
+            sources,
+            limits,
+            services,
+            Some(string_rules),
+            None,
+        )
+    }
+
+    /// Analyze new source resources in a model that already contains validated
+    /// background resources, such as a language's standard library. The
+    /// result includes those objects, and snapshots cover the supplied texts.
+    pub fn analyze_sources_with_background(
+        &self,
+        sources: &[Source],
+        limits: EvaluationLimits,
+        services: &mut DocumentServices<'_, '_>,
+        background: intersect_model::core::frozen::Model,
+        string_rules: Option<&dyn crate::draft::StringRuleConversion>,
+    ) -> Result<DocumentAnalysisSet, String> {
+        if background.metamodel().schema() != &self.package().schema {
+            return Err("Background model belongs to a different schema".into());
         }
+        self.analyze_sources_with_selected_services(
+            sources,
+            limits,
+            services,
+            string_rules,
+            Some(intersect_model::core::frozen::FrozenStore::from_model(
+                background,
+            )),
+        )
+    }
+
+    fn analyze_sources_with_selected_services(
+        &self,
+        sources: &[Source],
+        limits: EvaluationLimits,
+        services: &mut DocumentServices<'_, '_>,
+        string_rules: Option<&dyn crate::draft::StringRuleConversion>,
+        background: Option<intersect_model::core::frozen::FrozenStore>,
+    ) -> Result<DocumentAnalysisSet, String> {
+        let selected_entry = services
+            .entry
+            .map(|entry| {
+                self.entry
+                    .entry_symbol(entry)
+                    .ok_or_else(|| format!("No emitted no-argument parser entry for {entry}"))
+            })
+            .transpose()?;
         if sources.len() > self.limits.resources {
             return Err("Document source resource budget exceeded".into());
         }
@@ -2168,6 +2550,20 @@ impl DocumentLanguage {
             intersect_model::core::resources::validate_resource_uri(&source.uri)?;
             if !identities.insert(source.uri.as_str()) {
                 return Err("Duplicate document source URI".into());
+            }
+            if let Some(background) = &background {
+                use intersect_model::core::storage::{ModelRead, Query};
+                if background.resource_record(&source.uri)?.is_some()
+                    || !background
+                        .query_candidates(Query::Resource(&source.uri), None, 1)?
+                        .rows
+                        .is_empty()
+                {
+                    return Err(format!(
+                        "Document source shadows background resource {}",
+                        source.uri
+                    ));
+                }
             }
             bytes = bytes
                 .checked_add(source.uri.len())
@@ -2181,7 +2577,10 @@ impl DocumentLanguage {
             }
         }
         let package = self.package();
-        let mut store = new_evaluation_store(package)?;
+        let mut store = match background {
+            Some(store) => store,
+            None => new_evaluation_store(package)?,
+        };
         let mut documents = Vec::new();
         let result = storage::atomic(&mut store, |store| {
             evaluate_staged_with_linking(
@@ -2202,6 +2601,7 @@ impl DocumentLanguage {
                 services.settings,
                 services.derived.unwrap_or(&query::PackageDerived(package)),
                 services.linking.as_deref_mut(),
+                string_rules,
             )
         })?;
         let model = store.into_model()?;
@@ -2343,6 +2743,7 @@ mod draft_origin_controls {
                 builtin: None,
             }],
             by_key: [("rule/Root/declaration".into(), 0)].into(),
+            choice_failure_tokens: BTreeMap::new(),
         });
         let mut capture = Capture::new(
             &source,

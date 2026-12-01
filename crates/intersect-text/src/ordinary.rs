@@ -2,6 +2,29 @@
 //! generated parameter programs only feed the existing shared compiler.
 use super::*;
 use crate::package::{BundleCompilation, CompilationSourcePolicy, Package};
+use intersect_model::definitions::generic_types::RuntimeType;
+use std::cell::RefCell;
+
+// The public authored validator returns its primary diagnostic. Keep any
+// related diagnostics in this compilation until the package returns its report.
+fn save_admission_diagnostics<T>(
+    result: AdmissionResult<T>,
+    related: &RefCell<Vec<Diagnostic>>,
+) -> Result<()> {
+    result.map(|_| ()).map_err(|failure| {
+        let (primary, diagnostics) = failure.into_parts();
+        related.replace(diagnostics);
+        primary
+    })
+}
+
+fn append_admission_diagnostics(
+    mut errors: Vec<Diagnostic>,
+    related: &RefCell<Vec<Diagnostic>>,
+) -> Vec<Diagnostic> {
+    errors.extend(related.take());
+    errors
+}
 
 /// Compile exact ordinary inputs with the shared model compiler and the installed
 /// Xtext parameter frontend. Earlier profiles retain their original contracts.
@@ -46,6 +69,55 @@ pub fn compile_with_context(
         requested,
         host,
         None,
+    )
+}
+
+/// Compile an imported metamodel and authored Xtext with NativeV82's
+/// case-insensitive keyword policy. The same option applies to inherited rules
+/// and any generated parameter specializations.
+pub fn compile_with_case_insensitive_keywords(
+    compilation: BundleCompilation,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: CompilationSourcePolicy,
+    host: CompilationSourcePolicy,
+) -> std::result::Result<Package, Vec<Diagnostic>> {
+    compile_with_generator_options(
+        compilation,
+        grammar::GeneratorOptions {
+            case_insensitive_keywords: true,
+            ..Default::default()
+        },
+        settings,
+        conversions,
+        requested,
+        host,
+    )
+}
+
+/// Compile an imported metamodel and ordinary Xtext with explicit NativeV82
+/// generator options. The retained package carries the selected options for replay.
+pub fn compile_with_generator_options(
+    compilation: BundleCompilation,
+    options: grammar::GeneratorOptions,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: CompilationSourcePolicy,
+    host: CompilationSourcePolicy,
+) -> std::result::Result<Package, Vec<Diagnostic>> {
+    compile_with_context_prefix_impl_frontier_selected_pool(
+        compilation,
+        grammar::Profile::NativeV82,
+        settings,
+        conversions,
+        requested,
+        host,
+        None,
+        None,
+        grammar::RecursiveFrontierOrder::Historical,
+        None,
+        None,
+        options,
     )
 }
 
@@ -133,14 +205,90 @@ pub fn compile_with_context_prefix_inspected(
         Some(prefix),
     )
 }
+/// Resolve the runtime types ordinary compilation would select for these
+/// authored sources. A host can retain the result in the compilation recipe
+/// before borrowing it for inspection. Explicit type selections take priority.
+pub fn resolve_materialized_types(
+    compilation: &BundleCompilation,
+    profile: grammar::Profile,
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: CompilationSourcePolicy,
+    host: CompilationSourcePolicy,
+) -> std::result::Result<Vec<RuntimeType>, Vec<Diagnostic>> {
+    let entry = compilation.xtext.as_ref().ok_or_else(|| {
+        vec![Diagnostic::new(
+            "bundle",
+            0,
+            1,
+            "Ordinary type resolution requires an authoritative Xtext entry",
+        )]
+    })?;
+    let inputs = inspect_ordinary_inputs(compilation, entry, profile, requested, host)?;
+    let automatic = automatic_materialized_types(
+        compilation,
+        profile,
+        &inputs,
+        conversions,
+        requested.structure_bytes,
+    )?;
+    Ok(automatic.unwrap_or_else(|| compilation.materialized_types.clone()))
+}
+
 /// Inspect complete ordinary definitions and unmet language behavior without
-/// constructing an executable Package. This initial boundary supports durable,
-/// unparameterized ordinary sources; other frontends reject explicitly.
+/// constructing an executable Package. Parameter specialization uses the same
+/// authored source validation and checked model as ordinary compilation.
 #[allow(clippy::too_many_arguments)] // Existing explicit source/provider context plus borrowed original migration provenance.
 pub fn prepare_with_context<'inputs>(
     compilation: &'inputs BundleCompilation,
     origin: &'inputs intersect_model::definitions::ecore_migration::BundleMigrationReport,
     profile: grammar::Profile,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: CompilationSourcePolicy,
+    host: CompilationSourcePolicy,
+) -> std::result::Result<crate::preparation::PreparedLanguageDefinition<'inputs>, Vec<Diagnostic>> {
+    prepare_with_options(
+        compilation,
+        origin,
+        profile,
+        Default::default(),
+        settings,
+        conversions,
+        requested,
+        host,
+    )
+}
+
+/// Inspect ordinary Xtext with explicit NativeV82 generator options. The same
+/// settings apply to authored, inherited and specialized declarations.
+#[allow(clippy::too_many_arguments)] // Match the ordinary compilation context and borrow migration provenance.
+pub fn prepare_with_generator_options<'inputs>(
+    compilation: &'inputs BundleCompilation,
+    origin: &'inputs intersect_model::definitions::ecore_migration::BundleMigrationReport,
+    options: grammar::GeneratorOptions,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: CompilationSourcePolicy,
+    host: CompilationSourcePolicy,
+) -> std::result::Result<crate::preparation::PreparedLanguageDefinition<'inputs>, Vec<Diagnostic>> {
+    prepare_with_options(
+        compilation,
+        origin,
+        grammar::Profile::NativeV82,
+        options,
+        settings,
+        conversions,
+        requested,
+        host,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn prepare_with_options<'inputs>(
+    compilation: &'inputs BundleCompilation,
+    origin: &'inputs intersect_model::definitions::ecore_migration::BundleMigrationReport,
+    profile: grammar::Profile,
+    options: grammar::GeneratorOptions,
     settings: &[intersect_model::definitions::setting::ComputedSettingContract],
     conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
     requested: CompilationSourcePolicy,
@@ -162,21 +310,43 @@ pub fn prepare_with_context<'inputs>(
             "Inspection preparation requires an explicit durable ordinary profile",
         )]);
     }
-    let (_, requires_program) =
-        inspect_ordinary_inputs(compilation, entry, profile, requested, host)?;
-    if requires_program {
-        return Err(vec![Diagnostic::at_source(
-            entry,
-            0,
-            1,
-            "Inspection preparation for parameter programs is unsupported",
-        )]);
-    }
+    let inputs = inspect_ordinary_inputs(compilation, entry, profile, requested, host)?;
+    let materialized_imports = ordinary_materialized_imports(
+        compilation,
+        profile,
+        conversions,
+        requested.structure_bytes,
+    )?;
+    let related = RefCell::default();
     let validate = |bundle: &DefinitionBundle, entry: &SourceId, limits: SourceLimits| {
-        sources::prepare_with_profile_and_conversions(bundle, entry, limits, profile, conversions)
-            .map(|_| ())
+        save_admission_diagnostics(
+            sources::prepare_with_materialized_imports_report(
+                bundle,
+                entry,
+                limits,
+                profile,
+                conversions,
+                materialized_imports.as_ref(),
+            ),
+            &related,
+        )
     };
-    compiler::prepare_bundle_with_borrowed_authored_validation(
+    let program = if inputs.requires_program {
+        let prepared = sources::prepare_with_materialized_imports_report(
+            &compilation.bundle,
+            entry,
+            inputs.limits,
+            profile,
+            conversions,
+            materialized_imports.as_ref(),
+        )
+        .map_err(grammar::SourceAdmissionFailure::into_diagnostics)?;
+        imported_parameter_program(&compilation.bundle, entry, inputs.limits, prepared)
+            .map_err(|error| vec![error])?
+    } else {
+        None
+    };
+    compiler::prepare_bundle_with_options(
         compilation,
         origin,
         profile,
@@ -185,7 +355,17 @@ pub fn prepare_with_context<'inputs>(
         requested,
         host,
         &validate,
+        program,
+        options,
     )
+    .map_err(|errors| append_admission_diagnostics(errors, &related))
+}
+
+#[derive(Debug)]
+struct OrdinaryInputs {
+    limits: SourceLimits,
+    requires_program: bool,
+    eobject_rule_class: bool,
 }
 
 fn inspect_ordinary_inputs<'a>(
@@ -194,7 +374,7 @@ fn inspect_ordinary_inputs<'a>(
     profile: grammar::Profile,
     requested: CompilationSourcePolicy,
     host: CompilationSourcePolicy,
-) -> std::result::Result<(SourceLimits, bool), Vec<Diagnostic>> {
+) -> std::result::Result<OrdinaryInputs, Vec<Diagnostic>> {
     let compilation = compilation.into();
     let failure = |message: &str| vec![Diagnostic::at_source(entry, 0, 1, message)];
     if !host.admits(requested) {
@@ -210,6 +390,12 @@ fn inspect_ordinary_inputs<'a>(
         let limit = match source.kind {
             SourceKind::Rcore => requested.structure_bytes,
             SourceKind::Xtext => requested.xtext_bytes,
+            SourceKind::Ecore
+                if profile == grammar::Profile::NativeV82
+                    && compiler::is_pinned_standard_ecore(source) =>
+            {
+                requested.structure_bytes
+            }
             SourceKind::Ecore => {
                 return Err(vec![Diagnostic::at_source(
                     &source.id,
@@ -247,6 +433,7 @@ fn inspect_ordinary_inputs<'a>(
     let mut pending = vec![entry.clone()];
     let mut visited = BTreeSet::new();
     let mut requires_program = false;
+    let mut eobject_rule_class = false;
     while let Some(id) = pending.pop() {
         if !visited.insert(id.clone()) {
             continue;
@@ -258,11 +445,202 @@ fn inspect_ordinary_inputs<'a>(
         if source.kind != SourceKind::Xtext {
             continue;
         }
-        let syntax = syntax::parse(source, limits).map_err(|error| vec![error])?;
+        let syntax = match syntax::parse(source, limits) {
+            Ok(syntax) => syntax,
+            Err(error) => {
+                if profile == grammar::Profile::NativeV82
+                    && let Err(report) = sources::prepare_with_materialized_imports_report(
+                        compilation.bundle,
+                        entry,
+                        limits,
+                        profile,
+                        None,
+                        None,
+                    )
+                {
+                    let diagnostics = report.into_diagnostics();
+                    // Recovery can select a different span than strict parsing
+                    // for the same authored source.
+                    if diagnostics.iter().any(|issue| {
+                        matches!(
+                            issue.origin.as_deref(),
+                            Some(intersect_model::definitions::schema::DiagnosticOrigin::Source {
+                                source: authored, ..
+                            }) if authored == &id
+                        )
+                    }) {
+                        return Err(diagnostics);
+                    }
+                }
+                return Err(vec![error]);
+            }
+        };
         requires_program |= parameter_program::requires(&syntax);
+        if profile == grammar::Profile::NativeV82 && !eobject_rule_class {
+            eobject_rule_class = syntax.rules.iter().any(|rule| {
+                matches!(rule.value.kind, RuleKind::Parser | RuleKind::Fragment)
+                    && rule.value.return_type.as_ref().is_some_and(|target| {
+                        let (alias, name) =
+                            target.value.split_once("::").unwrap_or(("", &target.value));
+                        name == "EObject"
+                            && syntax.metamodels.iter().any(|model| {
+                                model.value.generated_name.is_none()
+                                    && model.value.alias.as_ref().map_or("", |a| a.value.as_str())
+                                        == alias
+                                    && model
+                                        .value
+                                        .uri
+                                        .value
+                                        .to_scalar_string()
+                                        .is_ok_and(|uri| uri == ECORE)
+                            })
+                    })
+            });
+        }
         pending.extend(source.dependencies.iter().cloned());
     }
-    Ok((limits, requires_program))
+    Ok(OrdinaryInputs {
+        limits,
+        requires_program,
+        eobject_rule_class,
+    })
+}
+
+fn imported_parameter_program(
+    bundle: &DefinitionBundle,
+    entry: &SourceId,
+    limits: SourceLimits,
+    prepared: PreparedInference,
+) -> std::result::Result<Option<parameter_program::Program>, Diagnostic> {
+    let PreparedInference::Library(library) = prepared else {
+        return Err(Diagnostic::at_source(
+            entry,
+            0,
+            1,
+            "Ordinary compilation requires imported metamodels; use the inference frontend for generate declarations",
+        ));
+    };
+    parameter_program::prepare_imported(bundle, entry, &library.grammars, limits)
+}
+
+fn ordinary_materialized_imports(
+    compilation: &BundleCompilation,
+    profile: grammar::Profile,
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    structure_bytes: usize,
+) -> std::result::Result<Option<intersect_model::definitions::schema::Schema>, Vec<Diagnostic>> {
+    Ok(
+        if profile == grammar::Profile::NativeV82 && !compilation.materialized_types.is_empty() {
+            Some(
+                crate::inference::prepare_deferred_opaque_schema(
+                    intersect_model::definitions::model_definition::StructureSelection {
+                        bundle: &compilation.bundle,
+                        entry: &compilation.ecore,
+                        namespace: &compilation.namespace,
+                        materialized_types: &compilation.materialized_types,
+                    },
+                    conversions,
+                    intersect_model::definitions::ecore::ParseLimits {
+                        source_bytes: structure_bytes,
+                    },
+                )
+                .map_err(|error| {
+                    vec![Diagnostic::from_span(error.span.clone(), error.to_string())]
+                })?,
+            )
+        } else {
+            None
+        },
+    )
+}
+
+fn automatic_materialized_types(
+    compilation: &BundleCompilation,
+    profile: grammar::Profile,
+    inputs: &OrdinaryInputs,
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    structure_bytes: usize,
+) -> std::result::Result<Option<Vec<RuntimeType>>, Vec<Diagnostic>> {
+    // An authored Rcore cross-package type uses the external keyword. Only
+    // resolved signatures in the selected model can authorize materialization.
+    if profile != grammar::Profile::NativeV82
+        || !compilation.materialized_types.is_empty()
+        || (!inputs.eobject_rule_class
+            && !compilation
+                .bundle
+                .sources
+                .iter()
+                .any(|source| source.kind == SourceKind::Rcore && source.text.contains("external")))
+    {
+        return Ok(None);
+    }
+    generic_imports::ordinary_eobject_types(
+        &compilation.bundle,
+        &compilation.ecore,
+        &compilation.namespace,
+        conversions,
+        intersect_model::definitions::ecore::ParseLimits {
+            source_bytes: structure_bytes,
+        },
+        inputs.eobject_rule_class,
+    )
+    .map_err(|error| vec![Diagnostic::at_source(&compilation.ecore, 0, 1, error)])
+}
+
+#[cfg(test)]
+mod source_admission_tests {
+    use super::*;
+
+    #[test]
+    fn ordinary_admission_checks_the_pinned_ecore_revision_and_size() {
+        let model = DefinitionSource::new("memory:/fixture.rcore", SourceKind::Rcore, "");
+        let syntax = DefinitionSource::new(
+            "memory:/Fixture.xtext",
+            SourceKind::Xtext,
+            "grammar Fixture\nRoot: 'root';",
+        );
+        let standard = intersect_model::definitions::compiler::standard_datatype_source();
+        let input = |library| BundleCompilation {
+            bundle: DefinitionBundle {
+                version: 1,
+                sources: vec![model.clone(), syntax.clone(), library],
+                namespaces: vec![],
+            },
+            materialized_types: vec![],
+            ecore: model.id.clone(),
+            namespace: "urn:fixture".into(),
+            xtext: Some(syntax.id.clone()),
+            rcore_behavior: model.id.clone(),
+        };
+        let host = CompilationSourcePolicy::default();
+        let check = |library, profile, requested| {
+            inspect_ordinary_inputs(&input(library), &syntax.id, profile, requested, host)
+        };
+        assert!(check(standard.clone(), grammar::Profile::NativeV82, host).is_ok());
+        let legacy = check(standard.clone(), grammar::Profile::NativeV81, host).unwrap_err();
+        assert_eq!(
+            legacy[0].message,
+            "Migrate Ecore explicitly before ordinary compilation"
+        );
+        let modified = DefinitionSource::new(
+            &standard.id.uri,
+            SourceKind::Ecore,
+            format!("{}\n", standard.text),
+        );
+        let invalid = check(modified, grammar::Profile::NativeV82, host).unwrap_err();
+        assert_eq!(invalid[0].message, legacy[0].message);
+        let limited = check(
+            standard.clone(),
+            grammar::Profile::NativeV82,
+            CompilationSourcePolicy {
+                structure_bytes: standard.text.len() - 1,
+                ..host
+            },
+        )
+        .unwrap_err();
+        assert_eq!(limited[0].message, "Definition size budget exceeded");
+        assert_eq!(limited[0].source, standard.id.uri);
+    }
 }
 
 /// Observe the first returned grammar-analysis phase without changing admission.
@@ -405,11 +783,12 @@ fn compile_with_context_prefix_impl_frontier_selected(
         order,
         None,
         None,
+        Default::default(),
     )
 }
 #[allow(clippy::too_many_arguments)] // One transient caller-owned diagnostic; same worker.
 fn compile_with_context_prefix_impl_frontier_selected_pool(
-    compilation: BundleCompilation,
+    mut compilation: BundleCompilation,
     profile: grammar::Profile,
     settings: &[intersect_model::definitions::setting::ComputedSettingContract],
     conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
@@ -423,7 +802,9 @@ fn compile_with_context_prefix_impl_frontier_selected_pool(
     // Only the `*_and_budget` facades pass `Some`, always with no prefix/pool
     // and the historical order.
     work_budget: Option<grammar::GrammarAnalysisWorkBudget>,
+    options: grammar::GeneratorOptions,
 ) -> std::result::Result<Package, Vec<Diagnostic>> {
+    let configured = options != grammar::GeneratorOptions::default();
     let plain = |compilation| match work_budget {
         Some(work_budget) => compiler::compile_bundle_with_context_and_budget(
             compilation,
@@ -445,7 +826,15 @@ fn compile_with_context_prefix_impl_frontier_selected_pool(
             host,
         ),
     };
-    let Some(entry) = compilation.xtext.as_ref() else {
+    let Some(entry) = compilation.xtext.clone() else {
+        if configured {
+            return Err(vec![Diagnostic::new(
+                "bundle",
+                0,
+                1,
+                "Generator options require an authoritative Xtext entry",
+            )]);
+        }
         if let Some(observation) = observation {
             observation.not_instrumented(grammar::admission_observation::Coverage::NoXtext);
         }
@@ -457,9 +846,13 @@ fn compile_with_context_prefix_impl_frontier_selected_pool(
         }
         return plain(compilation);
     }
-    let failure = |message: &str| vec![Diagnostic::at_source(entry, 0, 1, message)];
-    let (limits, requires_program) =
-        inspect_ordinary_inputs(&compilation, entry, profile, requested, host)?;
+    let failure = |message: &str| vec![Diagnostic::at_source(&entry, 0, 1, message)];
+    let inputs = inspect_ordinary_inputs(&compilation, &entry, profile, requested, host)?;
+    let OrdinaryInputs {
+        limits,
+        requires_program,
+        ..
+    } = inputs;
     if order != grammar::RecursiveFrontierOrder::Historical && requires_program {
         return Err(failure(
             "Recursive frontier selection requires unchanged ordinary sources",
@@ -475,18 +868,50 @@ fn compile_with_context_prefix_impl_frontier_selected_pool(
             "Source prefix diagnostics require an unchanged ordinary imported grammar",
         ));
     }
-    if !requires_program && profile.has_durable_documents() {
-        let validate = |bundle: &DefinitionBundle, entry: &SourceId, limits: SourceLimits| {
-            sources::prepare_with_profile_and_conversions(
+    if let Some(types) = automatic_materialized_types(
+        &compilation,
+        profile,
+        &inputs,
+        conversions,
+        requested.structure_bytes,
+    )? {
+        compilation.materialized_types = types;
+    }
+    // Authoring validation uses the same selected generic receivers as the
+    // runtime grammar compiler. Resolve them from the original bundle.
+    let materialized_imports = ordinary_materialized_imports(
+        &compilation,
+        profile,
+        conversions,
+        requested.structure_bytes,
+    )?;
+    let related = RefCell::default();
+    let validate = |bundle: &DefinitionBundle, entry: &SourceId, limits: SourceLimits| {
+        save_admission_diagnostics(
+            sources::prepare_with_materialized_imports_report(
                 bundle,
                 entry,
                 limits,
                 profile,
                 conversions,
+                materialized_imports.as_ref(),
+            ),
+            &related,
+        )
+    };
+    if !requires_program && profile.has_durable_documents() {
+        return if configured {
+            compiler::compile_bundle_with_generator_options(
+                compilation,
+                options,
+                settings,
+                conversions,
+                requested,
+                host,
+                &validate,
+                None,
             )
-            .map(|_| ())
-        };
-        return if let Some(work_budget) = work_budget {
+        } else if let Some(work_budget) = work_budget {
             compiler::compile_bundle_with_context_and_budget(
                 compilation,
                 profile,
@@ -556,7 +981,8 @@ fn compile_with_context_prefix_impl_frontier_selected_pool(
                 host,
                 &validate,
             )
-        };
+        }
+        .map_err(|errors| append_admission_diagnostics(errors, &related));
     }
     if let Some(observation) = observation {
         observation.not_instrumented(if requires_program {
@@ -602,38 +1028,43 @@ fn compile_with_context_prefix_impl_frontier_selected_pool(
     // Authored classification must be checked before specialization can omit or
     // rename declarations. Inference v1 continues to use its legacy policy.
     let prepared = if profile.has_durable_documents() {
-        sources::prepare_with_profile_and_conversions(
+        sources::prepare_with_materialized_imports_report(
             &compilation.bundle,
-            entry,
+            &entry,
             limits,
             profile,
             conversions,
+            materialized_imports.as_ref(),
         )
+        .map_err(grammar::SourceAdmissionFailure::into_diagnostics)
     } else if profile.has_contextual_first_rule() {
-        sources::prepare_with_profile(&compilation.bundle, entry, limits, profile)
+        sources::prepare_with_profile(&compilation.bundle, &entry, limits, profile)
+            .map_err(|e| vec![e])
     } else {
-        sources::prepare(&compilation.bundle, entry, limits)
-    }
-    .map_err(|e| vec![e])?;
-    let PreparedInference::Library(library) = prepared else {
-        return Err(failure(
-            "Ordinary compilation requires imported metamodels; use the inference frontend for generate declarations",
-        ));
+        sources::prepare(&compilation.bundle, &entry, limits).map_err(|e| vec![e])
+    }?;
+    let program = imported_parameter_program(&compilation.bundle, &entry, limits, prepared)
+        .map_err(|error| vec![error])?;
+    let Some(mut program) = program else {
+        return if configured {
+            compiler::compile_bundle_with_generator_options(
+                compilation,
+                options,
+                settings,
+                conversions,
+                requested,
+                host,
+                &validate,
+                None,
+            )
+        } else {
+            plain(compilation)
+        }
+        .map_err(|errors| append_admission_diagnostics(errors, &related));
     };
-    let program =
-        parameter_program::prepare_imported(&compilation.bundle, entry, &library.grammars, limits)
-            .map_err(|e| vec![e])?;
-    let Some(program) = program else {
-        return plain(compilation);
-    };
-    if work_budget.is_some() {
-        return Err(failure(
-            "Explicit grammar-analysis budgets require unchanged ordinary imported sources",
-        ));
-    }
     let authored = compilation
         .bundle
-        .source(entry)
+        .source(&entry)
         .map_err(|e| failure(&e))?
         .text
         .clone();
@@ -644,64 +1075,42 @@ fn compile_with_context_prefix_impl_frontier_selected_pool(
         bindings: &program.bindings,
         producers: &program.producers,
     };
-    let validate = |bundle: &DefinitionBundle, entry: &SourceId, limits: SourceLimits| {
-        sources::prepare_with_profile_and_conversions(bundle, entry, limits, profile, conversions)
-            .map(|_| ())
-    };
-    let mut package = if profile.has_durable_documents() {
-        compiler::compile_bundle_with_borrowed_source_program_validation(
-            derived,
-            profile,
-            settings,
-            conversions,
-            requested,
-            host,
-            &grammar::BorrowedAuthoredSourceProgramAdapter {
-                program: &source_program,
-                validate_authored: &validate,
-            },
-        )
-    } else if profile.has_contextual_first_rule() {
-        compiler::compile_bundle_with_source_program_and_authored_validation(
-            derived,
-            profile,
-            settings,
-            conversions,
-            requested,
-            host,
-            &grammar::AuthoredSourceProgramAdapter {
-                program: &source_program,
-                validate_authored: if profile.has_durable_documents() {
-                    validate_document_authored_program
-                } else if profile.has_scoped_hidden_tokens() {
-                    validate_hidden_authored_program
-                } else if profile.has_terminal_cardinality_decisions() {
-                    validate_cardinality_authored_program
-                } else {
-                    validate_authored_program
-                },
-            },
-        )
+    let legacy_validator: grammar::AuthoredSourceValidation = if profile.has_scoped_hidden_tokens()
+    {
+        validate_hidden_authored_program
+    } else if profile.has_terminal_cardinality_decisions() {
+        validate_cardinality_authored_program
     } else {
-        compiler::compile_bundle_with_source_program(
-            derived,
-            profile,
-            settings,
-            conversions,
-            requested,
-            host,
-            &source_program,
-        )
-    }
+        validate_authored_program
+    };
+    let validate_authored: Option<&grammar::AuthoredSourceValidator<'_>> =
+        if profile.has_durable_documents() {
+            Some(&validate)
+        } else if profile.has_contextual_first_rule() {
+            Some(&legacy_validator)
+        } else {
+            None
+        };
+    let mut package = compiler::compile_bundle_with_source_program_context(
+        derived,
+        profile,
+        settings,
+        conversions,
+        requested,
+        host,
+        &source_program,
+        validate_authored,
+        options,
+        work_budget.unwrap_or_default(),
+    )
     .map_err(|errors| {
-        errors
+        append_admission_diagnostics(errors, &related)
             .into_iter()
-            .map(|error| emit::project_diagnostic(error, &program.origins))
+            .map(|error| program.project_diagnostic(error))
             .collect::<Vec<_>>()
     })?;
     if let Some(grammar) = &mut package.grammar {
-        grammar.parameterized_rules = program.parameterized_rules;
-        grammar.parameterized_rules.remove(&grammar.entry);
+        program.attach_parameter_metadata(grammar);
     }
     for source in program.generated {
         package
@@ -716,8 +1125,8 @@ fn compile_with_context_prefix_impl_frontier_selected_pool(
 
 /// `compile_with_context` with an explicit finite grammar-analysis work grant
 /// instead of `GrammarAnalysisWorkBudget::default()`. Source/depth/storage limits
-/// and routes are unchanged; `LEGACY_10K` is explicit regression scope. Imported
-/// grammars that need a generated parameter program reject explicitly.
+/// and routes are unchanged; `LEGACY_10K` is explicit regression scope. The
+/// grant covers grammar analysis of ordinary and specialized parameter programs.
 pub fn compile_with_context_and_budget(
     compilation: BundleCompilation,
     profile: grammar::Profile,
@@ -739,6 +1148,7 @@ pub fn compile_with_context_and_budget(
         grammar::RecursiveFrontierOrder::Historical,
         None,
         Some(work_budget),
+        Default::default(),
     )
 }
 
@@ -768,6 +1178,7 @@ pub fn compile_with_context_work_observed_and_budget(
         grammar::RecursiveFrontierOrder::Historical,
         None,
         Some(work_budget),
+        Default::default(),
     )
 }
 
@@ -867,6 +1278,7 @@ pub fn compile_with_context_pool_observed(
         grammar::RecursiveFrontierOrder::BreadthFirstTransparentPorts,
         Some(pool),
         None,
+        Default::default(),
     )
 }
 
@@ -903,6 +1315,7 @@ pub fn compile_with_context_composed_ports_pool_observed(
         grammar::RecursiveFrontierOrder::BreadthFirstComposedTransparentPorts,
         Some(pool),
         None,
+        Default::default(),
     )
 }
 
@@ -939,6 +1352,7 @@ pub fn compile_with_context_shared_call_ports_pool_observed(
         grammar::RecursiveFrontierOrder::BreadthFirstSharedCallPorts,
         Some(pool),
         None,
+        Default::default(),
     )
 }
 
@@ -976,6 +1390,7 @@ pub fn compile_with_context_frontier_pool_observed(
         order,
         Some(pool),
         None,
+        Default::default(),
     )
 }
 
@@ -1168,17 +1583,16 @@ fn compile_runtime_guarded_policy_work_impl(
             "Runtime guarded admission requires an authoritative Xtext source",
         )]
     })?;
-    if profile != grammar::Profile::NativeV80 {
+    if !profile.supports_guarded_runtime() {
         return Err(vec![Diagnostic::at_source(
             entry,
             0,
             1,
-            "Runtime guarded admission requires NativeV80",
+            "Runtime guarded admission requires NativeV80 or NativeV82",
         )]);
     }
-    let (_, requires_program) =
-        inspect_ordinary_inputs(&compilation, entry, profile, requested, host)?;
-    if requires_program {
+    let inputs = inspect_ordinary_inputs(&compilation, entry, profile, requested, host)?;
+    if inputs.requires_program {
         return Err(vec![Diagnostic::at_source(
             entry,
             0,
@@ -1256,17 +1670,16 @@ pub fn prepare_with_runtime_guarded_policy_and_call_depth(
             "Draft runtime preparation requires an authoritative Xtext source",
         )]
     })?;
-    if profile != grammar::Profile::NativeV80 {
+    if !profile.supports_guarded_runtime() {
         return Err(vec![Diagnostic::at_source(
             entry,
             0,
             1,
-            "Draft runtime preparation requires NativeV80",
+            "Draft runtime preparation requires NativeV80 or NativeV82",
         )]);
     }
-    let (_, requires_program) =
-        inspect_ordinary_inputs(&compilation, entry, profile, requested, host)?;
-    if requires_program {
+    let inputs = inspect_ordinary_inputs(&compilation, entry, profile, requested, host)?;
+    if inputs.requires_program {
         return Err(vec![Diagnostic::at_source(
             entry,
             0,
@@ -1299,9 +1712,7 @@ pub use {
 };
 
 /// The arguments a fresh `prepare_with_runtime_guarded_policy_and_call_depth`
-/// preparation received that a pack load must reproduce. The NativeV80 profile,
-/// grammar/program call-depth agreement and Rcore-only converted sources are
-/// already enforced by `SourceBoundDraftRuntimeDefinition::load_host_cache`.
+/// preparation received that a pack load must reproduce.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OrdinaryPackExpectation {
     /// Requested source policy; the restored one must EQUAL it (admission by
@@ -1311,8 +1722,8 @@ pub struct OrdinaryPackExpectation {
     pub call_depth: usize,
 }
 
-/// Restore a source-bound definition from a HOST-BUILT language pack and
-/// re-establish the ordinary-input admission a fresh preparation performs.
+/// Restore a source-bound definition from a host-built `NativeV80` language
+/// pack and re-establish the ordinary-input admission a fresh preparation performs.
 ///
 /// Order: `SourceBoundDraftRuntimeDefinition::load_host_cache(saved, host,
 /// mode)`; the restored requested policy EQUALS `expected.requested`; the
@@ -1333,7 +1744,25 @@ pub fn load_from_pack(
     mode: grammar::RuntimeAdmissionLoadMode,
     expected: OrdinaryPackExpectation,
 ) -> std::result::Result<SourceBoundDraftRuntimeDefinition, Vec<Diagnostic>> {
+    load_from_pack_with_profile(saved, host, mode, expected, grammar::Profile::NativeV80)
+}
+
+/// Restore a host-built pack with an exact grammar profile chosen by the
+/// host recipe. The saved profile cannot select its own admission policy.
+/// All other source, origin and runtime checks match [`load_from_pack`].
+pub fn load_from_pack_with_profile(
+    saved: SavedSourceBoundDefinition,
+    host: CompilationSourcePolicy,
+    mode: grammar::RuntimeAdmissionLoadMode,
+    expected: OrdinaryPackExpectation,
+    profile: grammar::Profile,
+) -> std::result::Result<SourceBoundDraftRuntimeDefinition, Vec<Diagnostic>> {
     let failure = |message: &str| vec![Diagnostic::new("language pack", 0, 1, message)];
+    if !profile.supports_guarded_runtime() {
+        return Err(failure(
+            "Language pack recipe requires a guarded runtime profile",
+        ));
+    }
     let bound = SourceBoundDraftRuntimeDefinition::load_host_cache(saved, host, mode)?;
     if bound.requested() != expected.requested {
         return Err(failure(
@@ -1342,19 +1771,18 @@ pub fn load_from_pack(
     }
     {
         let definition = bound.prepare(host)?;
+        if definition.grammar().map(|grammar| grammar.profile) != Some(profile) {
+            return Err(failure(&format!(
+                "Language pack recipe requires {profile:?}"
+            )));
+        }
         let selection = definition.selection();
         let entry = selection
             .xtext
             .as_ref()
             .ok_or_else(|| failure("Language pack definition has no Xtext entry"))?;
-        let (_, requires_program) = inspect_ordinary_inputs(
-            selection,
-            entry,
-            grammar::Profile::NativeV80,
-            expected.requested,
-            host,
-        )?;
-        if requires_program {
+        let inputs = inspect_ordinary_inputs(selection, entry, profile, expected.requested, host)?;
+        if inputs.requires_program {
             return Err(vec![Diagnostic::at_source(
                 entry,
                 0,

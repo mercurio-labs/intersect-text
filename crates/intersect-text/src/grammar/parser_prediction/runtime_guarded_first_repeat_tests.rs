@@ -57,6 +57,7 @@ fn first_fixture(cardinality: char, grouped: bool) -> Result<(Grammar, ParserPre
     let mut program = ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: true,
+        ordered_guard_choices: false,
         states: vec![],
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),
@@ -88,7 +89,7 @@ fn first_fixture(cardinality: char, grouped: bool) -> Result<(Grammar, ParserPre
             start,
             stop,
             &format!("rule/{name}"),
-            (0, None, None),
+            (None, 0, None, None),
             None,
         )?;
     }
@@ -419,7 +420,7 @@ fn first_feature_chain_fixture() -> Result<(Grammar, ParserPrediction), String> 
             start,
             stop,
             &format!("rule/{name}"),
-            (0, None, None),
+            (None, 0, None, None),
             None,
         )?;
     }
@@ -514,7 +515,10 @@ fn strict_completion_existing_policy_rejects_unbound_hidden_and_wrong_profile() 
         .seal(&wrong, &mut changed, &mut 10000)
         .err()
         .ok_or("Wrong profile sealed")?;
-    assert!(error.contains("requires Native80"), "{error}");
+    assert_eq!(
+        error,
+        "Strict completion policy requires NativeV80 or NativeV82"
+    );
     assert!(admission.failed);
     assert!(changed.runtime_requirement.is_none());
     Ok(())
@@ -837,7 +841,7 @@ fn input_checked_call_suffix_fixture(
             start,
             stop,
             &format!("rule/{name}"),
-            (0, None, None),
+            (None, 0, None, None),
             None,
         )?;
     }
@@ -1154,6 +1158,7 @@ fn native_seal_fixture(
     let mut program = ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: true,
+        ordered_guard_choices: false,
         states: vec![],
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),
@@ -1181,7 +1186,7 @@ fn native_seal_fixture(
             start,
             stop,
             &format!("rule/{name}"),
-            (0, None, None),
+            (None, 0, None, None),
             None,
         )?;
     }
@@ -1278,6 +1283,7 @@ fn native_distinct_owner_fixture(callback: bool) -> Result<(Grammar, ParserPredi
     let mut program = ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: true,
+        ordered_guard_choices: false,
         states: vec![],
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),
@@ -1315,7 +1321,7 @@ fn native_distinct_owner_fixture(callback: bool) -> Result<(Grammar, ParserPredi
             start,
             stop,
             &format!("rule/{name}"),
-            (0, None, None),
+            (None, 0, None, None),
             None,
         )?;
     }

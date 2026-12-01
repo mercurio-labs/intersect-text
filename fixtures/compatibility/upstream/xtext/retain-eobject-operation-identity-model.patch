@@ -1,0 +1,126 @@
+--- a/crates/intersect-model/src/definitions/operations.rs
++++ b/crates/intersect-model/src/definitions/operations.rs
+@@ -2,7 +2,9 @@
+ use crate::definitions::{
+     conversion::InvocationContext,
+     resources::DeclarationId,
+-    schema::{PreparationError, reserve_preparation, reserve_preparation_value},
++    schema::{
++        EOBJECT_REFERENCE_TOP, PreparationError, reserve_preparation, reserve_preparation_value,
++    },
+ };
+ use serde::{Deserialize, Serialize};
+ use std::collections::{BTreeMap, BTreeSet};
+@@ -266,6 +268,17 @@
+                 });
+             }
+         };
++        if name == EOBJECT_REFERENCE_TOP {
++            self.validate_reference_top()?;
++            let declaration = self
++                .reference_top
++                .as_ref()
++                .ok_or_else(|| format!("Unknown operation class {name}"))?;
++            reserve_preparation_value(declaration, observation)?;
++            return Ok(ParameterType::Classifier {
++                declaration: declaration.clone(),
++            });
++        }
+         if !self.classes.contains_key(name) {
+             return Err(format!("Unknown operation class {name}").into());
+         }
+--- a/crates/intersect-model/tests/model_definition.rs
++++ b/crates/intersect-model/tests/model_definition.rs
+@@ -376,6 +376,92 @@
+         wire.restore_model(&other.prepared_definition(), &[], &[], limits, &observation)
+             .is_err()
+     );
++    Ok(())
++}
++
++#[test]
++fn canonical_eobject_preserves_operation_signature_identity()
++-> Result<(), Box<dyn std::error::Error>> {
++    use intersect_model::definitions::{
++        compiler::standard_datatype_source,
++        generic_types::{RuntimeType, Type},
++        operations::ParameterType,
++        resources::{DeclarationId, ResourceSet},
++        schema::eobject_reference_top_declaration,
++    };
++    use intersect_model::migration::migrate_ecore_bundle_with_limits;
++
++    let namespace = "urn:eobject-operations";
++    let standard = standard_datatype_source();
++    let mut source = DefinitionSource::new(
++        "memory:/eobject-operations.ecore",
++        SourceKind::Ecore,
++        r##"<ecore:EPackage xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore"
++            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
++            name="user" nsPrefix="user" nsURI="urn:eobject-operations">
++          <eClassifiers xsi:type="ecore:EClass" name="Owner">
++            <eOperations name="echo" eType="ecore:EClass http://www.eclipse.org/emf/2002/Ecore#//EObject">
++              <eParameters name="value" eType="ecore:EClass http://www.eclipse.org/emf/2002/Ecore#//EObject"/>
++            </eOperations>
++          </eClassifiers>
++        </ecore:EPackage>"##,
++    );
++    source.dependencies.push(standard.id.clone());
++    let targets = [(source.id.clone(), "memory:/eobject-operations.rcore".into())].into();
++    let bundle = DefinitionBundle {
++        version: 1,
++        sources: vec![source, standard],
++        namespaces: vec![],
++    };
++    let migrated = migrate_ecore_bundle_with_limits(bundle, &targets, ParseLimits::default())?;
++    let bundle = migrated
++        .converted
++        .ok_or_else(|| format!("{:?}", migrated.reports))?;
++    let entry = &bundle.sources[0].id;
++    let owner = ResourceSet::new(&bundle)?.resolve(entry, "#//Owner")?;
++    let owner = RuntimeType::new(Type::Classifier {
++        declaration: owner,
++        arguments: vec![],
++        raw: false,
++    })?;
++    let compiled = CompiledStructure::prepare(
++        StructureSelection {
++            bundle: &bundle,
++            entry,
++            namespace,
++            materialized_types: std::slice::from_ref(&owner),
++        },
++        DeclarationCollection::Classifiers,
++        PhysicalInputCapture::Retain,
++        None,
++        ParseLimits::default(),
++    )?;
++    let schema = compiled.schema();
++    let owner = schema.language_class_key("Owner")?;
++    assert_eq!(schema.classes.len(), 1);
++    let operations = schema.effective_operations(owner)?;
++    let [echo] = operations.as_slice() else {
++        panic!("Expected only the declared operation")
++    };
++    let echo = echo.operation;
++    let expected = ParameterType::Classifier {
++        declaration: eobject_reference_top_declaration()?,
++    };
++    assert_eq!(
++        schema.operation_signature(echo)?.parameters,
++        vec![expected.clone()]
++    );
++    let result = echo.result.target.as_ref().expect("EObject result");
++    assert_eq!(schema.operation_parameter_type(result)?, expected);
++
++    let mut invalid = schema.clone();
++    invalid.reference_top = None;
++    assert!(invalid.operation_parameter_type(result).is_err());
++    invalid.reference_top = Some(DeclarationId {
++        source: bundle.sources[0].id.clone(),
++        path: vec![0],
++    });
++    assert!(invalid.operation_parameter_type(result).is_err());
+     Ok(())
+ }
+ 

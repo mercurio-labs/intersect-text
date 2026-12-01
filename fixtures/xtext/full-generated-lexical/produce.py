@@ -36,6 +36,7 @@ def main():
    provider=out/('provider-'+h[:12]);v=run([java,'-cp',str(adapter)+os.pathsep+cp,'BuildProvider',str(source/'imported.ecore'),str(provider)]);info={'ecore_sha256':h,'generation_exit':v.returncode,'package_class':None,'compile_exit':None,'genmodel':str(provider/'provider.genmodel')};providers[h]=(provider,info)
    if v.returncode==0:
     name=re.search(r'PACKAGE_CLASS=(.+)',v.stdout);info['package_class']=name.group(1).strip()if name else None;v=compile(sorted(provider.glob('src-gen/**/*.java')),cp,provider/'classes');info['compile_exit']=v.returncode
+    if v.returncode:info['compile_stderr']=commands[-1]['stderr']
   provider,info=providers[h];row['provider']=info
   if info['generation_exit']or info['compile_exit']!=0:save(out/'observations.json',rows);continue
   src=project/'src';src.mkdir()

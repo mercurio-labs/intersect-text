@@ -1,0 +1,234 @@
+[
+  {
+    "grammar": "audit.DottedStringLinks.xtext",
+    "metamodel": "index.ecore",
+    "source": "grammar audit.DottedStringLinks with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'pkg' name=STRING? '{' (members+=Element)* '}';\nElement returns k::Element: Public | Hidden | Use;\nPublic returns k::Special: 'public' name=STRING;\nHidden returns k::Type: 'hidden' name=STRING;\nUse returns k::Feature: 'use' name=ID '->' target=[k::Type|STRING];\nQName returns ecore::EString: ID ('.' ID)*;\n",
+    "cases": [],
+    "antlr_errors": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "pkg \"P\" { public \"left..right\" public \".first\" public \"tail..\" }",
+          "pkg \"Q\" { use a -> \"P.left..right\" use b -> \"P..first\" use c -> \"P.tail\" use d -> \"P.tail..\" use e -> \"P.left.right\" }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "left..right",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": ".first",
+              "class": "Special",
+              "ordinal": 2
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "c",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "tail..",
+              "class": "Special",
+              "ordinal": 3
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "d",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "tail..",
+              "class": "Special",
+              "ordinal": 3
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "e",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg \"P\" { public \".\" public \"\" }",
+          "pkg \"Q\" { use a -> \"P\" use b -> \"P.\" use c -> \".\" use d -> \"\" }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": ".",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": ".",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "c",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "d",
+            "target": null
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg \".\" { public \".\" public \"visible\" }",
+          "pkg \"Q\" { use a -> \".\" use b -> \"..\" use c -> \"visible\" }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": ".",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": ".",
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "c",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "visible",
+              "class": "Special",
+              "ordinal": 2
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg \"P\" { public \".\" use short -> \".\" use exact -> \"P\" }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "short",
+            "target": null
+          },
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "exact",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": ".",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.NarrowGrammarTarget.xtext",
+    "metamodel": "index.ecore",
+    "source": "grammar audit.NarrowGrammarTarget with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'pkg' name=ID? '{' (members+=Element)* '}';\nElement returns k::Element: Public | Hidden | Use;\nPublic returns k::Special: 'public' name=ID;\nHidden returns k::Type: 'hidden' name=ID;\nUse returns k::Feature: 'use' name=ID '->' target=[k::Special|QName];\nQName returns ecore::EString: ID ('.' ID)*;\n",
+    "cases": [],
+    "antlr_errors": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "pkg P { public good hidden generic }",
+          "pkg Q { use a -> P.generic use b -> P.good }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "generic",
+              "class": "Type",
+              "ordinal": 2
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "good",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg P { hidden generic use a -> generic }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "generic",
+              "class": "Type",
+              "ordinal": 1
+            }
+          }
+        ],
+        "unqualified_lookup": true
+      },
+      {
+        "sources": [
+          "pkg P { hidden both public both use a -> both }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "both",
+              "class": "Type",
+              "ordinal": 1
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

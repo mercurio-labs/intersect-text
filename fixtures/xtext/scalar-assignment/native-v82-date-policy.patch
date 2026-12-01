@@ -1,0 +1,53 @@
+--- a/crates/intersect-text/src/lib.rs
++++ b/crates/intersect-text/src/lib.rs
+@@ -3215,9 +3215,9 @@
+                 let converted = if grammar.profile == grammar::Profile::NativeV82
+                     && datatype.codec().is_ok()
+                 {
+                     datatype
+-                        .parse(&text)
++                        .parse_with_registry(&text, self.conversions)
+                         .and_then(|value| serde_json::to_value(value).map_err(|e| e.to_string()))
+                 } else {
+                     let spelling = match self.nominal_rule_spelling(name, datatype, &text) {
+                         Ok(spelling) => spelling,
+@@ -3179,8 +3179,11 @@
+                     self.step()?;
+                 }
+-                let converted = codec
+-                    .parse(&text)
+-                    .map_err(|error| format!("Invalid {codec:?} rule literal: {error}"));
++                let converted = intersect_model::definitions::conversion::parse_builtin(
++                    codec,
++                    &text,
++                    self.conversions,
++                )
++                .map_err(|error| format!("Invalid {codec:?} rule literal: {error}"));
+                 if codec == intersect_model::definitions::scalars::Builtin::EBigDecimal {
+                     return self.complete_committed_scalar_conversion(
+                         converted,
+@@ -4686,9 +4689,12 @@
+             }
+             self.step()?;
+             return self.complete_scalar_conversion(
+-                codec
+-                    .parse(&t.text)
+-                    .map_err(|error| format!("Invalid {codec:?} terminal literal: {error}")),
++                intersect_model::definitions::conversion::parse_builtin(
++                    codec,
++                    &t.text,
++                    self.conversions,
++                )
++                .map_err(|error| format!("Invalid {codec:?} terminal literal: {error}")),
+                 conversion_start,
+                 document::ConversionNode::MatchedTerminal,
+             );
+@@ -4907,7 +4913,7 @@
+                     }
+                     .and_then(|value| datatype.bind_value(value))
+                 } else {
+-                    datatype.parse(text)
++                    datatype.parse_with_registry(text, self.conversions)
+                 };
+                 value.and_then(|value| serde_json::to_value(value).map_err(|e| e.to_string()))
+             } else {

@@ -1,16 +1,55 @@
 //! Handwritten grammar-aware getter activation over checked model sources.
 //! Getter checking, bytecode and execution remain in intersect-model.
 use {
-    crate::package::Package, crate::preparation::PreparedLanguageDefinition,
+    crate::inference::InferredLanguage,
+    crate::package::Package,
+    crate::preparation::PreparedLanguageDefinition,
     intersect_model::definitions::ecore::ParseLimits,
-    intersect_model::definitions::model_definition::CheckedStructure,
-    intersect_model::definitions::model_definition::StructureSelection,
+    intersect_model::definitions::model_definition::{CheckedStructure, StructureSelection},
     intersect_model::definitions::rcore_behavior::ir_v2::Limits,
     intersect_model::rcore_behavior_functions::ExecutionLimits,
 };
 
 pub struct RcoreGetters<'a>(intersect_model::rcore_getters::RcoreGetters<'a>);
 impl<'a> RcoreGetters<'a> {
+    /// Activate a selected source getter against the exact structural sources
+    /// retained by a freshly compiled inference result.
+    pub fn from_inferred(
+        language: &'a InferredLanguage,
+        verification: &Limits,
+        limits: ExecutionLimits,
+        source_limits: ParseLimits,
+    ) -> Result<Self, String> {
+        let package = language.package();
+        let definitions = language.definitions();
+        let behavior = package
+            .xtext_inference
+            .as_ref()
+            .and_then(|inputs| inputs.behavior.as_ref())
+            .ok_or("Inferred source getters require an explicitly selected behavior")?;
+        let mut checked = CheckedStructure::prepare(
+            StructureSelection {
+                bundle: &definitions.bundle,
+                entry: &definitions.entry_source,
+                namespace: &definitions.namespace,
+                materialized_types: &definitions.materialized_types,
+            },
+            source_limits,
+        )?;
+        if package.schema.reference_top.is_some() {
+            checked.enable_eobject_references()?;
+        }
+        intersect_model::rcore_getters::RcoreGetters::from_checked_structure(
+            package.model_definition(),
+            checked,
+            behavior,
+            verification,
+            limits,
+            source_limits,
+        )
+        .map(Self)
+    }
+
     pub fn from_package(
         package: &'a Package,
         verification: &Limits,

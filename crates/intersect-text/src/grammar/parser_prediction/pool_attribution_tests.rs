@@ -21,6 +21,7 @@ fn program(recursive: bool) -> ParserPrediction {
     ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states: vec![
             node(vec![Edge::Epsilon(2)]),
             node(vec![Edge::Action(2)]),

@@ -2,7 +2,7 @@
 use crate::package::{BundleCompilation, CompilationSourcePolicy, Package, XtextInferenceInputs};
 #[path = "distribution_ordinary.rs"]
 pub mod ordinary;
-use crate::grammar::Profile;
+use crate::grammar::{GeneratorOptions, Profile};
 use crate::inference::InferenceRequest;
 pub use ordinary::*;
 use std::collections::BTreeMap;
@@ -22,7 +22,10 @@ impl XtextInferenceFrontend for Frontend {
         Profile::NativeV56
     }
     fn supports_profile(&self, profile: Profile) -> bool {
-        matches!(profile, Profile::NativeV56 | Profile::NativeV57)
+        matches!(
+            profile,
+            Profile::NativeV56 | Profile::NativeV57 | Profile::NativeV82
+        )
     }
     fn compile(
         &self,
@@ -107,6 +110,9 @@ pub fn build_inferred_with_source_policy(
     build_inferred_with_frontend(
         XtextInferenceInputs {
             profile: None,
+            case_insensitive_keywords: false,
+            parser_backtracking: false,
+            parser_lookahead: None,
             version: inputs.version,
             bundle: inputs.bundle,
             grammar: inputs.grammar,
@@ -173,6 +179,126 @@ impl BundleCompilationFrontend for OrdinaryFrontend<'_> {
             },
         })
     }
+    fn compile_with_case_insensitive_keywords(
+        &self,
+        inputs: &BundleCompilation,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        requested: Option<CompilationSourcePolicy>,
+        host: CompilationSourcePolicy,
+    ) -> Result<CompiledBundle, String> {
+        compile_case_insensitive_bundle(inputs, settings, self.conversions, requested, host)
+    }
+
+    fn compile_with_generator_options(
+        &self,
+        inputs: &BundleCompilation,
+        options: GeneratorOptions,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        requested: Option<CompilationSourcePolicy>,
+        host: CompilationSourcePolicy,
+    ) -> Result<CompiledBundle, String> {
+        compile_configured_bundle(inputs, options, settings, self.conversions, requested, host)
+    }
+}
+/// Compile a NativeV82 archive recipe with case-insensitive parser keywords.
+pub fn compile_case_insensitive_bundle(
+    inputs: &BundleCompilation,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: Option<CompilationSourcePolicy>,
+    host: CompilationSourcePolicy,
+) -> Result<CompiledBundle, String> {
+    compile_configured_bundle(
+        inputs,
+        GeneratorOptions {
+            case_insensitive_keywords: true,
+            ..Default::default()
+        },
+        settings,
+        conversions,
+        requested,
+        host,
+    )
+}
+
+/// Compile a NativeV82 archive recipe with the selected generator options.
+pub fn compile_configured_bundle(
+    inputs: &BundleCompilation,
+    options: GeneratorOptions,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: Option<CompilationSourcePolicy>,
+    host: CompilationSourcePolicy,
+) -> Result<CompiledBundle, String> {
+    if options == GeneratorOptions::default() {
+        return compile_bundle_with_context(
+            inputs,
+            Profile::NativeV82,
+            settings,
+            conversions,
+            requested,
+            host,
+        );
+    }
+    let mut package = crate::ordinary::compile_with_generator_options(
+        inputs.clone(),
+        options,
+        settings,
+        conversions,
+        requested.unwrap_or_default(),
+        host,
+    )
+    .map_err(|errors| format!("Cannot compile ordinary archive sources: {errors:?}"))?;
+    package.source_policy = requested;
+    Ok(CompiledBundle {
+        package,
+        compiler: Frontend.identity(),
+    })
+}
+
+/// Archive exact ordinary sources and the NativeV82 keyword case option.
+pub fn build_bundle_with_case_insensitive_keywords(
+    inputs: BundleCompilation,
+    metadata: PackageMetadata,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: CompilationSourcePolicy,
+    host: CompilationSourcePolicy,
+) -> Result<Distribution, String> {
+    build_bundle_with_generator_options(
+        inputs,
+        metadata,
+        GeneratorOptions {
+            case_insensitive_keywords: true,
+            ..Default::default()
+        },
+        settings,
+        conversions,
+        requested,
+        host,
+    )
+}
+
+/// Archive ordinary NativeV82 sources and the selected generator options.
+pub fn build_bundle_with_generator_options(
+    inputs: BundleCompilation,
+    metadata: PackageMetadata,
+    options: GeneratorOptions,
+    settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+    conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    requested: CompilationSourcePolicy,
+    host: CompilationSourcePolicy,
+) -> Result<Distribution, String> {
+    ordinary::build_bundle_with_options(
+        inputs,
+        metadata,
+        Profile::NativeV82,
+        settings,
+        Some(requested),
+        host,
+        &OrdinaryFrontend { conversions },
+        options,
+    )
 }
 pub fn build_bundle_with_profile(
     inputs: BundleCompilation,

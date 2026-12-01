@@ -1,0 +1,210 @@
+[
+  {
+    "grammar": "audit.ConverterChild.xtext",
+    "source": "grammar audit.ConverterChild with audit.ConverterBase\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\n@Override Model returns k::Model:\n  ('old-id' name=super::ID | 'new-id' name=ID |\n   'old-string' name=super::STRING | 'new-string' name=STRING);\nterminal ID returns ecore::EString: '!' ('a'..'z')+;\nterminal STRING returns ecore::EString: '\"' 'c' ('a'..'z')* '\"';\n",
+    "parents": [
+      {
+        "grammar": "audit.ConverterBase.xtext",
+        "source": "grammar audit.ConverterBase hidden(WS)\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'parent' name=ID;\nterminal ID returns ecore::EString: '^' ('a'..'z')+;\nterminal STRING returns ecore::EString: '\"' 'p' ('a'..'z')* '\"';\nterminal WS returns ecore::EString: ' '+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "old-id ^nest",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "^nest",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "new-id !nest",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "!nest",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "old-string \"parent\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "\"parent\"",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "new-string \"child\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "child",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ConverterDatatypeChild.xtext",
+    "source": "grammar audit.ConverterDatatypeChild with audit.ConverterDatatypeBase\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\n@Override Model returns k::Model: ('old-id' name=super::ID | 'new-id' name=ID);\n@Override ID returns ecore::EString: NEW_ID;\nterminal NEW_ID returns ecore::EString: '^' 'c' ('a'..'z')*;\n",
+    "parents": [
+      {
+        "grammar": "audit.ConverterDatatypeBase.xtext",
+        "source": "grammar audit.ConverterDatatypeBase hidden(WS)\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'parent' name=ID;\nID returns ecore::EString: OLD_ID;\nterminal OLD_ID returns ecore::EString: '^' 'p' ('a'..'z')*;\nterminal WS returns ecore::EString: ' '+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "old-id ^parent",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "^parent",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "new-id ^child",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "child",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ConverterInheritedTerminals.xtext",
+    "source": "grammar audit.ConverterInheritedTerminals with audit.ConverterBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\n@Override Model returns k::Model: ('id' name=super::ID | 'string' name=super::STRING);\n",
+    "parents": [
+      {
+        "grammar": "audit.ConverterBase.xtext",
+        "source": "grammar audit.ConverterBase hidden(WS)\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'parent' name=ID;\nterminal ID returns ecore::EString: '^' ('a'..'z')+;\nterminal STRING returns ecore::EString: '\"' 'p' ('a'..'z')* '\"';\nterminal WS returns ecore::EString: ' '+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "id ^nest",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "nest",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "string \"parent\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "parent",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ConverterInheritedDatatype.xtext",
+    "source": "grammar audit.ConverterInheritedDatatype with audit.ConverterDatatypeBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\n@Override Model returns k::Model: 'id' name=super::ID;\n",
+    "parents": [
+      {
+        "grammar": "audit.ConverterDatatypeBase.xtext",
+        "source": "grammar audit.ConverterDatatypeBase hidden(WS)\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'parent' name=ID;\nID returns ecore::EString: OLD_ID;\nterminal OLD_ID returns ecore::EString: '^' 'p' ('a'..'z')*;\nterminal WS returns ecore::EString: ' '+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "id ^parent",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "parent",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.CommonConverterChild.xtext",
+    "source": "grammar audit.CommonConverterChild with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: ('old-id' name=super::ID | 'old-string' name=super::STRING);\nterminal ID returns ecore::EString: '!' ('a'..'z')+;\nterminal STRING returns ecore::EString: '#' ('a'..'z')+;\n",
+    "cases": [
+      {
+        "text": "old-id ^nest",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "nest",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "old-string \"parent\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "parent",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

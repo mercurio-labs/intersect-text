@@ -1,5 +1,5 @@
 //! Shared action admission and bounded current-object flow analysis.
-use super::{Expr, Grammar, Kind, Rule};
+use super::{AnalysisError, Expr, Grammar, Kind, Rule};
 use intersect_model::definitions::schema::Schema;
 use std::collections::BTreeSet;
 
@@ -40,7 +40,7 @@ pub(super) fn simple_count(expr: &Expr) -> usize {
     }
 }
 
-pub(super) fn check(rule: &Rule, schema: &Schema, grammar: &Grammar) -> Result<(), String> {
+pub(super) fn check(rule: &Rule, schema: &Schema, grammar: &Grammar) -> Result<(), AnalysisError> {
     if rule.uses_current_flow(grammar) {
         return check_current(rule, schema, grammar);
     }
@@ -58,14 +58,16 @@ pub(super) fn check(rule: &Rule, schema: &Schema, grammar: &Grammar) -> Result<(
     }
     let selected = rule.construction_class();
     let class = schema.classes.get(selected).ok_or("Unknown action class")?;
-    if class.abstract_type || class.interface_type {
+    if grammar.profile != super::Profile::NativeV82 && (class.abstract_type || class.interface_type)
+    {
         return Err("A simple action requires a concrete non-interface class".into());
     }
     if !schema.conforms(selected, &rule.class) {
         return Err(format!(
             "Action type {selected} does not conform to rule return type {}",
             rule.class
-        ));
+        )
+        .into());
     }
     Ok(())
 }
@@ -81,8 +83,70 @@ pub(super) fn has_capture(expr: &Expr) -> bool {
     }
 }
 
-type Flow = BTreeSet<Option<String>>;
-fn check_current(rule: &Rule, schema: &Schema, grammar: &Grammar) -> Result<(), String> {
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct CurrentClass {
+    class: String,
+    /// A group member established the current slot and the enclosing
+    /// rule has yet to initialize or write to it outside the group.
+    from_unordered_group: bool,
+}
+
+impl CurrentClass {
+    fn established(class: &str) -> Self {
+        Self {
+            class: class.into(),
+            from_unordered_group: false,
+        }
+    }
+}
+
+type Flow = BTreeSet<Option<CurrentClass>>;
+
+fn check_replacement(
+    input: &Flow,
+    expr: &Expr,
+    profile: super::Profile,
+    legacy_message: &str,
+    replacements: &mut Vec<AnalysisError>,
+) -> Result<(), AnalysisError> {
+    if input
+        .iter()
+        .flatten()
+        .any(|owner| !owner.from_unordered_group)
+    {
+        if profile != super::Profile::NativeV82 {
+            return Err(legacy_message.into());
+        }
+        let message = if matches!(expr.kind, Kind::Action(_)) {
+            "An unassigned action is not allowed, when the 'current' was already created."
+        } else {
+            "An unassigned rule call is not allowed, when the 'current' was already created."
+        };
+        let mut error = AnalysisError::from(message);
+        error.range = expr.original_range.clone();
+        replacements.push(error);
+    }
+    Ok(())
+}
+
+fn implicit_construction_class<'r>(
+    rule: &'r Rule,
+    schema: &Schema,
+    profile: super::Profile,
+) -> Result<&'r str, AnalysisError> {
+    let target = schema
+        .classes
+        .get(&rule.class)
+        .ok_or("Unknown implicit construction class")?;
+    // The selected parse path can return a concrete subtype. Ordinary V82
+    // checks instantiability only if execution actually creates this class.
+    if profile != super::Profile::NativeV82 && (target.abstract_type || target.interface_type) {
+        return Err("Implicit construction requires a concrete non-interface class".into());
+    }
+    Ok(&rule.class)
+}
+
+fn check_current(rule: &Rule, schema: &Schema, grammar: &Grammar) -> Result<(), AnalysisError> {
     if !grammar.profile.has_current_actions() {
         return Err("Assigned-current actions require NativeV5".into());
     }
@@ -90,6 +154,7 @@ fn check_current(rule: &Rule, schema: &Schema, grammar: &Grammar) -> Result<(), 
         return Err("Assigned-current actions require an object parser rule".into());
     }
     let mut budget = 10_000;
+    let mut replacements = Vec::new();
     let output = flow(
         &rule.body,
         &[None].into(),
@@ -97,12 +162,128 @@ fn check_current(rule: &Rule, schema: &Schema, grammar: &Grammar) -> Result<(), 
         schema,
         grammar,
         &mut budget,
-    )?;
-    if output.contains(&None) && !grammar.profile.has_constant_guards() {
+        &mut replacements,
+    );
+    let mut replacements = replacements.into_iter();
+    if let Some(mut error) = replacements.next() {
+        let mut seen = BTreeSet::new();
+        if let Some(range) = &error.range {
+            seen.insert((range.start, range.end, error.message.clone()));
+        }
+        let mut related: Vec<_> = replacements
+            .filter_map(|next| {
+                let range = next.range?;
+                seen.insert((range.start, range.end, next.message.clone()))
+                    .then_some(super::RelatedAdmissionDiagnostic {
+                        declaration: None,
+                        range,
+                        message: next.message,
+                    })
+            })
+            .collect();
+        // Feature inference can fail independently of current-object tracking.
+        // Inspect the resolved rule once admission is already known to fail.
+        related.extend(
+            repeated_type_changes(&rule.body, |expr| match &expr.kind {
+                Kind::SyntacticPredicate(value) => TypeChange::Transparent(value),
+                Kind::Sequence(items) | Kind::Alternative(items) => TypeChange::Compound {
+                    items,
+                    sequence: matches!(expr.kind, Kind::Sequence(_)),
+                    repeats: matches!(expr.cardinality, '*' | '+'),
+                },
+                Kind::Action(_) | Kind::Capture { .. } => TypeChange::Action,
+                Kind::Call(name)
+                    if !matches!(expr.cardinality, '?' | '*')
+                        && grammar
+                            .rules
+                            .get(name)
+                            .is_some_and(|rule| !rule.fragment && rule.datatype.is_none()) =>
+                {
+                    TypeChange::Delegate(expr.original_range.clone())
+                }
+                _ => TypeChange::None,
+            })
+            .into_iter()
+            .map(|(start, end)| super::RelatedAdmissionDiagnostic {
+                declaration: None,
+                range: start..end,
+                message: REPEATED_TYPE_CHANGE.into(),
+            }),
+        );
+        error.related = Some(related);
+        return Err(error);
+    }
+    if output?.contains(&None) && !grammar.profile.has_constant_guards() {
         return Err("Current-action rule may finish without an object".into());
     }
     Ok(())
 }
+pub(crate) const REPEATED_TYPE_CHANGE: &str = "Cannot change type twice within a rule";
+
+pub(crate) enum TypeChange<'a, T> {
+    None,
+    Action,
+    Delegate(Option<std::ops::Range<usize>>),
+    Transparent(&'a T),
+    Compound {
+        items: &'a [T],
+        sequence: bool,
+        repeats: bool,
+    },
+}
+
+pub(crate) fn repeated_type_changes<'a, T>(
+    body: &'a T,
+    classify: impl Fn(&'a T) -> TypeChange<'a, T>,
+) -> BTreeSet<(usize, usize)> {
+    let mut errors = BTreeSet::new();
+    if type_changes(body, &classify, false, &mut 10_000, &mut errors).is_none() {
+        errors.clear();
+    }
+    errors
+}
+
+// A required delegate or an action changes the inferred type. A bare optional
+// delegate contributes no type change. Compound paths retain changes from
+// any arm, and repeated groups must also admit a second iteration.
+fn type_changes<'a, T>(
+    node: &'a T,
+    classify: &impl Fn(&'a T) -> TypeChange<'a, T>,
+    changed: bool,
+    budget: &mut usize,
+    errors: &mut BTreeSet<(usize, usize)>,
+) -> Option<bool> {
+    *budget = budget.checked_sub(1)?;
+    match classify(node) {
+        TypeChange::Transparent(value) => type_changes(value, classify, changed, budget, errors),
+        TypeChange::Compound {
+            items,
+            sequence,
+            repeats,
+        } => {
+            let mut output = changed;
+            for item in items {
+                let input = if sequence { output } else { changed };
+                output |= type_changes(item, classify, input, budget, errors)?;
+            }
+            if !changed && output && repeats {
+                for item in items {
+                    type_changes(item, classify, true, budget, errors)?;
+                }
+            }
+            Some(output)
+        }
+        TypeChange::Action => Some(true),
+        TypeChange::Delegate(range) => {
+            if changed && let Some(span) = range {
+                errors.insert((span.start, span.end));
+            }
+            Some(true)
+        }
+        TypeChange::None => Some(changed),
+    }
+}
+
 fn flow(
     expr: &Expr,
     input: &Flow,
@@ -110,12 +291,21 @@ fn flow(
     schema: &Schema,
     grammar: &Grammar,
     budget: &mut usize,
-) -> Result<Flow, String> {
-    let mut output = flow_once(expr, input, rule, schema, grammar, budget)?;
+    replacements: &mut Vec<AnalysisError>,
+) -> Result<Flow, AnalysisError> {
+    let mut output = flow_once(expr, input, rule, schema, grammar, budget, replacements)?;
     if ['*', '+'].contains(&expr.cardinality) {
         loop {
             let mut next = output.clone();
-            next.extend(flow_once(expr, &output, rule, schema, grammar, budget)?);
+            next.extend(flow_once(
+                expr,
+                &output,
+                rule,
+                schema,
+                grammar,
+                budget,
+                replacements,
+            )?);
             if next == output {
                 break;
             }
@@ -134,29 +324,40 @@ fn flow_once(
     schema: &Schema,
     grammar: &Grammar,
     budget: &mut usize,
-) -> Result<Flow, String> {
+    replacements: &mut Vec<AnalysisError>,
+) -> Result<Flow, AnalysisError> {
     if *budget == 0 {
         return Err("Grammar current-object analysis budget exceeded".into());
     }
     *budget -= 1;
     match &expr.kind {
-        Kind::SyntacticPredicate(value) => flow(value, input, rule, schema, grammar, budget),
+        Kind::SyntacticPredicate(value) => {
+            flow(value, input, rule, schema, grammar, budget, replacements)
+        }
         Kind::Sequence(items) => {
             let mut current = input.clone();
             for item in items {
-                current = flow(item, &current, rule, schema, grammar, budget)?;
+                current = flow(item, &current, rule, schema, grammar, budget, replacements)?;
             }
             Ok(current)
         }
         Kind::Alternative(items) => {
             let mut output = Flow::new();
             for item in items {
-                output.extend(flow(item, input, rule, schema, grammar, budget)?);
+                output.extend(flow(
+                    item,
+                    input,
+                    rule,
+                    schema,
+                    grammar,
+                    budget,
+                    replacements,
+                )?);
             }
             Ok(output)
         }
         Kind::Call(name) => {
-            if super::is_unassigned_string_call(name, grammar) {
+            if super::is_unassigned_scalar_call(name, grammar) {
                 return Ok(input.clone());
             }
             let target = grammar
@@ -223,34 +424,63 @@ fn flow_once(
                 )
             {
                 let mut checked = BTreeSet::new();
+                let mut output = Flow::new();
+                let generated = super::is_generated_unordered_rule(name);
                 for owner in input {
-                    let owner = owner
-                        .as_deref()
-                        .ok_or("Fragment call requires a current object")?;
-                    super::check_expr(expr, owner, schema, grammar, false)?;
+                    let class = match owner {
+                        Some(owner) => owner.class.as_str(),
+                        None if grammar.profile == super::Profile::NativeV82 => {
+                            if generated {
+                                // The group itself does not create a current object.
+                                // Only its members can establish one.
+                                let effect =
+                                    super::unordered::construction_effect(name, grammar, budget)?;
+                                if effect.leaves_empty {
+                                    output.insert(None);
+                                }
+                                if !effect.creates_object {
+                                    continue;
+                                }
+                            }
+                            // An authored object fragment always receives the
+                            // caller's current object, even on an empty path.
+                            implicit_construction_class(rule, schema, grammar.profile)?
+                        }
+                        None => return Err("Fragment call requires a current object".into()),
+                    };
+                    super::check_expr(expr, class, schema, grammar, false)?;
                     super::check_fragment_context(
                         expr,
-                        owner,
+                        class,
                         grammar,
                         schema,
                         &mut checked,
                         budget,
                     )?;
+                    output.insert(Some(CurrentClass {
+                        class: class.into(),
+                        from_unordered_group: generated
+                            && owner
+                                .as_ref()
+                                .is_none_or(|owner| owner.from_unordered_group),
+                    }));
                 }
-                return Ok(input.clone());
+                return Ok(output);
             }
             if target.fragment || target.datatype.is_some() {
                 return Err("Current-object delegation requires an object rule".into());
             }
-            if input.iter().any(Option::is_some) {
-                return Err(
-                    "Unassigned object replacement after construction is unsupported".into(),
-                );
-            }
+            check_replacement(
+                input,
+                expr,
+                grammar.profile,
+                "Unassigned object replacement after construction is unsupported",
+                replacements,
+            )?;
             if !schema.conforms(&target.class, &rule.class) {
                 return Err("Current-object delegation return type mismatch".into());
             }
-            Ok([Some(target.class.clone())].into())
+            Ok([Some(CurrentClass::established(&target.class))].into())
         }
         Kind::Capture {
             class,
@@ -258,7 +488,9 @@ fn flow_once(
             many,
         } => {
             let target = schema.classes.get(class).ok_or("Unknown capture class")?;
-            if target.abstract_type || target.interface_type {
+            if grammar.profile != super::Profile::NativeV82
+                && (target.abstract_type || target.interface_type)
+            {
                 return Err("Capture requires a concrete non-interface class".into());
             }
             if !schema.conforms(class, &rule.class) {
@@ -336,12 +568,18 @@ fn flow_once(
                 return Err("Current capture requires a containment reference".into());
             }
             for owner in input {
-                let owner = owner.as_ref().ok_or("Capture requires a current object")?;
-                if !schema.conforms(owner, &field.target) {
+                let owner = owner.as_ref().ok_or_else(|| {
+                    let mut failure = AnalysisError::from("Capture requires a current object");
+                    if grammar.profile == super::Profile::NativeV82 {
+                        failure.range = expr.original_range.clone();
+                    }
+                    failure
+                })?;
+                if !schema.conforms(&owner.class, &field.target) {
                     return Err("Capture current-type/feature binding mismatch".into());
                 }
             }
-            Ok([Some(class.clone())].into())
+            Ok([Some(CurrentClass::established(class))].into())
         }
         Kind::Action(class)
             if matches!(
@@ -405,17 +643,23 @@ fn flow_once(
                     | super::Profile::NativeV82
             ) =>
         {
-            if input.iter().any(Option::is_some) {
-                return Err("Simple action replacement after construction is unsupported".into());
-            }
+            check_replacement(
+                input,
+                expr,
+                grammar.profile,
+                "Simple action replacement after construction is unsupported",
+                replacements,
+            )?;
             let target = schema.classes.get(class).ok_or("Unknown action class")?;
-            if target.abstract_type || target.interface_type {
+            if grammar.profile != super::Profile::NativeV82
+                && (target.abstract_type || target.interface_type)
+            {
                 return Err("A simple action requires a concrete non-interface class".into());
             }
             if !schema.conforms(class, &rule.class) {
                 return Err("Simple action does not conform to rule return type".into());
             }
-            Ok([Some(class.clone())].into())
+            Ok([Some(CurrentClass::established(class))].into())
         }
         Kind::Action(_) => Err("Simple actions mixed with current captures are unsupported".into()),
         Kind::Assign { .. } | Kind::BooleanAssign { .. }
@@ -480,26 +724,16 @@ fn flow_once(
         {
             let mut output = Flow::new();
             for owner in input {
-                let class = if let Some(class) = owner.as_deref() {
-                    class
-                } else {
-                    let target = schema
-                        .classes
-                        .get(&rule.class)
-                        .ok_or("Unknown implicit construction class")?;
-                    if target.abstract_type || target.interface_type {
-                        return Err(
-                            "Implicit construction requires a concrete non-interface class".into(),
-                        );
-                    }
-                    &rule.class
+                let class = match owner {
+                    Some(owner) => owner.class.as_str(),
+                    None => implicit_construction_class(rule, schema, grammar.profile)?,
                 };
                 super::check_expr(expr, class, schema, grammar, false)?;
-                output.insert(Some(class.to_owned()));
+                output.insert(Some(CurrentClass::established(class)));
             }
             Ok(output)
         }
-        Kind::Literal(_) => {
+        Kind::Literal(_) | Kind::UnitLiteral(_) => {
             super::check_expr(expr, "", schema, grammar, false)?;
             Ok(input.clone())
         }
@@ -508,7 +742,8 @@ fn flow_once(
                 super::check_expr(
                     expr,
                     owner
-                        .as_deref()
+                        .as_ref()
+                        .map(|owner| owner.class.as_str())
                         .ok_or("Assignment requires a current object")?,
                     schema,
                     grammar,

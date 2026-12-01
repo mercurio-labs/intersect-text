@@ -11,7 +11,7 @@ pub(crate) struct TextCheckpoint {
 
 #[derive(Debug, Default)]
 pub(crate) struct DatatypeText {
-    text: String,
+    units: Vec<u16>,
     start: Option<usize>,
     expected: Option<usize>,
 }
@@ -19,32 +19,41 @@ pub(crate) struct DatatypeText {
 impl DatatypeText {
     pub(crate) fn checkpoint(&self) -> TextCheckpoint {
         TextCheckpoint {
-            length: self.text.len(),
+            length: self.units.len(),
             start: self.start,
             expected: self.expected,
         }
     }
 
     pub(crate) fn rollback(&mut self, checkpoint: TextCheckpoint) -> Result<(), String> {
-        if checkpoint.length > self.text.len() || !self.text.is_char_boundary(checkpoint.length) {
+        if checkpoint.length > self.units.len() {
             return Err("Invalid datatype text checkpoint".into());
         }
-        self.text.truncate(checkpoint.length);
+        self.units.truncate(checkpoint.length);
         self.start = checkpoint.start;
         self.expected = checkpoint.expected;
         Ok(())
     }
 
-    /// Offsets count UTF-16 code units, while checkpoints count Rust string bytes.
-    /// Keep raw lexical spelling; terminal value conversion is a separate layer.
+    /// Keep raw lexical spelling in source units until the enclosing rule
+    /// chooses its conversion.
     pub(crate) fn push(&mut self, text: &str, offset: usize) -> Result<(), String> {
+        self.push_units(text.encode_utf16(), text.encode_utf16().count(), offset)
+    }
+
+    pub(crate) fn push_units(
+        &mut self,
+        units: impl Iterator<Item = u16>,
+        length: usize,
+        offset: usize,
+    ) -> Result<(), String> {
         let expected = offset
-            .checked_add(text.encode_utf16().count())
+            .checked_add(length)
             .ok_or_else(|| "Datatype token offset overflow".to_string())?;
         if self.expected.is_some_and(|previous| offset > previous) {
-            self.text.push(' ');
+            self.units.push(u16::from(b' '));
         }
-        self.text.push_str(text);
+        self.units.extend(units);
         self.start.get_or_insert(offset);
         self.expected = Some(expected);
         Ok(())
@@ -53,13 +62,22 @@ impl DatatypeText {
     /// Preserve nested rule boundaries: upstream merges the child text and start,
     /// not its last source-token end. Flattening produces different gap spacing.
     pub(crate) fn merge(&mut self, child: &Self) -> Result<(), String> {
-        if child.text.is_empty() {
+        if child.units.is_empty() {
             return Ok(());
         }
         let start = child
             .start
             .ok_or_else(|| "Datatype text has no source offset".to_string())?;
-        self.push(&child.text, start)
+        self.push_units(child.units.iter().copied(), child.units.len(), start)
+    }
+
+    /// Reference lookup reads the retained leaf tokens, including across calls.
+    pub(crate) fn merge_reference(&mut self, child: &Self) -> Result<(), String> {
+        self.merge(child)?;
+        if child.expected.is_some() {
+            self.expected = child.expected;
+        }
+        Ok(())
     }
 
     /// Exact first matched token offset, before whitespace-gap conversion.
@@ -67,13 +85,34 @@ impl DatatypeText {
         self.start
     }
 
-    pub(crate) fn into_text(self) -> Option<String> {
-        if self.text.is_empty() {
-            None
-        } else {
-            Some(self.text)
-        }
+    /// In a flattened reference, this is the end of the last retained token.
+    pub(crate) fn reference_end(&self) -> Option<usize> {
+        self.expected
     }
+
+    pub(crate) fn into_units(self) -> Option<Vec<u16>> {
+        (!self.units.is_empty()).then_some(self.units)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn into_text(self) -> Option<String> {
+        self.into_units()
+            .and_then(|units| String::from_utf16(&units).ok())
+    }
+}
+
+pub(crate) fn covered_units(
+    cover: &str,
+    (starts_inside, ends_inside): (bool, bool),
+) -> Result<(impl Iterator<Item = u16> + '_, usize), String> {
+    let head = usize::from(starts_inside);
+    let tail = usize::from(ends_inside);
+    let length = cover
+        .encode_utf16()
+        .count()
+        .checked_sub(head + tail)
+        .ok_or("Invalid split token cover")?;
+    Ok((cover.encode_utf16().skip(head).take(length), length))
 }
 
 /// Build source positions once; each source segment is visited at most once.
@@ -186,11 +225,16 @@ mod tests {
         assert!(text.push("A", usize::MAX).unwrap_err().contains("overflow"));
         assert_eq!(text.checkpoint(), before);
         let mut invalid = before;
-        invalid.length = 1;
+        invalid.length += 1;
         assert!(text.rollback(invalid).is_err());
         assert_eq!(text.checkpoint(), before);
-        invalid.length = 3;
-        assert!(text.rollback(invalid).is_err());
         assert_eq!(text.into_text().as_deref(), Some("é"));
+
+        let mut split = DatatypeText::default();
+        split.push_units([0xd83d].into_iter(), 1, 0).unwrap();
+        let before = split.checkpoint();
+        split.push_units([0xde00].into_iter(), 1, 1).unwrap();
+        split.rollback(before).unwrap();
+        assert_eq!(split.into_units(), Some(vec![0xd83d]));
     }
 }

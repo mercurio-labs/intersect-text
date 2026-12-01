@@ -1,0 +1,5938 @@
+[
+  {
+    "grammar": "audit.ScopedOptionalCall.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.ScopedOptionalCall with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:ScopedOptionalCall\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tag=Tag? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString hidden(WS): ('set' | 'take') 'maybe' ID;\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "take maybe ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 23,
+            "utf16_end": 28
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe alder /* hidden after return */ yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "take maybe alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ScopedOptionalCallK1.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.ScopedOptionalCallK1 with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:ScopedOptionalCallK1\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tag=Tag? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString hidden(WS): ('set' | 'take') 'maybe' ID;\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "take maybe ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 23,
+            "utf16_end": 28
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe alder /* hidden after return */ yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "take maybe alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.ScopedOptionalCallK2.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.ScopedOptionalCallK2 with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:ScopedOptionalCallK2\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tag=Tag? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString hidden(WS): ('set' | 'take') 'maybe' ID;\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "take maybe ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 23,
+            "utf16_end": 28
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe alder /* hidden after return */ yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "take maybe alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 2
+  },
+  {
+    "grammar": "audit.RecursiveOptionalCall.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.RecursiveOptionalCall with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:RecursiveOptionalCall\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tag=Tag? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString: ('set' | 'take') 'maybe' ('[' Tag ']' | ID);\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "take maybe ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe [take maybe alder]",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe [set maybe alder]] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe [take maybe [set maybe alder]]",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.RecursiveOptionalCallK1.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.RecursiveOptionalCallK1 with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:RecursiveOptionalCallK1\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tag=Tag? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString: ('set' | 'take') 'maybe' ('[' Tag ']' | ID);\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "take maybe ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe [take maybe alder]",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe [set maybe alder]] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe [take maybe [set maybe alder]]",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.RecursiveOptionalCallK2.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.RecursiveOptionalCallK2 with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:RecursiveOptionalCallK2\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tag=Tag? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString: ('set' | 'take') 'maybe' ('[' Tag ']' | ID);\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "take maybe ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe [take maybe alder]",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe [set maybe alder]] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "set maybe [take maybe [set maybe alder]]",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveOptionalCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 2
+  },
+  {
+    "grammar": "audit.ScopedRepeatedCall.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.ScopedRepeatedCall with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:ScopedRepeatedCall\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tags+=Tag* first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString hidden(WS): ('set' | 'take') 'maybe' ID;\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe alder"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 23,
+            "utf16_end": 28
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe alder /* hidden after return */ yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe alder"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first /* comment */ take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take /* comment */ maybe second yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ScopedRepeatedCallK1.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.ScopedRepeatedCallK1 with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:ScopedRepeatedCallK1\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tags+=Tag* first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString hidden(WS): ('set' | 'take') 'maybe' ID;\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe alder"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 23,
+            "utf16_end": 28
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe alder /* hidden after return */ yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe alder"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first /* comment */ take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take /* comment */ maybe second yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.ScopedRepeatedCallK2.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.ScopedRepeatedCallK2 with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:ScopedRepeatedCallK2\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tags+=Tag* first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString hidden(WS): ('set' | 'take') 'maybe' ID;\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe alder"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set /* visible */ maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 23,
+            "utf16_end": 28
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe alder /* hidden after return */ yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe alder"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first /* comment */ take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take /* comment */ maybe second yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 2
+  },
+  {
+    "grammar": "audit.RecursiveRepeatedCall.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.RecursiveRepeatedCall with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:RecursiveRepeatedCall\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tags+=Tag* first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString: ('set' | 'take') 'maybe' ('[' Tag ']' | ID);\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe alder"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe [take maybe alder]"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe [set maybe alder]] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe [take maybe [set maybe alder]]"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first /* comment */ take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take /* comment */ maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe [set maybe first] take maybe [set maybe second] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCall#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe [set maybe first]",
+                "take maybe [set maybe second]"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.RecursiveRepeatedCallK1.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.RecursiveRepeatedCallK1 with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:RecursiveRepeatedCallK1\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tags+=Tag* first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString: ('set' | 'take') 'maybe' ('[' Tag ']' | ID);\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe alder"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe [take maybe alder]"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe [set maybe alder]] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe [take maybe [set maybe alder]]"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first /* comment */ take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take /* comment */ maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe [set maybe first] take maybe [set maybe second] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe [set maybe first]",
+                "take maybe [set maybe second]"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.RecursiveRepeatedCallK2.xtext",
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "source": "grammar audit.RecursiveRepeatedCallK2 with org.eclipse.xtext.common.Terminals\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate model \"urn:audit:RecursiveRepeatedCallK2\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (tags+=Tag* first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\nTag returns ecore::EString: ('set' | 'take') 'maybe' ('[' Tag ']' | ID);\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe alder"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe [take maybe alder]"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe [set maybe alder]] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "set maybe [take maybe [set maybe alder]]"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe [take maybe alder yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tags": [],
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first /* comment */ take maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe first take /* comment */ maybe second yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe first",
+                "take maybe second"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe [set maybe first] take maybe [set maybe second] yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:RecursiveRepeatedCallK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tags": [
+                "take maybe [set maybe first]",
+                "take maybe [set maybe second]"
+              ],
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 2
+  }
+]

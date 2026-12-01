@@ -1,0 +1,2098 @@
+--- a/crates/intersect-model/src/class_conversion.rs
++++ b/crates/intersect-model/src/class_conversion.rs
+@@ -1,6 +1,13 @@
+ //! Language-owned portable class descriptors. Never loads or reflects host classes.
++use crate::{
++    core::{query::QueryBudget, storage::ModelRead},
++    definitions::{
++        compiler::class_descriptor_datatype, conversion::ConversionRegistry, schema::Schema,
++    },
++    ecore_features::{class_key, read_value, require_class, require_revision},
++};
+ use intersect_model::definitions::conversion::{
+-    ConversionContract, ConversionProvider, ProviderId,
++    ConversionContract, ConversionProvider, InvocationContext, ProviderId,
+ };
+ use serde::{Deserialize, Serialize};
+ use serde_json::Value;
+@@ -17,6 +24,91 @@
+     ("short", "S"),
+     ("void", "V"),
+ ];
++
++/// Project a classifier's live instance name through the selected portable
++/// `EJavaClass` provider. An unregistered name is absent from the portable
++/// catalog. Provider and observer errors remain visible to the caller.
++pub fn read_instance_class(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    classifier: &str,
++    registry: &ConversionRegistry<'_>,
++    budget: &mut QueryBudget,
++) -> Result<Value, String> {
++    require_revision(schema, store, budget)?;
++    let eclassifier = class_key(schema, "EClassifier", budget)?;
++    require_class(schema, store, classifier, eclassifier, budget)?;
++    let datatype = class_descriptor_datatype()?;
++    let provider = &registry.require(datatype)?.provider;
++    if provider.name != "ecore.class" || provider.version != "1" {
++        return Err("Instance class requires the selected Ecore class descriptor provider".into());
++    }
++    let class_name = read_value(store, classifier, "instanceClassName", budget)?;
++    let name = match class_name {
++        Value::String(name) => {
++            budget.charge_many(name.len().div_ceil(256))?;
++            name
++        }
++        Value::Null => match read_value(store, classifier, "instanceTypeName", budget)? {
++            Value::String(name) => {
++                budget.charge_many(name.len().div_ceil(256))?;
++                erase_type_name(&name)?
++            }
++            Value::Null => return Ok(Value::Null),
++            _ => return Err("Invalid Ecore instanceTypeName value".into()),
++        },
++        _ => return Err("Invalid Ecore instanceClassName value".into()),
++    };
++    if name == "void" {
++        return Ok(Value::Null);
++    }
++    registry.lookup_datatype(datatype, &descriptor_name(&name)?)
++}
++
++fn erase_type_name(name: &str) -> Result<String, String> {
++    let (base, suffix) = if let Some((base, arguments)) = name.split_once('<') {
++        let (_, suffix) = arguments
++            .rsplit_once('>')
++            .ok_or("Unclosed Ecore instance type arguments")?;
++        (base, suffix)
++    } else {
++        let split = name.find('[').unwrap_or(name.len());
++        name.split_at(split)
++    };
++    let base = if name.contains('.')
++        || PRIMITIVES
++            .iter()
++            .any(|(primitive, _)| *primitive == base && base != "void")
++    {
++        base
++    } else {
++        "java.lang.Object"
++    };
++    Ok(format!("{base}{suffix}"))
++}
++
++fn descriptor_name(name: &str) -> Result<String, String> {
++    if name.starts_with('[') {
++        return Ok(name.to_owned());
++    }
++    let Some(split) = name.find('[') else {
++        return Ok(name.to_owned());
++    };
++    let (base, array) = name.split_at(split);
++    if !array.as_bytes().chunks(2).all(|pair| pair == b"[]") {
++        return Err("Invalid Ecore instance class array suffix".into());
++    }
++    let rank = u8::try_from(array.len() / 2).map_err(|_| "Class array rank exceeds 255")?;
++    let mut descriptor = "[".repeat(usize::from(rank));
++    if let Some((_, code)) = PRIMITIVES.iter().find(|(primitive, _)| *primitive == base) {
++        descriptor.push_str(code);
++    } else {
++        descriptor.push('L');
++        descriptor.push_str(base);
++        descriptor.push(';');
++    }
++    Ok(descriptor)
++}
+ 
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+@@ -84,12 +176,9 @@
+         Ok(Self { contract, names })
+     }
+ 
+-    fn named(&self, name: &str) -> Result<Component, String> {
+-        let identity = self
+-            .names
+-            .get(name)
+-            .ok_or_else(|| format!("Unresolved portable class descriptor {name:?}"))?;
+-        Ok(Component::Named {
++    fn named(&self, name: &str) -> Option<Component> {
++        let identity = self.names.get(name)?;
++        Some(Component::Named {
+             name: name.into(),
+             identity: identity.clone(),
+         })
+@@ -134,35 +223,18 @@
+         &self.contract
+     }
+     fn parse(&self, text: &str) -> Result<Value, String> {
+-        let rank = text.bytes().take_while(|byte| *byte == b'[').count();
+-        let dimensions = u8::try_from(rank).map_err(|_| "Class array rank exceeds 255")?;
+-        let component = if rank == 0 {
+-            if PRIMITIVES.iter().any(|(name, _)| *name == text) {
+-                Component::Primitive { name: text.into() }
+-            } else {
+-                self.named(text)?
+-            }
+-        } else {
+-            let suffix = &text[rank..];
+-            if let Some((name, _)) = PRIMITIVES.iter().find(|(_, code)| *code == suffix) {
+-                Component::Primitive {
+-                    name: (*name).into(),
+-                }
+-            } else {
+-                let name = suffix
+-                    .strip_prefix('L')
+-                    .and_then(|s| s.strip_suffix(';'))
+-                    .ok_or("Invalid array class descriptor")?;
+-                self.named(name)?
+-            }
+-        };
+-        let descriptor = Descriptor {
+-            component,
+-            dimensions,
+-        };
+-        self.check(&descriptor)?;
+-        serde_json::to_value(descriptor).map_err(|error| error.to_string())
+-    }
++        self.lookup_descriptor(text)?
++            .ok_or_else(|| format!("Unresolved portable class descriptor {text:?}"))
++    }
++    fn lookup_observed(
++        &self,
++        text: &str,
++        context: &InvocationContext,
++    ) -> Result<Option<Value>, String> {
++        context.work(text.len())?;
++        self.lookup_descriptor(text)
++    }
++
+     fn format(&self, value: &Value) -> Result<String, String> {
+         let descriptor = self.decode(value)?;
+         let mut result = "[".repeat(usize::from(descriptor.dimensions));
+@@ -197,3 +269,41 @@
+         Ok(None)
+     }
+ }
++
++impl ClassConverter {
++    fn lookup_descriptor(&self, text: &str) -> Result<Option<Value>, String> {
++        let rank = text.bytes().take_while(|byte| *byte == b'[').count();
++        let dimensions = u8::try_from(rank).map_err(|_| "Class array rank exceeds 255")?;
++        let component = if rank == 0 {
++            if PRIMITIVES.iter().any(|(name, _)| *name == text) {
++                Some(Component::Primitive { name: text.into() })
++            } else {
++                self.named(text)
++            }
++        } else {
++            let suffix = &text[rank..];
++            if let Some((name, _)) = PRIMITIVES.iter().find(|(_, code)| *code == suffix) {
++                Some(Component::Primitive {
++                    name: (*name).into(),
++                })
++            } else {
++                let name = suffix
++                    .strip_prefix('L')
++                    .and_then(|s| s.strip_suffix(';'))
++                    .ok_or("Invalid array class descriptor")?;
++                self.named(name)
++            }
++        };
++        let Some(component) = component else {
++            return Ok(None);
++        };
++        let descriptor = Descriptor {
++            component,
++            dimensions,
++        };
++        self.check(&descriptor)?;
++        serde_json::to_value(descriptor)
++            .map(Some)
++            .map_err(|error| error.to_string())
++    }
++}
+--- a/crates/intersect-model/src/definitions/compiler.rs
++++ b/crates/intersect-model/src/definitions/compiler.rs
+@@ -37,7 +37,10 @@
+     compile_structure_bundle_with_conversions_observed, compile_structure_bundle_with_limits,
+     compile_structure_bundle_with_limits_observed, inspect_declarations_with_limits,
+ };
+-pub(crate) use standard_datatypes::{is_pinned_standard_ecore, standard_datatype_source_observed};
++pub(crate) use standard_datatypes::{
++    CLASS_DESCRIPTOR_TARGET, class_descriptor_datatype, erased_class_descriptor,
++    is_pinned_standard_ecore, standard_datatype_source_observed,
++};
+ pub use standard_datatypes::{
+     standard_datatype, standard_datatype_by_id, standard_datatype_source,
+     standard_datatype_source_id,
+@@ -379,6 +382,12 @@
+     limits: crate::definitions::ecore::ParseLimits,
+ ) -> Result<crate::definitions::enums::Enumeration, ImportError> {
+     let resources = crate::definitions::resources::ResourceSet::new_with_limits(bundle, limits)?;
++    import_enum_resources(&resources, declaration)
++}
++pub(crate) fn import_enum_resources(
++    resources: &crate::definitions::resources::ResourceSet,
++    declaration: &crate::definitions::resources::DeclarationId,
++) -> Result<crate::definitions::enums::Enumeration, ImportError> {
+     let span = crate::definitions::bundle::SourceSpan {
+         source: declaration.source.clone(),
+         start: 0,
+@@ -406,6 +415,38 @@
+     limits: crate::definitions::ecore::ParseLimits,
+ ) -> Result<crate::definitions::datatypes::Datatype, ImportError> {
+     let resources = crate::definitions::resources::ResourceSet::new_with_limits(bundle, limits)?;
++    import_datatype_resources(&resources, declaration, |xml| {
++        let resolver =
++            crate::definitions::generic_resolution::Resolver::new_with_limits(bundle, limits)?;
++        resolve_datatype_parameters(xml, &resolver)
++    })
++}
++fn resolve_datatype_parameters(
++    xml: &Xml,
++    resolver: &crate::definitions::generic_resolution::Resolver,
++) -> Result<Vec<crate::definitions::generics::TypeParameter>, ImportError> {
++    xml.children
++        .iter()
++        .filter(|child| child.name == "eTypeParameters")
++        .map(|child| Ok(resolver.resolve_parameter(&child.declaration)?.syntax))
++        .collect()
++}
++pub(crate) fn import_resolved_datatype(
++    resolver: &crate::definitions::generic_resolution::Resolver,
++    declaration: &crate::definitions::resources::DeclarationId,
++) -> Result<crate::definitions::datatypes::Datatype, ImportError> {
++    import_datatype_resources(resolver.resources(declaration), declaration, |xml| {
++        resolve_datatype_parameters(xml, resolver)
++    })
++}
++fn import_datatype_resources(
++    resources: &crate::definitions::resources::ResourceSet,
++    declaration: &crate::definitions::resources::DeclarationId,
++    parameters_for: impl FnOnce(
++        &Xml,
++    )
++        -> Result<Vec<crate::definitions::generics::TypeParameter>, ImportError>,
++) -> Result<crate::definitions::datatypes::Datatype, ImportError> {
+     let span = crate::definitions::bundle::SourceSpan {
+         source: declaration.source.clone(),
+         start: 0,
+@@ -422,13 +463,7 @@
+         .iter()
+         .any(|child| child.name == "eTypeParameters")
+     {
+-        let resolver =
+-            crate::definitions::generic_resolution::Resolver::new_with_limits(bundle, limits)?;
+-        for child in &xml.children {
+-            if child.name == "eTypeParameters" {
+-                parameters.push(resolver.resolve_parameter(&child.declaration)?.syntax);
+-            }
+-        }
++        parameters = parameters_for(&xml)?;
+         xml.children.retain(|child| child.name != "eTypeParameters");
+     }
+     let mut datatype = lower_datatype(&xml)?;
+--- a/crates/intersect-model/src/definitions/conversion.rs
++++ b/crates/intersect-model/src/definitions/conversion.rs
+@@ -288,6 +288,15 @@
+     fn parse_observed(&self, text: &str, _context: &InvocationContext) -> Result<Value, String> {
+         self.parse(text)
+     }
++    /// Resolve an optional name. Providers that support absence can return
++    /// `None` without suppressing invocation, validation, or observer errors.
++    fn lookup_observed(
++        &self,
++        text: &str,
++        context: &InvocationContext,
++    ) -> Result<Option<Value>, String> {
++        self.parse_observed(text, context).map(Some)
++    }
+     fn format_observed(
+         &self,
+         value: &Value,
+@@ -659,6 +668,26 @@
+             let converted = self.wrap(provider, payload)?;
+             self.provider(declaration)?;
+             Ok(converted)
++        })();
++        self.observation.complete_result(result)
++    }
++    pub(crate) fn lookup_datatype(&self, datatype: &Datatype, text: &str) -> Result<Value, String> {
++        let result = (|| {
++            if datatype.application().is_some() {
++                return Err("Optional lookup requires a non-applied datatype".into());
++            }
++            self.require_unreported(datatype)?;
++            let provider = self.provider(datatype.declaration())?;
++            if !provider.contract().serializable {
++                return Err("Datatype is not serializable".into());
++            }
++            self.observation.invoke(&provider.contract().provider)?;
++            let value = provider
++                .lookup_observed(text, &self.observation)?
++                .map(|value| self.wrap(provider, value))
++                .transpose()?;
++            self.provider(datatype.declaration())?;
++            serde_json::to_value(value).map_err(|error| error.to_string())
+         })();
+         self.observation.complete_result(result)
+     }
+--- a/crates/intersect-model/src/definitions/ecore.rs
++++ b/crates/intersect-model/src/definitions/ecore.rs
+@@ -14,6 +14,9 @@
+ mod document_preparation;
+ pub use document_preparation::OwnedDocumentPreparation;
+ use observation::RECORD_BYTES;
++#[path = "ecore_feature_defaults.rs"]
++mod feature_defaults;
++pub use feature_defaults::{FeatureDefaultType, feature_default_value};
+ 
+ pub const ECORE: &str = "http://www.eclipse.org/emf/2002/Ecore";
+ pub const XSI: &str = "http://www.w3.org/2001/XMLSchema-instance";
+--- /dev/null
++++ b/crates/intersect-model/src/definitions/ecore_feature_defaults.rs
+@@ -0,0 +1,64 @@
++//! Reflective default values for Ecore structural feature declarations.
++use crate::definitions::{
++    conversion::ConversionRegistry,
++    datatypes::{Binding, Datatype},
++    enums::Enumeration,
++    scalars::Builtin,
++};
++use serde_json::Value;
++
++/// The selected Ecore type of a structural feature.
++#[derive(Clone, Copy)]
++pub enum FeatureDefaultType<'a> {
++    /// An absent type or an EClass has no scalar default.
++    NoDatatype,
++    Builtin(Builtin),
++    Enumeration(&'a Enumeration),
++    Datatype(&'a Datatype),
++}
++
++/// Compute the reflective value of `EStructuralFeature.defaultValue`.
++///
++/// The result uses the selected datatype's native storage representation. A
++/// null result denotes absence. Failed built-in literal conversion also yields
++/// absence. An explicit host converter's errors are returned to the caller so
++/// observer, resource and provider failures remain visible.
++pub fn feature_default_value(
++    datatype: FeatureDefaultType<'_>,
++    upper: i32,
++    literal: Option<&str>,
++    conversions: Option<&ConversionRegistry<'_>>,
++) -> Result<Value, String> {
++    if literal.is_none() && (upper == -1 || upper > 1) {
++        return Ok(Value::Null);
++    }
++    match datatype {
++        FeatureDefaultType::NoDatatype => Ok(Value::Null),
++        FeatureDefaultType::Builtin(codec) => Ok(match literal {
++            Some(text) => codec.parse(text).unwrap_or(Value::Null),
++            None => codec.default_value(),
++        }),
++        FeatureDefaultType::Enumeration(enumeration) => {
++            let value = match literal {
++                Some(text) => enumeration.parse(text).ok(),
++                None => enumeration.default_value(),
++            };
++            serde_json::to_value(value).map_err(|error| error.to_string())
++        }
++        FeatureDefaultType::Datatype(datatype) => match (datatype.binding(), literal) {
++            (_, Some(_)) if !datatype.serializable() => Ok(Value::Null),
++            (Binding::Scalar { .. }, Some(text)) => {
++                serde_json::to_value(datatype.parse(text).ok()).map_err(|error| error.to_string())
++            }
++            (Binding::Scalar { .. }, None) => datatype.default_value(),
++            (Binding::Unsupported { .. }, literal) => {
++                let registry =
++                    conversions.ok_or("Default requires the selected datatype converter")?;
++                match literal {
++                    Some(text) => registry.parse_datatype(datatype, text),
++                    None => registry.datatype_default(datatype),
++                }
++            }
++        },
++    }
++}
+--- a/crates/intersect-model/src/definitions/generic_resolution.rs
++++ b/crates/intersect-model/src/definitions/generic_resolution.rs
+@@ -1606,6 +1606,64 @@
+             ));
+         }
+         Ok(checked.raw_type)
++    }
++
++    /// Project a default while the exact classifier and its native value are
++    /// both available. Callers can preserve the storage value or encode it.
++    pub(crate) fn project_classifier_default(
++        &self,
++        target: Option<&DeclarationId>,
++        upper: i32,
++        literal: Option<&str>,
++        conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
++        project: impl FnOnce(
++            crate::definitions::ecore::FeatureDefaultType<'_>,
++            serde_json::Value,
++        ) -> Result<serde_json::Value, String>,
++    ) -> Result<serde_json::Value, ImportError> {
++        self.project_classifier_type(target, |datatype| {
++            crate::definitions::ecore::feature_default_value(datatype, upper, literal, conversions)
++                .and_then(|value| project(datatype, value))
++        })
++    }
++
++    pub(crate) fn project_classifier_type(
++        &self,
++        target: Option<&DeclarationId>,
++        project: impl FnOnce(
++            crate::definitions::ecore::FeatureDefaultType<'_>,
++        ) -> Result<serde_json::Value, String>,
++    ) -> Result<serde_json::Value, ImportError> {
++        use crate::definitions::{
++            compiler::{import_enum_resources, import_resolved_datatype},
++            ecore::FeatureDefaultType,
++            scalars::Builtin,
++        };
++
++        let Some(target) = target else {
++            return Ok(serde_json::Value::Null);
++        };
++        let node = self.node(target)?;
++        let compute = |datatype| project(datatype).map_err(|message| error(&node.opening, message));
++        match self.classifier(target)? {
++            TargetKind::Class => compute(FeatureDefaultType::NoDatatype),
++            TargetKind::Enumeration => {
++                let enumeration = import_enum_resources(self.resources(target), target)?;
++                compute(FeatureDefaultType::Enumeration(&enumeration))
++            }
++            TargetKind::Datatype => {
++                if target.source == self.standard_id
++                    && let Some(codec) = attr(node, "name").and_then(Builtin::named)
++                {
++                    return compute(FeatureDefaultType::Builtin(codec));
++                }
++                let datatype = import_resolved_datatype(self, target)?;
++                compute(FeatureDefaultType::Datatype(&datatype))
++            }
++            TargetKind::Parameter => {
++                Err(error(&node.opening, "Feature needs an erased classifier"))
++            }
++        }
+     }
+ 
+     /// Reparse retained source before checking; deserialized ASTs are not trusted as proof.
+--- a/crates/intersect-model/src/definitions/materialization.rs
++++ b/crates/intersect-model/src/definitions/materialization.rs
+@@ -943,6 +943,17 @@
+                 std::mem::take(&mut self.progress.reference_selection),
+             );
+             scan.observe_membership = self.progress.observe_membership;
++            let exact_descriptor = lexical_target.as_deref() == Some(CLASS_DESCRIPTOR_TARGET);
++            if exact_descriptor {
++                observation.string(CLASS_DESCRIPTOR_TARGET.len(), &field.opening.source)?;
++                observation.reserve(128, &field.opening.source)?;
++                scan.alternatives.insert(self.storage.attribute(
++                    CLASS_DESCRIPTOR_TARGET.to_owned(),
++                    observation,
++                    &field.opening.source,
++                )?);
++                scan.next_candidate = self.attribute_candidates.len();
++            }
+             let bitmap = if domain.reference && P::SHARE_REFERENCE_ARRAYS {
+                 match self.nominal {
+                     Some(index) => index.start_selection(&admission, observation)?,
+@@ -968,7 +979,11 @@
+                 lexical_target,
+                 scan,
+             });
+-            self.progress.phase = FeaturePreparationPhase::Scan;
++            self.progress.phase = if exact_descriptor {
++                FeaturePreparationPhase::Publish
++            } else {
++                FeaturePreparationPhase::Scan
++            };
+             return Ok(false);
+         }
+         let possible = if domain.reference {
+@@ -1392,6 +1407,12 @@
+         BTreeMap<DeclarationId, crate::definitions::generic_resolution::SpecializedMember>,
+     >,
+ }
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum OpenFeature {
++    Reference,
++    Attribute,
++    ClassDescriptor,
++}
+ // Current-attempt class lowering retains its complete source reports and output
+ // package. Source checking/projection use the same routines and fresh observer.
+ struct ClassPreparation<'source> {
+@@ -1423,7 +1444,11 @@
+             failed: false,
+         }
+     }
+-    fn advance(&mut self, context: &mut Context<'source, '_>) -> Result<bool, ImportError> {
++    fn advance(
++        &mut self,
++        context: &mut Context<'source, '_>,
++        conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
++    ) -> Result<bool, ImportError> {
+         if self.failed {
+             return Err(self.root.error("Class preparation has failed"));
+         }
+@@ -1433,31 +1458,41 @@
+         let result = context
+             .observation
+             .work(0, &self.root.opening.source)
+-            .and_then(|()| self.advance_inner(context));
++            .and_then(|()| self.advance_inner(context, conversions));
+         if result.is_err() {
+             self.failed = true;
+         }
+         result
+     }
+-    fn advance_inner(&mut self, context: &mut Context<'source, '_>) -> Result<bool, ImportError> {
++    fn advance_inner(
++        &mut self,
++        context: &mut Context<'source, '_>,
++        conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
++    ) -> Result<bool, ImportError> {
+         let Some((name, report)) = self.reports.next() else {
+             self.complete = true;
+             return Ok(true);
+         };
+         let observation = context.observation;
+-        context.state.open_features = report
+-            .feature_domains
+-            .iter()
+-            .filter(|domain| {
+-                domain.projection.storage_owner.expression() == report.receiver.expression()
+-            })
+-            .map(|domain| {
+-                (
+-                    domain.projection.source.declaration.clone(),
+-                    domain.reference,
+-                )
+-            })
+-            .collect();
++        context.state.open_features.clear();
++        for domain in report.feature_domains.iter().filter(|domain| {
++            domain.projection.storage_owner.expression() == report.receiver.expression()
++        }) {
++            let target = if domain.reference {
++                OpenFeature::Reference
++            } else if selected_erased_class_descriptor(domain.expression, conversions)
++                .map_err(|e| self.root.error(e))?
++                .is_some()
++            {
++                OpenFeature::ClassDescriptor
++            } else {
++                OpenFeature::Attribute
++            };
++            context
++                .state
++                .open_features
++                .insert(domain.projection.source.declaration.clone(), target);
++        }
+         let expression = report.receiver.expression();
+         let id = definition_id(expression).ok_or_else(|| self.root.error("Missing classifier"))?;
+         let mut node = context.xml(id)?;
+@@ -1601,7 +1636,7 @@
+     pending_revision: Option<Box<PendingRevisionPublication<'a>>>,
+     progress: AssemblyProgress<'a>,
+     readonly_xml: std::cell::RefCell<BTreeMap<DeclarationId, std::rc::Rc<Xml>>>,
+-    open_features: BTreeMap<DeclarationId, bool>,
++    open_features: BTreeMap<DeclarationId, OpenFeature>,
+     reference_top: Option<DeclarationId>,
+     bundle: &'a DefinitionBundle,
+     resolver: &'a Resolver,
+@@ -1989,8 +2024,8 @@
+         }
+         for signature in signatures.iter().filter(|s| s.owner == node.declaration) {
+             let mut targets = Vec::new();
+-            if let Some(reference) = self.state.open_features.get(&node.declaration) {
+-                if *reference {
++            if let Some(open) = self.state.open_features.get(&node.declaration) {
++                if *open == OpenFeature::Reference {
+                     for ty in &signature.specialized {
+                         let erased =
+                             self.runtime_type(ty, &node.opening.source, |e| node.unsupported(e))?;
+@@ -2014,6 +2049,8 @@
+                             ));
+                         }
+                     }
++                } else if *open == OpenFeature::ClassDescriptor {
++                    targets.push(format!("#//{CLASS_DESCRIPTOR_TARGET}"));
+                 } else {
+                     targets.push("#//__runtime_open_attribute".to_owned());
+                 }
+@@ -2264,7 +2301,15 @@
+     }
+     let id = definition_id(ty.expression())
+         .ok_or_else(|| field.error("Missing attribute candidate declaration"))?;
+-    let datatype = lower_datatype_observed(&context.xml(id)?, Some(context.observation))?;
++    let descriptor = class_descriptor_datatype().map_err(|e| field.error(e))?;
++    let datatype = if descriptor.declaration() == id {
++        context
++            .observation
++            .serialized(descriptor, &field.opening.source)?;
++        descriptor.clone()
++    } else {
++        lower_datatype_observed(&context.xml(id)?, Some(context.observation))?
++    };
+     let target = key(ty);
+     context
+         .state
+@@ -2273,13 +2318,50 @@
+     context.state.datatypes.insert(target.clone(), datatype);
+     Ok(format!("#//{target}"))
+ }
++fn selected_erased_class_descriptor(
++    expression: &Type,
++    conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
++) -> Result<Option<&'static crate::definitions::datatypes::Datatype>, String> {
++    let descriptor = erased_class_descriptor(expression)?;
++    match (descriptor, conversions) {
++        (Some(datatype), Some(registry)) if registry.contains_datatype(datatype) => {
++            let contract = registry.require(datatype)?;
++            Ok(
++                (contract.provider.name == "ecore.class" && contract.provider.version == "1")
++                    .then_some(datatype),
++            )
++        }
++        _ => Ok(None),
++    }
++}
+ fn runtime_attribute_default(
+     context: &mut Context<'_, '_>,
+     domain: crate::definitions::generic_resolution::RuntimeDomainRef<'_>,
+     conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
+ ) -> Result<(Value, Option<String>), ImportError> {
+     let mut field = context.xml(domain.projection.source.declaration)?;
+-    if context
++    let selected_descriptor = selected_erased_class_descriptor(domain.expression, conversions)
++        .map_err(|e| field.error(e))?;
++    let target = if let Some(datatype) = selected_descriptor {
++        if !context
++            .state
++            .datatypes
++            .contains_key(CLASS_DESCRIPTOR_TARGET)
++        {
++            context
++                .observation
++                .string(CLASS_DESCRIPTOR_TARGET.len(), &field.opening.source)?;
++            context
++                .observation
++                .serialized(datatype, &field.opening.source)?;
++            context.observation.reserve(128, &field.opening.source)?;
++            context
++                .state
++                .datatypes
++                .insert(CLASS_DESCRIPTOR_TARGET.to_owned(), datatype.clone());
++        }
++        format!("#//{CLASS_DESCRIPTOR_TARGET}")
++    } else if context
+         .observation
+         .preparation(&field.opening.source, |observation| {
+             domain.erasure.has_raw_observed(observation)
+@@ -2300,8 +2382,9 @@
+             },
+             None,
+         ));
+-    }
+-    let target = runtime_attribute_target(context, domain.erasure, &field)?;
++    } else {
++        runtime_attribute_target(context, domain.erasure, &field)?
++    };
+     field.attrs.insert("eType".into(), target.clone());
+     field
+         .children
+@@ -3565,7 +3648,7 @@
+                 )
+             })?;
+             let mut context = Context { state, observation };
+-            let result = preparation.advance(&mut context);
++            let result = preparation.advance(&mut context, conversions);
+             context.state.set_class(preparation);
+             result
+         });
+--- a/crates/intersect-model/src/definitions/materialization_prepared.rs
++++ b/crates/intersect-model/src/definitions/materialization_prepared.rs
+@@ -164,7 +164,7 @@
+                 let mut preparation = state
+                     .take_class()
+                     .ok_or_else(|| invalid(fallback, "Missing class preparation"))?;
+-                let result = preparation.advance(&mut Context { state, observation });
++                let result = preparation.advance(&mut Context { state, observation }, conversions);
+                 state.set_class(preparation);
+                 if result? {
+                     self.phase = Phase::PublicationBegin;
+--- a/crates/intersect-model/src/definitions/rcore_behavior_model_types.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_model_types.rs
+@@ -1046,6 +1046,19 @@
+         // checked source expression to be representable and the selected target
+         // to agree, rather than treating the structural erasure as evidence.
+         let assignment_exact = projection.domains.iter().all(|domain| {
++            if !feature.reference
++                && domain.lexical_target.as_deref() == Some(&feature.target)
++                && domain.alternatives.len() == 1
++                && domain.alternatives.first() == Some(&feature.target)
++                && crate::definitions::compiler::erased_class_descriptor(&domain.source.expression)
++                    .is_ok_and(|descriptor| {
++                        descriptor.is_some_and(|datatype| {
++                            Some(datatype.declaration()) == feature.datatype.as_ref()
++                        })
++                    })
++            {
++                return true;
++            }
+             let Ok(exact) = crate::definitions::generic_types::RuntimeType::new(
+                 domain.source.expression.clone(),
+             ) else {
+--- a/crates/intersect-model/src/definitions/rcore_behavior_signatures.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_signatures.rs
+@@ -612,6 +612,16 @@
+                         return Ok(Type::Datatype(id.clone()));
+                     }
+                     if arguments.is_empty() {
++                        // The pinned reflection surface already uses the
++                        // installed erased Class descriptor. The type checker
++                        // still requires its selected conversion provider.
++                        if id.source == *crate::definitions::compiler::standard_datatype_source_id()
++                            && crate::definitions::compiler::class_descriptor_datatype()?
++                                .declaration()
++                                == id
++                        {
++                            return Ok(Type::Datatype(id.clone()));
++                        }
+                         return Err(
+                             "Generic datatype annotations require explicit closed arguments".into(),
+                         );
+--- a/crates/intersect-model/src/definitions/rcore_getter.rs
++++ b/crates/intersect-model/src/definitions/rcore_getter.rs
+@@ -22,13 +22,26 @@
+     feature: &super::schema::Feature,
+ ) -> Result<(), String> {
+     let admitted = if feature.reference {
+-        schema.classes.contains_key(&feature.target)
++        feature.datatype.is_none()
++            && schema.classes.contains_key(&feature.target)
+             && schema.declarations.contains_key(&feature.target)
+     } else {
+-        feature.upper == 1 && matches!(feature.target.as_str(), "EString" | "EBoolean" | "ELong")
+-    };
+-    if !feature.derived || feature.datatype.is_some() || feature.unsettable || !admitted {
+-        return Err("Source getter requires an admitted scalar or source-declared reference feature contract".into());
++        feature.upper == 1
++            && match &feature.datatype {
++                None => matches!(feature.target.as_str(), "EString" | "EBoolean" | "ELong"),
++                Some(declaration) => {
++                    schema
++                        .datatypes
++                        .get(&feature.target)
++                        .is_some_and(|datatype| {
++                            datatype.declaration() == declaration
++                                && datatype.application().is_none()
++                        })
++                }
++            }
++    };
++    if !feature.derived || feature.unsettable || !admitted {
++        return Err("Source getter requires an admitted scalar, nominal datatype or source-declared reference feature contract".into());
+     }
+     Ok(())
+ }
+--- a/crates/intersect-model/src/definitions/rcore_runtime_schema_preparation.rs
++++ b/crates/intersect-model/src/definitions/rcore_runtime_schema_preparation.rs
+@@ -62,7 +62,7 @@
+ impl ReportScan {
+     // Exactly the former parents -> member signatures -> reference bounds ->
+     // reference erasures order. Finish this scan before popping the next LIFO type.
+-    fn advance(&mut self, pending: &mut Vec<ModelType>, resources: &ResourceSet) -> Result<bool> {
++    fn advance(&mut self, pending: &mut Vec<ModelType>, resolver: &Resolver) -> Result<bool> {
+         let target = match &mut self.scan {
+             Scan::Parents(index) => {
+                 if let Some(parent) = self.report.parents.get(*index) {
+@@ -135,10 +135,12 @@
+         let ModelType::Classifier { declaration, .. } = target else {
+             return Ok(false);
+         };
+-        if declaration.source == *crate::definitions::compiler::standard_datatype_source_id() {
++        if declaration.source == *crate::definitions::compiler::standard_datatype_source_id()
++            && declaration == crate::definitions::schema::eobject_reference_top_declaration_ref()?
++        {
+             return Ok(false);
+         }
+-        let node = resources.node(declaration)?;
++        let node = resolver.resources(declaration).node(declaration)?;
+         if node.attributes.iter().any(|attribute| {
+             attribute.name.namespace.as_deref() == Some(crate::definitions::ecore::XSI)
+                 && attribute.name.local == "type"
+@@ -366,7 +368,7 @@
+                     return Ok(false);
+                 }
+                 if let Some(report) = &mut self.report {
+-                    if report.advance(&mut self.pending, &models.resources)? {
++                    if report.advance(&mut self.pending, holder.borrow_owner())? {
+                         self.report = None;
+                     }
+                     return Ok(false);
+@@ -443,8 +445,8 @@
+                                 .conversions
+                                 .is_none()
+                                 .then(|| models.runtime_operations.clone()),
+-                            // Feature queries can retain operation signatures without
+-                            // preparing codecs for values they never read.
++                            // Operation signatures may mention datatypes this
++                            // property query never reads or constructs.
+                             true,
+                             context,
+                         )?,
+--- a/crates/intersect-model/src/definitions/standard_datatypes.rs
++++ b/crates/intersect-model/src/definitions/standard_datatypes.rs
+@@ -7,6 +7,46 @@
+     ecore::{Document, ErrorKind, ImportError},
+ };
+ use std::collections::BTreeMap;
++
++pub(crate) const CLASS_DESCRIPTOR_TARGET: &str = "__standard_EJavaClass";
++
++pub(crate) fn class_descriptor_datatype() -> Result<&'static Datatype, String> {
++    static DATATYPE: std::sync::OnceLock<Result<Datatype, String>> = std::sync::OnceLock::new();
++    DATATYPE
++        .get_or_init(|| standard_datatype("EJavaClass"))
++        .as_ref()
++        .map_err(Clone::clone)
++}
++
++/// The unbounded class descriptor can retain the provider's exact nominal
++/// value independently of the type argument. Other generic applications keep
++/// their ordinary runtime domains.
++pub(crate) fn erased_class_descriptor(
++    expression: &crate::definitions::generic_types::Type,
++) -> Result<Option<&'static Datatype>, String> {
++    use crate::definitions::generic_types::Type;
++    let Type::Classifier {
++        declaration,
++        arguments,
++        raw: false,
++    } = expression
++    else {
++        return Ok(None);
++    };
++    if &declaration.source != standard_datatype_source_id()
++        || !matches!(
++            arguments.as_slice(),
++            [Type::Wildcard {
++                upper: None,
++                lower: None
++            }]
++        )
++    {
++        return Ok(None);
++    }
++    let datatype = class_descriptor_datatype()?;
++    Ok((datatype.declaration() == declaration).then_some(datatype))
++}
+ 
+ /// The pinned standard source, built (and its content digest computed) once
+ /// per process; every caller receives the same immutable source.
+--- /dev/null
++++ b/crates/intersect-model/src/ecore_classes.rs
+@@ -0,0 +1,192 @@
++//! Live reflection over linked Ecore class inheritance and declarations.
++
++use crate::{
++    core::{query::QueryBudget, storage::ModelRead},
++    definitions::schema::Schema,
++    ecore_features::{
++        class_key, read_concrete_generic_classifier, read_flag, require_class, require_revision,
++    },
++};
++use serde_json::Value;
++use std::collections::BTreeSet;
++
++/// EClass projections backed by linked live model objects.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ClassProperty {
++    AllAttributes,
++    AllReferences,
++    Attributes,
++    References,
++    AllContainments,
++    AllOperations,
++    AllStructuralFeatures,
++    AllSuperTypes,
++    IdAttribute,
++}
++
++/// Read an EClass projection using declared parent order and identity-based
++/// uniqueness. References are returned as model identities in a list, or as
++/// an optional single identity for `IdAttribute`.
++pub fn read_class_property(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    class: &str,
++    property: ClassProperty,
++    budget: &mut QueryBudget,
++) -> Result<Value, String> {
++    use ClassProperty::*;
++    require_revision(schema, store, budget)?;
++    let eclass = class_key(schema, "EClass", budget)?;
++    let mut owners = if matches!(property, Attributes | References) {
++        require_class(schema, store, class, eclass, budget)?;
++        vec![class.to_owned()]
++    } else {
++        ordered_class_closure(schema, store, class, eclass, budget)?
++    };
++    let (stored, base_type, select_type) = match property {
++        AllAttributes | Attributes | IdAttribute => (
++            "eStructuralFeatures",
++            "EStructuralFeature",
++            Some("EAttribute"),
++        ),
++        AllReferences | References | AllContainments => (
++            "eStructuralFeatures",
++            "EStructuralFeature",
++            Some("EReference"),
++        ),
++        AllOperations => ("eOperations", "EOperation", None),
++        AllStructuralFeatures => ("eStructuralFeatures", "EStructuralFeature", None),
++        AllSuperTypes => {
++            owners.pop();
++            return Ok(Value::Array(
++                owners.into_iter().map(Value::String).collect(),
++            ));
++        }
++    };
++    let base_type = class_key(schema, base_type, budget)?;
++    let select_type = select_type
++        .map(|kind| class_key(schema, kind, budget))
++        .transpose()?;
++    let mut members = Vec::new();
++    let mut seen = BTreeSet::new();
++    for owner in owners {
++        for member in read_references(store, &owner, stored, budget)? {
++            let actual = require_class(schema, store, &member, base_type, budget)?;
++            if select_type.is_some_and(|kind| !schema.conforms(&actual, kind)) {
++                continue;
++            }
++            match property {
++                IdAttribute if read_flag(store, &member, "iD", budget)? => {
++                    return Ok(Value::String(member));
++                }
++                IdAttribute => continue,
++                AllContainments if !read_flag(store, &member, "containment", budget)? => continue,
++                _ => {}
++            }
++            if seen.insert(member.clone()) {
++                members.push(Value::String(member));
++            }
++        }
++    }
++    Ok(if property == IdAttribute {
++        Value::Null
++    } else {
++        Value::Array(members)
++    })
++}
++
++pub(crate) fn ordered_class_closure(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    root: &str,
++    eclass: &str,
++    budget: &mut QueryBudget,
++) -> Result<Vec<String>, String> {
++    enum Visit {
++        Enter(String),
++        Leave(String),
++    }
++    let mut pending = vec![Visit::Enter(root.to_owned())];
++    let mut active = BTreeSet::new();
++    let mut complete = BTreeSet::new();
++    let mut ordered = Vec::new();
++    while let Some(visit) = pending.pop() {
++        budget.charge()?;
++        match visit {
++            Visit::Enter(class) => {
++                if complete.contains(&class) {
++                    continue;
++                }
++                if !active.insert(class.clone()) {
++                    return Err(format!("Cyclic EClass inheritance at {class}"));
++                }
++                require_class(schema, store, &class, eclass, budget)?;
++                let parents = direct_super_types(schema, store, &class, budget)?;
++                pending.push(Visit::Leave(class));
++                pending.extend(parents.into_iter().rev().map(Visit::Enter));
++            }
++            Visit::Leave(class) => {
++                active.remove(&class);
++                complete.insert(class.clone());
++                ordered.push(class);
++            }
++        }
++    }
++    Ok(ordered)
++}
++
++fn direct_super_types(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    class: &str,
++    budget: &mut QueryBudget,
++) -> Result<Vec<String>, String> {
++    let direct = read_references(store, class, "eSuperTypes", budget)?;
++    let generic = read_references(store, class, "eGenericSuperTypes", budget)?;
++    if generic.is_empty() {
++        return Ok(direct);
++    }
++    let generic_type = class_key(schema, "EGenericType", budget)?;
++    let classifiers = generic
++        .into_iter()
++        .map(|generic| {
++            read_concrete_generic_classifier(schema, store, &generic, generic_type, budget)
++        })
++        .collect::<Result<Vec<_>, _>>()?;
++    if !direct.is_empty() && classifiers != direct {
++        return Err(format!("Linked EClass supertypes disagree for {class}"));
++    }
++    Ok(classifiers)
++}
++
++pub(crate) fn read_references(
++    store: &dyn ModelRead,
++    owner: &str,
++    feature: &str,
++    budget: &mut QueryBudget,
++) -> Result<Vec<String>, String> {
++    budget.charge()?;
++    let len = store.value_len(owner, feature)?.unwrap_or(0);
++    let mut result = Vec::new();
++    while result.len() < len {
++        let offset = result.len();
++        let limit = (len - offset).min(64);
++        budget.charge_many(limit)?;
++        let page = store.collection_page(owner, feature, offset, limit)?;
++        if page.len() != limit {
++            return Err(format!(
++                "Incomplete Ecore reference page for {owner}.{feature}"
++            ));
++        }
++        for (index, item) in page.into_iter().enumerate() {
++            let Value::String(target) = item else {
++                return Err(format!("Invalid Ecore reference {owner}.{feature}"));
++            };
++            if store.is_pending_reference(owner, feature, offset + index, &target) {
++                return Err(format!("Unresolved Ecore reference {owner}.{feature}"));
++            }
++            result.push(target);
++        }
++    }
++    Ok(result)
++}
+--- /dev/null
++++ b/crates/intersect-model/src/ecore_defaults.rs
+@@ -0,0 +1,229 @@
++//! Native defaults for linked Ecore classifiers and structural features.
++
++use crate::{
++    core::{query::QueryBudget, storage::ModelRead},
++    definitions::{
++        conversion::ConversionRegistry, datatypes::Binding, ecore::FeatureDefaultType,
++        generic_resolution::Resolver, resources::DeclarationId, schema::Schema,
++    },
++    ecore_features::{
++        class_key, read_bound, read_type_links, read_value, require_class, require_revision,
++    },
++};
++use serde_json::Value;
++use std::collections::BTreeMap;
++
++/// Read the intrinsic default of a live Ecore classifier. The caller's
++/// declaration index binds datatype and enum literal object identities to
++/// their exact sources. An enum uses the first literal in the current model.
++pub fn read_classifier_default(
++    schema: &Schema,
++    sources: &Resolver,
++    store: &dyn ModelRead,
++    classifier: &str,
++    declarations: &BTreeMap<String, DeclarationId>,
++    budget: &mut QueryBudget,
++) -> Result<Value, String> {
++    project_live_classifier_default(
++        schema,
++        sources,
++        store,
++        classifier,
++        declarations,
++        budget,
++        |_, value| Ok(value),
++    )
++}
++
++/// Project the classifier default through the explicitly selected pinned scalar
++/// codec. Native enum values are available through [`read_classifier_default`].
++pub fn read_boxed_classifier_default(
++    schema: &Schema,
++    sources: &Resolver,
++    store: &dyn ModelRead,
++    classifier: &str,
++    declarations: &BTreeMap<String, DeclarationId>,
++    conversions: &ConversionRegistry<'_>,
++    budget: &mut QueryBudget,
++) -> Result<Value, String> {
++    project_live_classifier_default(
++        schema,
++        sources,
++        store,
++        classifier,
++        declarations,
++        budget,
++        |datatype, value| {
++            crate::java_object_conversion::box_feature_default(datatype, value, conversions)
++        },
++    )
++}
++
++fn project_live_classifier_default(
++    schema: &Schema,
++    sources: &Resolver,
++    store: &dyn ModelRead,
++    classifier: &str,
++    declarations: &BTreeMap<String, DeclarationId>,
++    budget: &mut QueryBudget,
++    project: impl FnOnce(FeatureDefaultType<'_>, Value) -> Result<Value, String>,
++) -> Result<Value, String> {
++    require_revision(schema, store, budget)?;
++    let class = class_key(schema, "EClass", budget)?;
++    let classifier_class = class_key(schema, "EClassifier", budget)?;
++    let actual = require_class(schema, store, classifier, classifier_class, budget)?;
++    if schema.conforms(&actual, class) {
++        return Ok(Value::Null);
++    }
++    let datatype = class_key(schema, "EDataType", budget)?;
++    if !schema.conforms(&actual, datatype) {
++        return Err("Unsupported Ecore classifier default receiver".into());
++    }
++    let enumeration = class_key(schema, "EEnum", budget)?;
++    let first = if schema.conforms(&actual, enumeration) {
++        budget.charge()?;
++        if store.value_len(classifier, "eLiterals")?.unwrap_or(0) == 0 {
++            return Ok(Value::Null);
++        }
++        budget.charge()?;
++        let page = store.collection_page(classifier, "eLiterals", 0, 1)?;
++        let [Value::String(id)] = page.as_slice() else {
++            return Err("Invalid first Ecore enum literal".into());
++        };
++        if store.is_pending_reference(classifier, "eLiterals", 0, id) {
++            return Err("Unresolved first Ecore enum literal".into());
++        }
++        let literal_class = class_key(schema, "EEnumLiteral", budget)?;
++        require_class(schema, store, id, literal_class, budget)?;
++        Some(
++            declarations
++                .get(id)
++                .ok_or("No source declaration for first Ecore enum literal")?,
++        )
++    } else {
++        None
++    };
++    let declaration = declarations
++        .get(classifier)
++        .ok_or("No source declaration for Ecore datatype")?;
++    sources
++        .project_classifier_type(Some(declaration), |datatype| {
++            let value = match (datatype, first) {
++                (FeatureDefaultType::Enumeration(enumeration), Some(literal)) => {
++                    serde_json::to_value(enumeration.value_by_id(literal)?)
++                        .map_err(|error| error.to_string())?
++                }
++                (FeatureDefaultType::Builtin(codec), None) => codec.default_value(),
++                (FeatureDefaultType::Datatype(datatype), None) => match datatype.binding() {
++                    Binding::Scalar { .. } => datatype.default_value()?,
++                    Binding::Unsupported { .. } => Value::Null,
++                },
++                _ => {
++                    return Err(
++                        "Source declaration disagrees with live Ecore classifier kind".into(),
++                    );
++                }
++            };
++            project(datatype, value)
++        })
++        .map_err(|error| error.to_string())
++}
++
++/// Read a default from the current stored feature and linked classifier. The
++/// caller's classifier index maps actual model identities to exact sources.
++/// The caller must select any required nominal conversion explicitly.
++pub fn read_feature_default(
++    schema: &Schema,
++    sources: &Resolver,
++    store: &dyn ModelRead,
++    feature: &str,
++    classifiers: &BTreeMap<String, DeclarationId>,
++    conversions: Option<&ConversionRegistry<'_>>,
++    budget: &mut QueryBudget,
++) -> Result<Value, String> {
++    let input = feature_default_inputs(schema, store, feature, classifiers, budget)?;
++    sources
++        .project_classifier_default(
++            input.target,
++            input.upper,
++            input.literal.as_deref(),
++            conversions,
++            |_, value| Ok(value),
++        )
++        .map_err(|error| error.to_string())
++}
++
++/// Read the live feature default as the selected pinned `EJavaObject` scalar
++/// datatype. Absent values stay absent. Other present values require a
++/// representable scalar and the explicit scalar conversion policy.
++pub fn read_boxed_feature_default(
++    schema: &Schema,
++    sources: &Resolver,
++    store: &dyn ModelRead,
++    feature: &str,
++    classifiers: &BTreeMap<String, DeclarationId>,
++    conversions: &ConversionRegistry<'_>,
++    budget: &mut QueryBudget,
++) -> Result<Value, String> {
++    let input = feature_default_inputs(schema, store, feature, classifiers, budget)?;
++    sources
++        .project_classifier_default(
++            input.target,
++            input.upper,
++            input.literal.as_deref(),
++            Some(conversions),
++            |datatype, value| {
++                crate::java_object_conversion::box_feature_default(datatype, value, conversions)
++            },
++        )
++        .map_err(|error| error.to_string())
++}
++
++struct FeatureDefaultInputs<'a> {
++    target: Option<&'a DeclarationId>,
++    literal: Option<String>,
++    upper: i32,
++}
++
++fn feature_default_inputs<'a>(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    feature: &str,
++    classifiers: &'a BTreeMap<String, DeclarationId>,
++    budget: &mut QueryBudget,
++) -> Result<FeatureDefaultInputs<'a>, String> {
++    require_revision(schema, store, budget)?;
++    let structural = class_key(schema, "EStructuralFeature", budget)?;
++    let classifier = class_key(schema, "EClassifier", budget)?;
++    require_class(schema, store, feature, structural, budget)?;
++    let upper = read_bound(store, feature, "upperBound", 1, budget)?;
++    let literal = match read_value(store, feature, "defaultValueLiteral", budget)? {
++        Value::Null => None,
++        Value::String(text) => {
++            budget.charge_many(text.len().div_ceil(256))?;
++            Some(text)
++        }
++        _ => return Err("Invalid Ecore defaultValueLiteral value".into()),
++    };
++
++    let (direct, generic) = read_type_links(schema, store, feature, budget)?;
++    let mut resolve = |id: String| {
++        require_class(schema, store, &id, classifier, budget)?;
++        classifiers
++            .get(&id)
++            .ok_or_else(|| format!("No source declaration for linked Ecore classifier {id}"))
++    };
++    let direct = direct.map(&mut resolve).transpose()?;
++    let generic = generic.map(resolve).transpose()?;
++    if direct
++        .zip(generic)
++        .is_some_and(|(left, right)| left != right)
++    {
++        return Err("Linked Ecore eType disagrees with eGenericType".into());
++    }
++    Ok(FeatureDefaultInputs {
++        target: direct.or(generic),
++        literal,
++        upper,
++    })
++}
+--- /dev/null
++++ b/crates/intersect-model/src/ecore_features.rs
+@@ -0,0 +1,234 @@
++//! Reflective reads of linked Ecore structural and typed elements.
++
++use crate::{
++    core::{query::QueryBudget, storage::ModelRead},
++    definitions::{compiler::standard_datatype_source_id, ecore::ECORE, schema::Schema},
++};
++use serde_json::Value;
++
++/// The effective datatype linked to this EAttribute. An absent or ill-typed
++/// effective classifier has no EAttribute type.
++pub fn read_attribute_type(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    attribute: &str,
++    budget: &mut QueryBudget,
++) -> Result<Option<String>, String> {
++    read_feature_type(schema, store, attribute, "EAttribute", "EDataType", budget)
++}
++
++/// The effective class linked to this EReference. An absent or ill-typed
++/// effective classifier has no EReference type.
++pub fn read_reference_type(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    reference: &str,
++    budget: &mut QueryBudget,
++) -> Result<Option<String>, String> {
++    read_feature_type(schema, store, reference, "EReference", "EClass", budget)
++}
++
++/// Determine whether the linked opposite is a containment reference.
++pub fn read_reference_container(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    reference: &str,
++    budget: &mut QueryBudget,
++) -> Result<bool, String> {
++    require_revision(schema, store, budget)?;
++    let reference_class = class_key(schema, "EReference", budget)?;
++    require_class(schema, store, reference, reference_class, budget)?;
++    let Some(opposite) = read_reference(store, reference, "eOpposite", budget)? else {
++        return Ok(false);
++    };
++    require_class(schema, store, &opposite, reference_class, budget)?;
++    read_flag(store, &opposite, "containment", budget)
++}
++
++pub(crate) fn read_flag(
++    store: &dyn ModelRead,
++    id: &str,
++    member: &str,
++    budget: &mut QueryBudget,
++) -> Result<bool, String> {
++    match read_value(store, id, member, budget)? {
++        Value::Null => Ok(false),
++        Value::Bool(value) => Ok(value),
++        _ => Err(format!("Invalid Ecore {member} value")),
++    }
++}
++
++/// Determine whether an ETypedElement allows more than one value.
++pub fn read_many(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    element: &str,
++    budget: &mut QueryBudget,
++) -> Result<bool, String> {
++    require_typed_element(schema, store, element, budget)?;
++    let upper = read_bound(store, element, "upperBound", 1, budget)?;
++    Ok(upper > 1 || upper == -1)
++}
++
++/// Determine whether an ETypedElement requires at least one value.
++pub fn read_required(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    element: &str,
++    budget: &mut QueryBudget,
++) -> Result<bool, String> {
++    require_typed_element(schema, store, element, budget)?;
++    Ok(read_bound(store, element, "lowerBound", 0, budget)? > 0)
++}
++
++fn require_typed_element(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    element: &str,
++    budget: &mut QueryBudget,
++) -> Result<(), String> {
++    require_revision(schema, store, budget)?;
++    let typed = class_key(schema, "ETypedElement", budget)?;
++    require_class(schema, store, element, typed, budget)?;
++    Ok(())
++}
++
++pub(crate) fn read_bound(
++    store: &dyn ModelRead,
++    id: &str,
++    member: &str,
++    default: i32,
++    budget: &mut QueryBudget,
++) -> Result<i32, String> {
++    match read_value(store, id, member, budget)? {
++        Value::Null => Ok(default),
++        value => value
++            .as_i64()
++            .and_then(|value| i32::try_from(value).ok())
++            .ok_or_else(|| format!("Invalid Ecore {member} value")),
++    }
++}
++
++fn read_feature_type(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    feature: &str,
++    receiver: &str,
++    result: &str,
++    budget: &mut QueryBudget,
++) -> Result<Option<String>, String> {
++    require_revision(schema, store, budget)?;
++    let receiver = class_key(schema, receiver, budget)?;
++    require_class(schema, store, feature, receiver, budget)?;
++    let (direct, generic) = read_type_links(schema, store, feature, budget)?;
++    if let (Some(left), Some(right)) = (&direct, &generic)
++        && left != right
++    {
++        return Err("Linked Ecore eType disagrees with eGenericType".into());
++    }
++    let Some(target) = direct.or(generic) else {
++        return Ok(None);
++    };
++    let classifier = class_key(schema, "EClassifier", budget)?;
++    let result = class_key(schema, result, budget)?;
++    let actual = require_class(schema, store, &target, classifier, budget)?;
++    Ok(schema.conforms(&actual, result).then_some(target))
++}
++
++pub(crate) fn read_type_links(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    feature: &str,
++    budget: &mut QueryBudget,
++) -> Result<(Option<String>, Option<String>), String> {
++    let direct = read_reference(store, feature, "eType", budget)?;
++    let Some(generic) = read_reference(store, feature, "eGenericType", budget)? else {
++        return Ok((direct, None));
++    };
++    let generic_type = class_key(schema, "EGenericType", budget)?;
++    let classifier =
++        read_concrete_generic_classifier(schema, store, &generic, generic_type, budget)?;
++    Ok((direct, Some(classifier)))
++}
++
++pub(crate) fn read_concrete_generic_classifier(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    generic: &str,
++    generic_type: &str,
++    budget: &mut QueryBudget,
++) -> Result<String, String> {
++    require_class(schema, store, generic, generic_type, budget)?;
++    if read_reference(store, generic, "eTypeParameter", budget)?.is_some() {
++        return Err(
++            "Live Ecore type requires the resolved raw classifier of the type parameter".into(),
++        );
++    }
++    read_reference(store, generic, "eClassifier", budget)?.ok_or_else(|| {
++        "Live Ecore type requires the resolved raw classifier of the generic type".into()
++    })
++}
++
++pub(crate) fn require_revision(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    budget: &mut QueryBudget,
++) -> Result<(), String> {
++    budget.charge()?;
++    if store.revision()? != schema.revision {
++        return Err("Ecore read belongs to another schema revision".into());
++    }
++    Ok(())
++}
++
++pub(crate) fn class_key<'a>(
++    schema: &'a Schema,
++    class: &str,
++    budget: &mut QueryBudget,
++) -> Result<&'a str, String> {
++    budget.charge_many(schema.declarations.len())?;
++    schema.class_key(standard_datatype_source_id(), ECORE, class)
++}
++
++pub(crate) fn require_class(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    id: &str,
++    expected: &str,
++    budget: &mut QueryBudget,
++) -> Result<String, String> {
++    budget.charge()?;
++    let actual = store
++        .class(id)?
++        .ok_or_else(|| format!("Missing Ecore object {id}"))?;
++    if !schema.conforms(&actual, expected) {
++        return Err(format!("Ecore object {id} does not conform to {expected}"));
++    }
++    Ok(actual)
++}
++
++pub(crate) fn read_value(
++    store: &dyn ModelRead,
++    id: &str,
++    member: &str,
++    budget: &mut QueryBudget,
++) -> Result<Value, String> {
++    budget.charge()?;
++    Ok(store.value(id, member)?.unwrap_or(Value::Null))
++}
++
++pub(crate) fn read_reference(
++    store: &dyn ModelRead,
++    id: &str,
++    member: &str,
++    budget: &mut QueryBudget,
++) -> Result<Option<String>, String> {
++    match read_value(store, id, member, budget)? {
++        Value::Null => Ok(None),
++        Value::String(target) if !store.is_pending_reference(id, member, 0, &target) => {
++            Ok(Some(target))
++        }
++        Value::String(_) => Err(format!("Unresolved Ecore reference {id}.{member}")),
++        _ => Err(format!("Invalid Ecore reference {id}.{member}")),
++    }
++}
+--- /dev/null
++++ b/crates/intersect-model/src/ecore_generic_ancestry.rs
+@@ -0,0 +1,216 @@
++//! Generic EClass ancestry over live, linked EGenericType objects.
++use crate::{
++    core::{query::QueryBudget, storage::ModelRead},
++    definitions::schema::Schema,
++    ecore_classes::{ordered_class_closure, read_references},
++    ecore_features::{class_key, read_reference, require_class, require_revision},
++};
++use std::collections::{BTreeMap, BTreeSet};
++
++/// Return the original model identities of the inherited generic type uses.
++/// Parameter bindings affect duplicate detection. The returned type uses keep
++/// their authored arguments. Each raw edge needs a linked EGenericType view.
++pub fn read_all_generic_super_types(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    class: &str,
++    budget: &mut QueryBudget,
++) -> Result<Vec<String>, String> {
++    require_revision(schema, store, budget)?;
++    let eclass = class_key(schema, "EClass", budget)?;
++    let owners = ordered_class_closure(schema, store, class, eclass, budget)?;
++    let reader = TypeReader {
++        schema,
++        store,
++        generic: class_key(schema, "EGenericType", budget)?,
++        classifier: class_key(schema, "EClassifier", budget)?,
++        parameter: class_key(schema, "ETypeParameter", budget)?,
++    };
++    let mut ancestry = BTreeMap::<String, Vec<String>>::new();
++    let mut shapes = BTreeMap::<String, TypeUse>::new();
++    for owner in owners {
++        let direct = read_references(store, &owner, "eGenericSuperTypes", budget)?;
++        if direct.is_empty() && !read_references(store, &owner, "eSuperTypes", budget)?.is_empty() {
++            return Err(format!(
++                "Raw EClass edge on {owner} requires a linked EGenericType view"
++            ));
++        }
++        let mut uses = Vec::new();
++        let mut seen = BTreeSet::new();
++        for edge in direct {
++            let shape = reader.read(&edge, budget, 0)?;
++            let TypeUse::Application { classifier, .. } = &shape else {
++                return Err("Generic superclass requires an EClass application".into());
++            };
++            let inherited = ancestry
++                .get(classifier)
++                .ok_or("Missing ordered generic superclass")?;
++            budget.charge_many(inherited.len())?;
++            for ancestor in inherited {
++                if seen.insert(ancestor.clone()) {
++                    uses.push(ancestor.clone());
++                }
++            }
++            if seen.insert(edge.clone()) {
++                uses.push(edge.clone());
++            }
++            shapes.insert(edge, shape);
++        }
++        let mut bindings = BTreeMap::new();
++        for shape in uses.iter().map(|id| &shapes[id]) {
++            if let TypeUse::Application {
++                classifier,
++                arguments,
++            } = shape
++                && !arguments.is_empty()
++            {
++                let parameters = read_references(store, classifier, "eTypeParameters", budget)?;
++                if arguments.len() != parameters.len() {
++                    return Err(format!(
++                        "Generic superclass argument count differs for {classifier}"
++                    ));
++                }
++                for (parameter, actual) in parameters.into_iter().zip(arguments) {
++                    require_class(schema, store, &parameter, reader.parameter, budget)?;
++                    bindings.entry(parameter).or_insert(actual);
++                }
++            }
++        }
++        let mut distinct = Vec::<String>::new();
++        // Compare against all earlier uses. A raw use can match two otherwise
++        // distinct applications even when the raw use itself is a duplicate.
++        for (index, id) in uses.iter().enumerate() {
++            let mut duplicate = false;
++            for earlier in &uses[..index] {
++                if equivalent(&shapes[id], &shapes[earlier], &bindings, budget, 0)? {
++                    duplicate = true;
++                    break;
++                }
++            }
++            if !duplicate {
++                distinct.push(id.clone());
++            }
++        }
++        ancestry.insert(owner, distinct);
++    }
++    ancestry
++        .remove(class)
++        .ok_or_else(|| "Missing generic ancestry for EClass".into())
++}
++
++enum TypeUse {
++    Application {
++        classifier: String,
++        arguments: Vec<TypeUse>,
++    },
++    Parameter(String),
++    Wildcard,
++}
++
++struct TypeReader<'a> {
++    schema: &'a Schema,
++    store: &'a dyn ModelRead,
++    generic: &'a str,
++    classifier: &'a str,
++    parameter: &'a str,
++}
++
++impl TypeReader<'_> {
++    fn read(&self, id: &str, budget: &mut QueryBudget, depth: usize) -> Result<TypeUse, String> {
++        check_depth(budget, depth)?;
++        require_class(self.schema, self.store, id, self.generic, budget)?;
++        let classifier = read_reference(self.store, id, "eClassifier", budget)?;
++        let parameter = read_reference(self.store, id, "eTypeParameter", budget)?;
++        match (classifier, parameter) {
++            (Some(classifier), None) => {
++                require_class(
++                    self.schema,
++                    self.store,
++                    &classifier,
++                    self.classifier,
++                    budget,
++                )?;
++                let arguments = read_references(self.store, id, "eTypeArguments", budget)?
++                    .iter()
++                    .map(|id| self.read(id, budget, depth + 1))
++                    .collect::<Result<Vec<_>, _>>()?;
++                Ok(TypeUse::Application {
++                    classifier,
++                    arguments,
++                })
++            }
++            (None, Some(parameter)) => {
++                require_class(self.schema, self.store, &parameter, self.parameter, budget)?;
++                Ok(TypeUse::Parameter(parameter))
++            }
++            (None, None) => Ok(TypeUse::Wildcard),
++            _ => Err("EGenericType declares both a classifier and a type parameter".into()),
++        }
++    }
++}
++
++fn check_depth(budget: &mut QueryBudget, depth: usize) -> Result<(), String> {
++    budget.charge()?;
++    if depth >= 128 {
++        return Err("Generic ancestry type depth exceeds 128".into());
++    }
++    Ok(())
++}
++
++fn resolve<'a>(
++    mut value: &'a TypeUse,
++    bindings: &BTreeMap<String, &'a TypeUse>,
++    budget: &mut QueryBudget,
++    mut depth: usize,
++) -> Result<&'a TypeUse, String> {
++    while let TypeUse::Parameter(parameter) = value {
++        check_depth(budget, depth)?;
++        depth += 1;
++        let Some(actual) = bindings.get(parameter) else {
++            break;
++        };
++        if matches!(actual, TypeUse::Parameter(other) if parameter == other) {
++            break;
++        }
++        value = actual;
++    }
++    Ok(value)
++}
++
++fn equivalent(
++    left: &TypeUse,
++    right: &TypeUse,
++    bindings: &BTreeMap<String, &TypeUse>,
++    budget: &mut QueryBudget,
++    depth: usize,
++) -> Result<bool, String> {
++    check_depth(budget, depth)?;
++    match (
++        resolve(left, bindings, budget, depth)?,
++        resolve(right, bindings, budget, depth)?,
++    ) {
++        (
++            TypeUse::Application {
++                classifier: a,
++                arguments: aa,
++            },
++            TypeUse::Application {
++                classifier: b,
++                arguments: bb,
++            },
++        ) if a == b => {
++            if aa.len() != bb.len() {
++                return Ok(aa.is_empty() || bb.is_empty());
++            }
++            for (a, b) in aa.iter().zip(bb) {
++                if !equivalent(a, b, bindings, budget, depth + 1)? {
++                    return Ok(false);
++                }
++            }
++            Ok(true)
++        }
++        (TypeUse::Parameter(a), TypeUse::Parameter(b)) => Ok(a == b),
++        (TypeUse::Wildcard, TypeUse::Wildcard) => Ok(true),
++        _ => Ok(false),
++    }
++}
+--- /dev/null
++++ b/crates/intersect-model/src/ecore_raw_types.rs
+@@ -0,0 +1,210 @@
++//! Reflective raw classifiers over the linked Ecore model.
++
++use crate::{
++    core::{
++        query::QueryBudget,
++        storage::{ModelRead, Query},
++    },
++    definitions::schema::Schema,
++    ecore_classes::read_references,
++    ecore_features::{class_key, read_reference, require_class, require_revision},
++};
++use serde_json::Value;
++use std::collections::BTreeSet;
++
++/// Object identities of the standard Ecore classifiers in the caller's
++/// linked resource set. Hosts obtain them from their selected Ecore resource.
++#[derive(Clone, Copy)]
++pub struct RawTypeDefaults<'a> {
++    pub object: &'a str,
++    pub java_object: &'a str,
++}
++
++/// Read the raw EClassifier of a live EGenericType. Applied types return their
++/// linked classifier. Type parameters select the first compatible bound in
++/// declaration order. Wildcards and parameters without a compatible bound
++/// use the supplied Ecore classifier identities.
++pub fn read_raw_type(
++    schema: &Schema,
++    store: &dyn ModelRead,
++    generic: &str,
++    defaults: RawTypeDefaults<'_>,
++    budget: &mut QueryBudget,
++) -> Result<String, String> {
++    require_revision(schema, store, budget)?;
++    let reader = RawTypeReader {
++        schema,
++        store,
++        generic: class_key(schema, "EGenericType", budget)?,
++        classifier: class_key(schema, "EClassifier", budget)?,
++        defaults,
++    };
++    reader.read(generic, true, &mut BTreeSet::new(), budget)
++}
++
++struct RawTypeReader<'a> {
++    schema: &'a Schema,
++    store: &'a dyn ModelRead,
++    generic: &'a str,
++    classifier: &'a str,
++    defaults: RawTypeDefaults<'a>,
++}
++
++impl RawTypeReader<'_> {
++    fn read(
++        &self,
++        generic: &str,
++        root: bool,
++        active: &mut BTreeSet<String>,
++        budget: &mut QueryBudget,
++    ) -> Result<String, String> {
++        require_class(self.schema, self.store, generic, self.generic, budget)?;
++        let parameter = read_reference(self.store, generic, "eTypeParameter", budget)?;
++        let classifier = read_reference(self.store, generic, "eClassifier", budget)?;
++        match (classifier, parameter) {
++            (Some(classifier), None) => {
++                require_class(
++                    self.schema,
++                    self.store,
++                    &classifier,
++                    self.classifier,
++                    budget,
++                )?;
++                Ok(classifier)
++            }
++            (None, None) => self.fallback(None, budget),
++            (Some(_), Some(_)) => {
++                Err("EGenericType has both a classifier and a type parameter".into())
++            }
++            (None, Some(parameter)) => {
++                if active.len() >= 128 {
++                    return Err("Raw type derivation depth exceeds 128".into());
++                }
++                if !active.insert(generic.to_owned()) {
++                    return Err("Cyclic raw type derivation".into());
++                }
++                let result = self.parameter(generic, &parameter, root, active, budget);
++                active.remove(generic);
++                result
++            }
++        }
++    }
++
++    fn parameter(
++        &self,
++        generic: &str,
++        parameter: &str,
++        root: bool,
++        active: &mut BTreeSet<String>,
++        budget: &mut QueryBudget,
++    ) -> Result<String, String> {
++        let parameter_class = class_key(self.schema, "ETypeParameter", budget)?;
++        require_class(self.schema, self.store, parameter, parameter_class, budget)?;
++        // Bounds are contained by ETypeParameter, so only the root use can
++        // inherit an EClass, EReference or EAttribute containment constraint.
++        let expected = if root {
++            self.required_kind(generic, budget)?
++        } else {
++            None
++        };
++        for bound in read_references(self.store, parameter, "eBounds", budget)? {
++            let raw = self.read(&bound, false, active, budget)?;
++            if let Some(kind) = expected {
++                budget.charge()?;
++                let actual = self
++                    .store
++                    .class(&raw)?
++                    .ok_or("Missing Ecore raw classifier")?;
++                if !self
++                    .schema
++                    .conforms(&actual, class_key(self.schema, kind, budget)?)
++                {
++                    continue;
++                }
++            }
++            return Ok(raw);
++        }
++        self.fallback(expected, budget)
++    }
++
++    fn fallback(&self, kind: Option<&str>, budget: &mut QueryBudget) -> Result<String, String> {
++        let (id, class) = if kind == Some("EClass") {
++            (self.defaults.object, "EClass")
++        } else {
++            (self.defaults.java_object, "EDataType")
++        };
++        require_class(
++            self.schema,
++            self.store,
++            id,
++            class_key(self.schema, class, budget)?,
++            budget,
++        )?;
++        Ok(id.to_owned())
++    }
++
++    fn required_kind(
++        &self,
++        generic: &str,
++        budget: &mut QueryBudget,
++    ) -> Result<Option<&'static str>, String> {
++        let reference = class_key(self.schema, "EReference", budget)?;
++        let attribute = class_key(self.schema, "EAttribute", budget)?;
++        let class = class_key(self.schema, "EClass", budget)?;
++        let value = Value::String(generic.to_owned());
++        let mut expected = None;
++        for field in ["eGenericType", "eGenericSuperTypes"] {
++            let query = Query::Value(field, &value);
++            let mut after = None;
++            loop {
++                budget.charge()?;
++                let limit = budget.remaining().clamp(1, 64);
++                let batch = self.store.query_candidates(query, after, limit)?;
++                budget.charge_many(batch.rows.len())?;
++                for (_, owner) in batch.rows {
++                    let owner_class = self.store.class(&owner)?.ok_or("Missing Ecore owner")?;
++                    let kind = if field == "eGenericType"
++                        && self.schema.conforms(&owner_class, reference)
++                    {
++                        "EClass"
++                    } else if field == "eGenericType"
++                        && self.schema.conforms(&owner_class, attribute)
++                    {
++                        "EDataType"
++                    } else if field == "eGenericSuperTypes"
++                        && self.schema.conforms(&owner_class, class)
++                    {
++                        "EClass"
++                    } else {
++                        continue;
++                    };
++                    if !batch.exact {
++                        budget.charge()?;
++                        if !self.store.matches(&owner, query)? {
++                            continue;
++                        }
++                    }
++                    let linked = if field == "eGenericType" {
++                        read_reference(self.store, &owner, field, budget)?.as_deref()
++                            == Some(generic)
++                    } else {
++                        read_references(self.store, &owner, field, budget)?
++                            .iter()
++                            .any(|id| id == generic)
++                    };
++                    if linked && expected.replace(kind).is_some() {
++                        return Err("EGenericType has multiple containment owners".into());
++                    }
++                }
++                if batch.exhausted {
++                    break;
++                }
++                if batch.after <= after {
++                    return Err("Ecore containment query did not advance".into());
++                }
++                after = batch.after;
++            }
++        }
++        Ok(expected)
++    }
++}
+--- a/crates/intersect-model/src/java_object_conversion.rs
++++ b/crates/intersect-model/src/java_object_conversion.rs
+@@ -1,7 +1,8 @@
+ //! The scalar subset of EMF's EJavaObject wire format.
+ use crate::definitions::{
+     conversion::{ConversionContract, ConversionProvider, ConversionRegistry, InvocationContext},
+-    datatypes::Datatype,
++    datatypes::{Binding, Datatype},
++    ecore::FeatureDefaultType,
+     scalars::{Builtin, isolated_string_units},
+ };
+ use serde_json::Value;
+@@ -71,6 +72,35 @@
+     require_scalar_converter(registry, datatype)?;
+     serde_json::to_value(registry.convert_scalar(datatype, codec, value)?)
+         .map_err(|error| error.to_string())
++}
++
++pub(crate) fn box_feature_default(
++    source: FeatureDefaultType<'_>,
++    value: Value,
++    registry: &ConversionRegistry<'_>,
++) -> Result<Value, String> {
++    if value.is_null() {
++        return Ok(Value::Null);
++    }
++    match source {
++        FeatureDefaultType::Builtin(codec) => box_ecore_scalar(codec, &value, registry),
++        FeatureDefaultType::Datatype(datatype) => {
++            let target = java_object_datatype()?;
++            if datatype.declaration() == target.declaration() {
++                require_scalar_converter(registry, target)?;
++                return Ok(value);
++            }
++            let Binding::Scalar { codec } = datatype.binding() else {
++                return Err("Default has no supported EJavaObject scalar representation".into());
++            };
++            let checked = serde_json::from_value(value).map_err(|error| error.to_string())?;
++            box_ecore_scalar(*codec, datatype.validate_value(&checked)?, registry)
++        }
++        FeatureDefaultType::Enumeration(_) => {
++            Err("Enum default has no EJavaObject scalar representation".into())
++        }
++        FeatureDefaultType::NoDatatype => Err("Present feature default requires a datatype".into()),
++    }
+ }
+ 
+ fn java_object_datatype() -> Result<&'static Datatype, String> {
+--- a/crates/intersect-model/src/lib.rs
++++ b/crates/intersect-model/src/lib.rs
+@@ -53,6 +53,11 @@
+ pub mod collection_conversion;
+ pub mod conversion;
+ pub mod diagnostic_chain_conversion;
++pub mod ecore_classes;
++pub mod ecore_defaults;
++pub mod ecore_features;
++pub mod ecore_generic_ancestry;
++pub mod ecore_raw_types;
+ pub mod enumerator_conversion;
+ pub mod feature_map_conversion;
+ pub mod frozen_scopes;
+--- a/crates/intersect-model/src/source_getters.rs
++++ b/crates/intersect-model/src/source_getters.rs
+@@ -190,7 +190,7 @@
+     observation: &crate::definitions::conversion::InvocationContext<'_>,
+ ) -> Result<Value, String> {
+     if !feature.reference {
+-        return scalar_result(value, feature);
++        return attribute_result(value, feature);
+     }
+     fn identity(value: ValueWire) -> Result<Value, String> {
+         let DataWire::Model(mut payload) = value.data else {
+@@ -232,10 +232,8 @@
+     Ok(Value::Array(result))
+ }
+ 
+-/// Preserve storage's canonical scalar codecs, including tagged Int64 transport.
+-/// Reference results use the shared live authority and the projection above;
+-/// custom datatypes and assignment history remain explicitly unsupported here.
+-pub(crate) fn scalar_result(value: ValueWire, feature: &Feature) -> Result<Value, String> {
++/// Retain the verified nominal payload or project the checked scalar to storage.
++fn attribute_result(value: ValueWire, feature: &Feature) -> Result<Value, String> {
+     let value = if feature.lower == 0 {
+         match value.data {
+             DataWire::None => return Ok(Value::Null),
+@@ -245,6 +243,12 @@
+     } else {
+         value
+     };
++    if feature.datatype.is_some() {
++        let DataWire::Datatype(value) = value.data else {
++            return Err("Source getter requires a nominal datatype value".into());
++        };
++        return Ok(value);
++    }
+     let DataWire::Scalar(value) = value.data else {
+         return Err("Source getter requires a scalar value".into());
+     };

@@ -27,6 +27,11 @@ Unrepresentable state should produce a contextual error rather than a guessed
 serialization. Customized conversions and reference spelling must work in both
 directions.
 
+When analysis uses `DocumentLanguage::analyze_sources_with_string_rules`, pass
+the same converter to `CanonicalSerializer::serialize_with_string_rules`. Its
+spelling callback provides the inverse for the selected rule. The serializer
+checks the resulting text against the persisted model using that converter.
+
 Preserving edits start from an accepted source/model baseline. They reuse
 authored spelling, comments and layout where verified correspondence allows it.
 They must preserve stable model identity through reanalysis and reject stale

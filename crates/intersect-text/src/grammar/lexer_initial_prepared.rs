@@ -397,6 +397,8 @@ mod observed_tests {
                 Some(100),
                 &map,
                 &program,
+                false,
+                None,
                 &mut Some(POOL),
             ));
             let plain_result = shown(grammar::lex_document_with_prepared_initial(
@@ -405,6 +407,7 @@ mod observed_tests {
                 &map,
                 &program,
                 &plain,
+                None,
                 &mut Some(POOL),
             ));
             let observed_result = shown(grammar::lex_document_with_prepared_initial(
@@ -413,6 +416,7 @@ mod observed_tests {
                 &map,
                 &program,
                 &observed,
+                None,
                 &mut Some(POOL),
             ));
             assert_eq!(cold, plain_result, "cold/prepared {text:?}");
@@ -584,6 +588,7 @@ mod observed_tests {
                     &foreign_map,
                     &program,
                     &prepared,
+                    None,
                     &mut Some(POOL)
                 )
                 .is_err()

@@ -1,0 +1,171 @@
+--- a/crates/intersect-text/tests/general_text.rs
++++ b/crates/intersect-text/tests/general_text.rs
+@@ -3440,7 +3440,7 @@
+ 
+ #[cfg_attr(not(target_arch = "wasm32"), test)]
+ pub fn unchanged_eclipse_gef_dot_font_name_uses_explicit_datatype_providers() {
+-    check_eclipse_gef_dot_font_name(GEF_DOT_FONT_NAME_CUSTOM, false);
++    check_eclipse_gef_dot_font_name(GEF_DOT_FONT_NAME_CUSTOM, true);
+ }
+ 
+ #[allow(dead_code)]
+@@ -3450,7 +3450,7 @@
+ 
+ #[cfg_attr(not(target_arch = "wasm32"), test)]
+ pub fn unchanged_eclipse_gef_dot_font_name_matches_default_xtext_conversion() {
+-    check_eclipse_gef_dot_font_name(GEF_DOT_FONT_NAME_DEFAULT, false);
++    check_eclipse_gef_dot_font_name(GEF_DOT_FONT_NAME_DEFAULT, true);
+ }
+ 
+ #[allow(dead_code)]
+@@ -11182,43 +11182,24 @@
+ 
+ #[cfg_attr(not(target_arch = "wasm32"), test)]
+ pub fn native_v82_object_scalar_assignment_provider_gap() {
+-    let check = |observations: &str, grammars, cases, parse_models| {
+-        let mut observations: Vec<serde_json::Value> = serde_json::from_str(observations).unwrap();
+-        for grammar in &mut observations {
+-            if grammar["pinned_intersect_admission_error"]
+-                == "Explicit conversion registry required"
+-            {
+-                grammar["pinned_intersect_admission_error"] =
+-                    if grammar["grammar"] == "audit.MixedObjectScalar.xtext" {
+-                        "Assignment alternatives have incompatible scalar/model types"
+-                    } else {
+-                        "Grammar assignment conflicts with the imported feature"
+-                    }
+-                    .into();
+-            }
+-        }
+-        check_generated_models(
+-            &serde_json::to_string(&observations).unwrap(),
+-            grammars,
+-            cases,
+-            parse_models,
+-        );
+-    };
+-    check(
++    check_generated_models(
+         include_str!("../../../fixtures/xtext/object-scalar-assignment/observations.json"),
+         6,
+         15,
+         false,
+     );
+-    check(
+-        include_str!(
+-            "../../../fixtures/xtext/object-scalar-assignment/mixed-branches-observations.json"
+-        ),
+-        6,
+-        15,
+-        true,
+-    );
+-    check(
++    let mut mixed: Vec<serde_json::Value> = serde_json::from_str(include_str!(
++        "../../../fixtures/xtext/object-scalar-assignment/mixed-branches-observations.json"
++    ))
++    .unwrap();
++    let incompatible = mixed
++        .iter_mut()
++        .find(|grammar| grammar["grammar"] == "audit.MixedObjectScalar.xtext")
++        .unwrap();
++    incompatible["pinned_intersect_admission_error"] =
++        "Assignment alternatives have incompatible scalar/model types".into();
++    check_generated_models(&serde_json::to_string(&mixed).unwrap(), 6, 15, true);
++    check_generated_models(
+         include_str!("../../../fixtures/xtext/object-scalar-assignment/combined-observations.json"),
+         1,
+         14,
+@@ -11406,7 +11387,7 @@
+         true,
+     );
+     check_opaque_terminals_with_explicit_providers();
+-    check_rule_scoped_opaque_conversion(false);
++    check_rule_scoped_opaque_conversion(true);
+ }
+ 
+ fn check_rule_scoped_opaque_conversion(applied_null_members: bool) {
+@@ -12473,7 +12454,7 @@
+     .unwrap();
+     let mut compared = 0;
+     let mut invalid = 0;
+-    let mut publication_differences = 0;
++    let mut published_repetitions = 0;
+     for observed in observations {
+         let ecore = match observed["id"].as_str().unwrap() {
+             "imported_refs_default_true" => include_str!(
+@@ -12583,50 +12564,28 @@
+                 .iter()
+                 .enumerate()
+                 .any(|(index, target)| targets[..index].contains(target));
+-            let graph = if feature.unique && repeated {
+-                publication_differences += 1;
+-                assert!(analysis.valid_model.is_none(), "{case}");
+-                assert!(
+-                    analysis.diagnostics.iter().any(|diagnostic| diagnostic
+-                        .message
+-                        .contains("Duplicate value: Model.refs")),
+-                    "{case}"
+-                );
+-                project_generated_graph(
+-                    &package.schema,
+-                    analysis
+-                        .recovered
+-                        .as_ref()
+-                        .unwrap()
+-                        .objects
+-                        .iter()
+-                        .map(|object| (object.id(), object.class(), object.values())),
+-                )
+-            } else {
+-                assert!(analysis.diagnostics.is_empty(), "{case}");
+-                project_generated_graph(
+-                    &package.schema,
+-                    analysis
+-                        .valid_model
+-                        .as_ref()
+-                        .unwrap()
+-                        .model
+-                        .elements
+-                        .iter()
+-                        .map(|object| (object.id.as_str(), object.class.as_str(), &object.values)),
+-                )
+-            };
++            if feature.unique && repeated {
++                published_repetitions += 1;
++            }
++            assert!(analysis.diagnostics.is_empty(), "{case}");
++            let graph = project_generated_graph(
++                &package.schema,
++                analysis
++                    .valid_model
++                    .as_ref()
++                    .unwrap()
++                    .model
++                    .elements
++                    .iter()
++                    .map(|object| (object.id.as_str(), object.class.as_str(), &object.values)),
++            );
+             assert_eq!(json!(graph), *expected, "{case}");
+             let direct = intersect_text::evaluate_with_limits(
+                 &package,
+                 std::slice::from_ref(&source),
+                 EvaluationLimits::workbench(),
+             );
+-            assert_eq!(
+-                direct.diagnostics.is_empty(),
+-                !(feature.unique && repeated),
+-                "{case}"
+-            );
++            assert!(direct.diagnostics.is_empty(), "{case}");
+             let graph = project_generated_graph(
+                 &package.schema,
+                 direct
+@@ -12654,7 +12613,7 @@
+             compared += 1;
+         }
+     }
+-    assert_eq!((compared, invalid, publication_differences), (12, 6, 4));
++    assert_eq!((compared, invalid, published_repetitions), (12, 6, 4));
+ }
+ 
+ #[cfg_attr(not(target_arch = "wasm32"), test)]

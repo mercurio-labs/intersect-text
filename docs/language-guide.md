@@ -62,6 +62,66 @@ The independent native/WASM consumer and integration controls exercise these
 paths. Their test sources remain in this baseline; qualification must be rerun
 on the final pair. Browser archive/save/reopen workflows are a separate gate.
 
+The explicit guarded compilation and draft preparation APIs accept `NativeV80`
+and `NativeV82`. Guarded prediction checks deferred decisions against the actual
+input within the caller's limits. The prepared definition and its trusted host
+cache retain the selected profile. The existing `ordinary::load_from_pack`
+recipe expects `NativeV80`.
+
+Use `ordinary::prepare_with_generator_options` to inspect an ordinary NativeV82
+grammar with explicit keyword case, parser lookahead, and backtracking settings.
+These settings apply to inherited rules and parameter specializations. Draft
+execution uses the prepared prediction, and a trusted ordinary host cache
+retains it together with its generator settings.
+
+For a borrowed ordinary definition whose grammar returns imported `EObject`,
+call `ordinary::resolve_materialized_types` and retain the result in the
+recipe's `materialized_types` before preparation. This uses the same source
+resolution as executable compilation and preserves an explicit type selection.
+
+`InferenceRequest::validate_grammar` checks NativeV82 declarative admission,
+including inferred types, parameter expansion, grammar assignments, and
+parser prediction. It reports grammar diagnostics using authored sources.
+Use `compile_with_selected_profile` to check model behavior and produce an
+executable language.
+
+In NativeV82 inference, a grammar can use an imported metamodel as its entry
+without a `generate` declaration. The first parser rule's resolved class
+selects the exact imported source and namespace. Recompilation retains that
+selection through the original source dependencies. With a Model build that
+supports additional runtime source roots, grammar imports can select sibling
+packages outside the entry metamodel's structural dependency graph.
+
+`NativeV82` applies the default Xtext `ID` converter to matching identifier
+assignments and references. A spelling such as `^state` contributes the value
+`state`, and source locations still cover the complete token.
+
+Explicit cross-reference spellings can use a keyword such as `[Item|'default']`
+or a non-fragment EString rule such as `[Item|STRING]`. The shared parser uses
+the keyword or converted rule value for linking and retains the source span for
+diagnostics and document correspondence. To match digits in a reference, use
+an EString datatype rule that calls `INT`. Its default value preserves leading
+zeroes in the reference name.
+
+An unassigned datatype fragment can consume syntax in an object rule or
+contribute raw token text to an enclosing datatype rule. The enclosing
+rule applies its converter to the combined text. The fragment may match
+empty input. Direct assignments still require a non-fragment value rule.
+NativeV82 can infer the return type of a fragment from its body and calls.
+An implicit object fragment in an imported metamodel resolves its rule name
+through an unaliased import.
+In ordinary NativeV82 compilation, a wildcard fragment declared as
+`fragment Naming *` can write to the current object of each compatible caller.
+See the [generated Xtext comparison](../fixtures/xtext/datatype-fragments/README.md).
+
+`NativeV82` also admits recursive datatype rules through the shared
+left-recursion and prediction checks. Runtime nesting and work limits still
+apply. An empty match leaves its assigned attribute or reference unset.
+Nested numeric, Boolean, and enum-valued parser rules contribute their raw
+token text to the enclosing datatype rule, which applies its own converter.
+Calling an enum declaration from a datatype body is a grammar error.
+See the [Java replay cases](../fixtures/xtext/datatype-rules/README.md).
+
 ## Signatures and serialized packages
 
 `Package`, `BundleCompilation` and `XtextInferenceInputs` are data contracts.
@@ -117,6 +177,13 @@ the exact bundle to the compiler. Replayed source must agree with the recorded
 identity; deserialized derived metadata alone does not establish executable
 support.
 
+In NativeV82, an unqualified classifier name uses the declaring grammar's
+unaliased metamodel declarations. An implicit object or enum return reuses an
+existing classifier in that scope. Otherwise it can introduce a classifier in
+the grammar's unaliased generated package. Qualify a classifier name with an
+alias declared in that grammar. Calls to inherited rules retain the classifier
+identities from their declaring grammar.
+
 Inference produces model definitions for admitted grammar forms. Generated
 previews are outputs, not replacements for the authoritative input grammar.
 Retain the original inference request when saving projects or rebuilding after
@@ -128,6 +195,49 @@ and full language qualification are separate capabilities.
 `Source` pairs a logical URI with its text. Evaluation constructs models, links
 references and reports diagnostics under the selected policies. Use prepared
 document APIs when locations, syntax recovery and subsequent edits matter.
+
+`DocumentLanguage::analyze_sources_with_string_rules` accepts an explicit
+language-owned `StringRuleConversion` for committed string datatype rules.
+Use the grammar's retained declaration identity to select rules. Returning
+`None` keeps the standard conversion for that rule.
+
+For an opaque NativeV82 datatype, implement `nominal_rule_spelling` on the
+same capability. It receives the committed rule's symbol, its retained
+grammar, and the exact datatype declaration. Return a spelling the
+registered datatype provider can parse, or `None` to keep the input
+spelling. The registry binds and validates the stored value. A containing
+string rule still reads the original spelling of its children.
+An explicitly assigned parser rule that matches no input passes an empty
+spelling. A provider error at that call produces a zero-width diagnostic.
+
+To use Xtext's defaults for effective `ID`, `STRING`, and `INT` rules
+with serializable opaque returns, pass
+`rule_conversion::XtextOpaqueDefaults::new(package, registry)` to the same
+analysis entry point. Use that registry in `DocumentServices` too.
+The adapter selects rules from the package's retained declarations and
+their compiler-generated specializations. For saved packages, create the
+adapter from `DocumentLanguage::package()` after preparation has rebuilt
+the grammar from retained sources.
+For parser-rule and terminal-rule assignments into a generic datatype, register the destination's
+exact application. `nominal_spelling_for_type` gives custom converters the
+same runtime datatype, including the application.
+
+For compact evaluation of the default entry, pass the adapter and registry
+to `evaluate_stored_with_string_rules`. It returns the frozen store and
+evaluation diagnostics. Use document analysis when you need syntax recovery
+or source snapshots.
+
+`DocumentLanguage::analyze_sources_with_background` accepts a validated
+frozen model of resources such as a standard library. The background schema
+must match the language, and input URIs must be distinct from its resources.
+The linking policy can see the background objects. Document snapshots cover
+the supplied texts.
+
+A language-owned `ReferenceCandidates` resolver can implement
+`candidates_with_authored_references` to inspect other active parse-stage
+references during linking. The borrowed lookup exposes their original ranges
+and converted names before target selection, independent of resolution order.
+Lookups share the resolver's query budget.
 
 Check diagnostics before treating a result as a valid model. Unresolved or
 ambiguous references, unsupported syntax and exhausted work limits need distinct

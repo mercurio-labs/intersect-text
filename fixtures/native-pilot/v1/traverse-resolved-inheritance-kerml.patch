@@ -1,0 +1,28 @@
+--- a/crates/intersect-kerml/semantics/kerml-validation.rcore
++++ b/crates/intersect-kerml/semantics/kerml-validation.rcore
+@@ -1550,11 +1550,12 @@
+ // library defaults (`library_general`) unless one of those already
+ // specializes them (TypeAdapter.removeUnnecessaryImplicitGeneralTypes); and
+ // for a feature chain its last chaining feature. Semantic metadata base
+-// types are not added.
++// types are not added. Unresolved generals have no inherited members or
++// outgoing inheritance edges in the partial validation view.
+ fn inheritance_generals(t:k.Type)->Sequence<k.Type> {
+-  let original = conjugation_originals(t);
+-  let explicit = explicit_generals(t);
+-  let chained = last_chained(t);
++  let original = conjugation_originals(t).reject(|g| isUnresolved(g));
++  let explicit = explicit_generals(t).reject(|g| isUnresolved(g));
++  let chained = last_chained(t).reject(|g| isUnresolved(g));
+   if original.notEmpty() { original.concat(explicit).concat(chained) } else {
+     let computed = match asType::<k.Feature>(t) {
+       Some(f) => computed_redefined(f).selectByKind::<k.Type>(),
+@@ -1562,7 +1563,7 @@
+     };
+     let others = explicit
+       .concat(resolution.binary_library(t).selectByKind::<k.Type>().reject(|g| g == t))
+-      .concat(computed);
++      .concat(computed).reject(|g| isUnresolved(g));
+     others.concat(library_general(t, others)).concat(chained)
+   }
+ }

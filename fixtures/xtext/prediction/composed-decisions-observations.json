@@ -1,0 +1,851 @@
+[
+  {
+    "grammar": "audit.RuntimeMatrixSequenceChoice.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixSequenceChoice with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:SequenceChoice\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: ('begin' x=ID? 'left' | 'begin' x=ID? 'right') 'end';\n",
+    "cases": [
+      {
+        "text": "begin left end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "begin right end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "begin n left end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SequenceChoice#//Model",
+            "values": {
+              "x": "n"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "begin n right end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SequenceChoice#//Model",
+            "values": {
+              "x": "n"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "begin n end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'begin'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixCallChoice.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixCallChoice with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CallChoice\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: Left | Right;\nLeft returns Model: 'begin' x=ID? 'left' 'end';\nRight returns Model: 'begin' x=ID? 'right' 'end';",
+    "cases": [
+      {
+        "text": "begin left end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "begin right end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "begin n left end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallChoice#//Model",
+            "values": {
+              "x": "n"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "begin n right end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CallChoice#//Model",
+            "values": {
+              "x": "n"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "begin n end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'begin'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixAlternatingPrefix.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixAlternatingPrefix with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:AlternatingPrefix\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: ('start' first+=ID 'a')* 'start' last=ID 'b';\n",
+    "cases": [
+      {
+        "text": "start z b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:AlternatingPrefix#//Model",
+            "values": {
+              "first": [],
+              "last": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x a start z b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:AlternatingPrefix#//Model",
+            "values": {
+              "first": [
+                "x"
+              ],
+              "last": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x a start y a start z b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:AlternatingPrefix#//Model",
+            "values": {
+              "first": [
+                "x",
+                "y"
+              ],
+              "last": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start z",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:AlternatingPrefix#//Model",
+            "values": {
+              "first": [],
+              "last": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'b'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixCoupledOptional.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixCoupledOptional with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CoupledOptional\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: ('start' first=ID)? ('start' second=ID 'next')? 'end';\n",
+    "cases": [
+      {
+        "text": "end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CoupledOptional#//Model",
+            "values": {
+              "first": "x",
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x next end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CoupledOptional#//Model",
+            "values": {
+              "first": null,
+              "second": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x start y next end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CoupledOptional#//Model",
+            "values": {
+              "first": "x",
+              "second": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x next",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CoupledOptional#//Model",
+            "values": {
+              "first": null,
+              "second": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'end'",
+            "utf16_start": 8,
+            "utf16_end": 12
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixCoupledMandatory.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixCoupledMandatory with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CoupledMandatory\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: ('start' first=ID)? ('start' second=ID 'next') 'end';\n",
+    "cases": [
+      {
+        "text": "start x next end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CoupledMandatory#//Model",
+            "values": {
+              "first": null,
+              "second": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x start y next end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CoupledMandatory#//Model",
+            "values": {
+              "first": "x",
+              "second": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start y end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CoupledMandatory#//Model",
+            "values": {
+              "first": null,
+              "second": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'next' at 'end'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'start'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixOverlapSemanticCall.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixOverlapSemanticCall with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:OverlapSemanticCall\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: ('flag' name=Name 'start' value='a' | 'flag' name=Name 'end' value='b');\nName returns ecore::EString: ID ('/' ID)*;",
+    "cases": [
+      {
+        "text": "flag x start a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OverlapSemanticCall#//Model",
+            "values": {
+              "name": "x",
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "flag x end b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:OverlapSemanticCall#//Model",
+            "values": {
+              "name": "x",
+              "value": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "flag x start b",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OverlapSemanticCall#//Model",
+            "values": {
+              "name": "x",
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'b' expecting 'a'",
+            "utf16_start": 13,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "flag x end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:OverlapSemanticCall#//Model",
+            "values": {
+              "name": "x",
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'b'",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixHiddenCalls.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixHiddenCalls with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:HiddenCalls\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: ('start' left=Left 'left' | 'start' right=Right 'right') 'end';\nLeft returns ecore::EString hidden(WS): ID;\nRight returns ecore::EString: ID;",
+    "cases": [
+      {
+        "text": "start a left end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:HiddenCalls#//Model",
+            "values": {
+              "left": "a",
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a right end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:HiddenCalls#//Model",
+            "values": {
+              "left": null,
+              "right": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a /* c */ left end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:HiddenCalls#//Model",
+            "values": {
+              "left": "a",
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a /* c */ right end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:HiddenCalls#//Model",
+            "values": {
+              "left": null,
+              "right": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start /* c */ a right end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:HiddenCalls#//Model",
+            "values": {
+              "left": null,
+              "right": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixGuardedCalls.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixGuardedCalls with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:GuardedCalls\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: (=>('start' first=ID ('tail' 'a')?) 'end' | 'start' second=ID 'tail' 'b' 'end');\n",
+    "cases": [
+      {
+        "text": "start x end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:GuardedCalls#//Model",
+            "values": {
+              "first": "x",
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x tail a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:GuardedCalls#//Model",
+            "values": {
+              "first": "x",
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x tail b end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:GuardedCalls#//Model",
+            "values": {
+              "first": null,
+              "second": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x b end",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'start'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixEofEmptyGuard.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixEofEmptyGuard with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:EofEmptyGuard\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: =>('start' named=ID?) | 'start' numeral=INT;\n",
+    "cases": [
+      {
+        "text": "start",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:EofEmptyGuard#//Model",
+            "values": {
+              "named": "a",
+              "numeral": 0
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start 5",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:EofEmptyGuard#//Model",
+            "values": {
+              "named": null,
+              "numeral": 5
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start a 5",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:EofEmptyGuard#//Model",
+            "values": {
+              "named": "a",
+              "numeral": 0
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '5' expecting EOF",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixUnorderedSharedPrefix.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixUnorderedSharedPrefix with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:UnorderedSharedPrefix\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: (('start' a=ID 'left') & ('start' b=ID 'right')) 'end';\n",
+    "cases": [
+      {
+        "text": "start x left start y right end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:UnorderedSharedPrefix#//Model",
+            "values": {
+              "a": "x",
+              "b": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x right start y left end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:UnorderedSharedPrefix#//Model",
+            "values": {
+              "a": "y",
+              "b": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x left end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:UnorderedSharedPrefix#//Model",
+            "values": {
+              "a": "x",
+              "b": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "rule ruleModel failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getModelAccess().getUnorderedGroup_0())}?",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "start x left start y left end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:UnorderedSharedPrefix#//Model",
+            "values": {
+              "a": "x",
+              "b": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "rule ruleModel failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getModelAccess().getUnorderedGroup_0())}?",
+            "utf16_start": 13,
+            "utf16_end": 18
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixChoiceHiddenAfterShared.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixChoiceHiddenAfterShared with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ChoiceHiddenAfterShared\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: ('key' | 'flag') (arg=Scope suffix='end' | arg=ID suffix='next');\nScope returns ecore::EString hidden(WS): ID;",
+    "cases": [
+      {
+        "text": "key x end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ChoiceHiddenAfterShared#//Model",
+            "values": {
+              "arg": "x",
+              "suffix": "end"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "key x next",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ChoiceHiddenAfterShared#//Model",
+            "values": {
+              "arg": "x",
+              "suffix": "next"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "flag x end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ChoiceHiddenAfterShared#//Model",
+            "values": {
+              "arg": "x",
+              "suffix": "end"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "flag x next",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ChoiceHiddenAfterShared#//Model",
+            "values": {
+              "arg": "x",
+              "suffix": "next"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "key x /*c*/ next",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ChoiceHiddenAfterShared#//Model",
+            "values": {
+              "arg": "x",
+              "suffix": "next"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.RuntimeMatrixInterleavedRepeat.xtext",
+    "inference": true,
+    "source": "grammar audit.RuntimeMatrixInterleavedRepeat with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:InterleavedRepeat\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: ('start' first+=ID 'inner' | 'start' second+=ID 'other')* 'start' last=ID 'stop';\n",
+    "cases": [
+      {
+        "text": "start x stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:InterleavedRepeat#//Model",
+            "values": {
+              "first": [],
+              "second": [],
+              "last": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x inner start y stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:InterleavedRepeat#//Model",
+            "values": {
+              "first": [
+                "x"
+              ],
+              "second": [],
+              "last": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x other start y inner start z stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:InterleavedRepeat#//Model",
+            "values": {
+              "first": [
+                "y"
+              ],
+              "second": [
+                "x"
+              ],
+              "last": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start x inner start y end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:InterleavedRepeat#//Model",
+            "values": {
+              "first": [
+                "x"
+              ],
+              "second": [],
+              "last": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'stop'",
+            "utf16_start": 22,
+            "utf16_end": 25
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  }
+]

@@ -1,0 +1,101 @@
+--- a/crates/intersect-kerml/src/frozen_load.rs
++++ b/crates/intersect-kerml/src/frozen_load.rs
+@@ -710,10 +710,17 @@
+                     )
+                 })
+                 .collect();
++            let feature = metamodel.class("https://www.omg.org/spec/SysML/20250201#//Feature");
++            let proxy_defaults: Vec<_> =
++                ["isUnique", "isConstant", "isVariable", "isEnd", "direction"]
++                    .into_iter()
++                    .filter_map(|name| feature.and_then(|class| metamodel.feature(class, name)))
++                    .collect();
+             let outcome = resolvers.visit_declared_proxy_checks(
+                 view,
+                 objects,
+                 &defaults,
++                &proxy_defaults,
+                 |object, binding, result| {
+                     let span = view.span(object).filter(|(start, end)| start < end);
+                     let locate = |diagnostic| LoadDiagnostic {
+--- a/crates/intersect-kerml/semantics/kerml-validation.rcore
++++ b/crates/intersect-kerml/semantics/kerml-validation.rcore
+@@ -164,7 +164,7 @@
+     _ => Some(s.specific)
+   };
+ 
+-fn general_of(s:k.Specialization)->k.Type =
++pub fn general_of(s:k.Specialization)->k.Type =
+   match s {
+     p: k.ConjugatedPortTyping => p.conjugatedPortDefinition,
+     t: k.FeatureTyping => t.type,
+@@ -1914,7 +1914,7 @@
+     && first_chaining_of(f).forAll(|c| featuring_known(c, depth + 1));
+ 
+ fn own_featuring_known(f:k.Feature)->Bool =
+-  if in_library(f) { false } else {
++  if !isUnresolved(f) && in_library(f) { false } else {
+     if has_owning_type(f) { true } else {
+       if oclIsKindOf::<k.Connector>(f) || oclIsKindOf::<k.Expression>(f) { false } else {
+         match container::<k.Membership>(f) {
+--- a/crates/intersect-kerml/semantics/sysml-validation.rcore
++++ b/crates/intersect-kerml/semantics/sysml-validation.rcore
+@@ -3,6 +3,7 @@
+ import model "https://www.omg.org/spec/SysML/20250201" as k;
+ import package intersect.kerml.implicitGeneralizations version "1" as implicit;
+ import package intersect.kerml.nameResolution version "1" as resolution;
++import package intersect.kerml.validation version "1" as kerml;
+ 
+ // SysML validation rules, ported from the Pilot's SysMLValidator
+ // (org.omg.sysml.xtext/src/org/omg/sysml/xtext/validation/SysMLValidator.xtend
+@@ -91,23 +92,26 @@
+ // owned specialization of a variation whose general is a variation. The
+ // Pilot reports it on the specialization with the feature `general`.
+ fn variation_specialization(s:k.Specialization)->Sequence<Issue> =
+-  if !is_variation(s.general) { [] } else {
+-    match container::<k.Definition>(s) {
+-      Some(d) => if d.isVariation {
+-        [issue_rule("error", "validateDefinitionVariationSpecialization",
++  match container::<k.Definition>(s) {
++    Some(d) => if d.isVariation && specializes_variation(s) {
++      [issue_rule("error", "validateDefinitionVariationSpecialization",
++        "A variation must not specialize another variation.", "general",
++        "SysML.checkDefinition.INVALID_DEFINITION_VARIATION_SPECIALIZATION")]
++    } else { [] },
++    None => match container::<k.Usage>(s) {
++      Some(u) => if u.isVariation && specializes_variation(s) {
++        [issue_rule("error", "validateUsageVariationSpecialization",
+           "A variation must not specialize another variation.", "general",
+-          "SysML.checkDefinition.INVALID_DEFINITION_VARIATION_SPECIALIZATION")]
++          "SysML.checkUsage.INVALID_USAGE_VARIATION_SPECIALIZATION")]
+       } else { [] },
+-      None => match container::<k.Usage>(s) {
+-        Some(u) => if u.isVariation {
+-          [issue_rule("error", "validateUsageVariationSpecialization",
+-            "A variation must not specialize another variation.", "general",
+-            "SysML.checkUsage.INVALID_USAGE_VARIATION_SPECIALIZATION")]
+-        } else { [] },
+-        None => []
+-      }
+-    }
+-  };
++      None => []
++    }
++  };
++
++fn specializes_variation(s:k.Specialization)->Bool {
++  let general = kerml.general_of(s);
++  !isUnresolved(general) && is_variation(general)
++}
+ 
+ // SysMLValidator.isVariation.
+ fn is_variation(t:k.Type)->Bool =
+@@ -1248,7 +1252,7 @@
+   if frontier.isEmpty() || depth > 64 { seen } else {
+     let known = seen.concat(frontier);
+     let next = Sequence(frontier.flatMap(|g| typing_features(g)).distinct()
+-      .reject(|g| known.contains(g)));
++      .reject(|g| isUnresolved(g) || known.contains(g)));
+     typing_closure(next, known, depth + 1)
+   };
+ 

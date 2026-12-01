@@ -3,8 +3,9 @@
 mod analysis_work_budget;
 pub use analysis_work_budget::GrammarAnalysisWorkBudget;
 
-mod actions;
+pub(crate) mod actions;
 mod explicit_calls;
+pub(crate) use explicit_calls::qualified_grammar_matches;
 mod first_sets;
 mod follow_prefix_diagnostic;
 pub use first_sets::prefix_capture::{PrefixCallFact, PrefixSeparation, SourcePrefixInspection};
@@ -13,7 +14,9 @@ pub use follow_prefix_diagnostic::{
     SourcePrefixDiagnostic, SourcePrefixDiagnosticRecord,
 };
 mod sources;
-pub(crate) use sources::compile_sources_with_package_imports_prediction_policy;
+pub(crate) use sources::{
+    SourceAdmissionFailure, compile_sources_with_package_imports_prediction_policy,
+};
 pub use sources::{
     compile_sources_with_package_imports_prefix_inspected,
     compile_sources_with_package_imports_prefix_inspected_frontier_selected_pool,
@@ -24,7 +27,13 @@ pub use sources::{
     SourceLimits, compile_sources, compile_sources_with_limits,
     compile_sources_with_settings_and_limits, source_reference_context_requirement,
 };
+mod guarded_repeat;
 mod unordered;
+pub(crate) use unordered::required_state as is_required_unordered_state;
+pub(crate) use unordered::{
+    compact_member_optional, compact_member_prefix, compact_rule as is_compact_unordered_rule,
+    compact_uses_branching,
+};
 /// Naming observation over freshly source-rebuilt scaffolding, never authority.
 pub(crate) fn is_generated_unordered_rule(name: &str) -> bool {
     unordered::generated(name)
@@ -41,6 +50,7 @@ mod nullable_repetition;
 pub use nullable_repetition::{
     QualifiedNullableDecision, QualifiedNullableFullRepeat, QualifiedNullableKeywordOptional,
 };
+mod keyword_case;
 mod keywords;
 mod lexer_prediction;
 mod parser_prediction;
@@ -57,9 +67,11 @@ pub use parser_prediction::{
     RuntimePredictionMemoMode, RuntimePredictionMemoStats, RuntimePredictionSource,
     RuntimeWorkGeometry, SavedRuntimeAdmission, ViabilityKey,
 };
+pub(crate) use parser_prediction::{NullableCallChoice, ScopeCache};
 mod terminals;
 use intersect_model::definitions::model_definition::ReferenceContextTransaction;
 use intersect_model::definitions::model_definition::StructureContext;
+use intersect_model::definitions::scalars::Builtin;
 use intersect_model::definitions::schema::Diagnostic;
 use intersect_model::definitions::schema::Schema;
 pub use keywords::PunctuationKeywords;
@@ -68,11 +80,23 @@ pub use lexer_prediction::{Alternative as LexicalAlternative, LexerPrediction};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+/// Runtime parser-generator options for explicitly configured NativeV82 source.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct GeneratorOptions {
+    pub case_insensitive_keywords: bool,
+    pub parser_backtracking: bool,
+    /// Maximum tokens read to distinguish alternatives. Zero uses the default.
+    pub parser_lookahead: Option<u32>,
+}
+
 /// Checked compiler context; never reconstructed from a reduced runtime schema.
 #[derive(Default)]
 pub struct PackageImports<'policy> {
     /// Explicit generated-source frontend only; ordinary profiles keep rejecting generate.
     pub(crate) inferred_headers: bool,
+    pub(crate) case_insensitive_keywords: bool,
+    pub(crate) parser_backtracking: bool,
+    pub(crate) parser_lookahead: Option<u32>,
     /// Fresh language inference supplied by exact grammar source, never a reduced schema.
     pub(crate) inferred_rules: BTreeMap<String, BTreeMap<String, (String, String)>>,
     /// Exact producer identities checked by the in-process source-program bridge.
@@ -89,11 +113,17 @@ pub struct PackageImports<'policy> {
     /// Explicit grammar-analysis work grant copied onto every parsed grammar.
     /// Defaults to `GrammarAnalysisWorkBudget::default()`.
     pub work_budget: GrammarAnalysisWorkBudget,
+    pub(crate) scalar_conversions:
+        Option<&'policy intersect_model::definitions::conversion::ConversionRegistry<'policy>>,
 }
 #[cfg(test)]
 #[path = "grammar/backend_test_support.rs"]
 pub(crate) mod backend_test_support;
-pub use terminals::{Expression as TerminalExpression, Operation as TerminalOperation, Terminal};
+pub(crate) use terminals::TerminalFailure;
+pub use terminals::{
+    ExpectedSet as LexicalExpectedSet, Expression as TerminalExpression,
+    Operation as TerminalOperation, Terminal,
+};
 
 /// Explicit language-capability contract. Retained grammars require this field.
 /// New compilation requests default to the bounded workbench capability policy.
@@ -292,6 +322,10 @@ pub enum Profile {
     NativeV82,
 }
 impl Profile {
+    pub(crate) fn supports_guarded_runtime(self) -> bool {
+        matches!(self, Self::NativeV80 | Self::NativeV82)
+    }
+
     pub fn has_builtin_scalar_returns(self) -> bool {
         matches!(self, Self::NativeV81 | Self::NativeV82)
     }
@@ -2104,6 +2138,13 @@ pub struct Grammar {
     /// compiler context like `call_depth`; not part of the grammar's own data.
     #[serde(skip)]
     pub(crate) analysis_work_budget: GrammarAnalysisWorkBudget,
+    /// Generator option for source-authoritative replay, like the profile.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub(crate) case_insensitive_keywords: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub(crate) parser_backtracking: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) parser_lookahead: Option<u32>,
     /// Original parameterized declarations; named no-argument entries stay explicit.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub parameterized_rules: BTreeSet<String>,
@@ -2113,6 +2154,8 @@ pub struct Grammar {
     /// Required executable contracts; serialization does not install providers.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub computed_settings: Vec<intersect_model::definitions::setting::ComputedSettingContract>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) assignment_conversions: BTreeMap<String, AssignmentConversion>,
     pub profile: Profile,
     pub name: String,
     pub entry: String,
@@ -2124,6 +2167,9 @@ pub struct Grammar {
     pub hidden: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lexical_prediction: Option<LexerPrediction>,
+    /// Token identities shared by parser keywords and literal terminal rules.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) keyword_aliases: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parser_prediction: Option<ParserPrediction>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -2135,6 +2181,12 @@ pub struct Grammar {
     pub shadowed_declarations:
         BTreeMap<String, Vec<intersect_model::definitions::bundle::SourceSpan>>,
 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(crate) struct AssignmentConversion {
+    pub contract: intersect_model::definitions::conversion::ConversionContract,
+    pub sources: Vec<Builtin>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Datatype {
     EString,
@@ -2147,6 +2199,26 @@ pub enum Datatype {
     /// NativeV81: one of the already-shared Ecore scalar codecs.
     Builtin(intersect_model::definitions::scalars::Builtin),
 }
+
+impl Datatype {
+    pub(crate) fn is_builtin_character(self) -> bool {
+        use intersect_model::definitions::scalars::Builtin;
+        matches!(
+            self,
+            Self::Builtin(Builtin::EChar | Builtin::ECharacterObject)
+        )
+    }
+}
+
+/// Standard conversion selected by the authored name of a datatype parser rule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StandardDatatypeConverter {
+    Identifier,
+    QuotedString,
+    Integer,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Rule {
     /// Explicit contextual hidden terminals; None inherits the actual caller policy.
@@ -2155,13 +2227,25 @@ pub struct Rule {
     /// Keyword spellings bound to exact imported enum literal identities.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub enum_literals: BTreeMap<String, intersect_model::definitions::enums::EnumValue>,
+    /// Exact keyword bindings whose spelling is not a Unicode scalar string.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub enum_unit_literals: Vec<(Vec<u16>, intersect_model::definitions::enums::EnumValue)>,
     /// Return type omitted in a profile that performs upstream-style inference.
     #[serde(default, skip_serializing_if = "is_false")]
     pub inferred_return: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub override_declared: bool,
+    /// Rebuilt from qualified calls in authored Boolean parameter contexts.
+    #[serde(skip)]
+    pub specialized_entry: bool,
+    /// Authored request to include this rule's object type in a resource index.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub exported: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub datatype: Option<Datatype>,
+    /// Named conversion retained when parameter lowering renames this rule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub specialized_converter: Option<StandardDatatypeConverter>,
     /// Retained checked nominal return; observation alone is never provider authority.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nominal_return: Option<intersect_model::definitions::resources::DeclarationId>,
@@ -2170,14 +2254,38 @@ pub struct Rule {
     /// A caller-owned fragment with no declared return classifier.
     #[serde(default, skip_serializing_if = "is_false")]
     pub wildcard: bool,
+    /// The fixed runtime key, when present. An empty key on a nominal rule
+    /// leaves selection of a closed application to the assignment.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub class: String,
     pub body: Expr,
 }
-fn is_false(value: &bool) -> bool {
+pub(crate) fn is_false(value: &bool) -> bool {
     !value
 }
 impl Rule {
+    pub(crate) fn uses_destination_datatype(&self) -> bool {
+        self.datatype == Some(Datatype::Nominal) && self.class.is_empty()
+    }
+
+    pub(crate) fn is_enum_declaration(&self) -> bool {
+        !self.enum_literals.is_empty() || !self.enum_unit_literals.is_empty()
+    }
+
+    pub(crate) fn enum_values(
+        &self,
+    ) -> impl Iterator<Item = &intersect_model::definitions::enums::EnumValue> {
+        self.enum_literals
+            .values()
+            .chain(self.enum_unit_literals.iter().map(|(_, value)| value))
+    }
+    pub(crate) fn is_authored_datatype_fragment(&self, profile: Profile, name: &str) -> bool {
+        profile == Profile::NativeV82
+            && self.fragment
+            && self.datatype.is_some()
+            && !unordered::generated(name)
+    }
+
     pub fn has_current_actions(&self) -> bool {
         actions::has_capture(&self.body)
     }
@@ -2400,7 +2508,13 @@ fn forwarding_count(expr: &Expr, grammar: &Grammar) -> Option<usize> {
     }
     match &expr.kind {
         Kind::SyntacticPredicate(value) => forwarding_count(value, grammar),
-        Kind::Literal(_) => Some(0),
+        Kind::Literal(_) | Kind::UnitLiteral(_) => Some(0),
+        Kind::Call(name)
+            if grammar.profile == Profile::NativeV82
+                && is_unassigned_scalar_call(name, grammar) =>
+        {
+            Some(0)
+        }
         Kind::Call(name) => grammar
             .rules
             .get(name)
@@ -2450,8 +2564,18 @@ pub enum Kind {
         many: bool,
     },
     Literal(String),
+    /// A parser keyword whose UTF-16 spelling includes an isolated unit.
+    UnitLiteral(Vec<u16>),
     Call(String),
     Reference(String),
+    KeywordReference {
+        target: String,
+        text: String,
+    },
+    UnitKeywordReference {
+        target: String,
+        units: Vec<u16>,
+    },
     ScalarReference {
         target: String,
         rule: String,
@@ -2576,9 +2700,43 @@ pub fn lex_borrowed_with_prediction<'a>(
             hidden,
             prediction,
             syntax: false,
+            native_v82: false,
         },
+        None,
         work,
     )
+    .map(|scanned| scanned.tokens)
+}
+
+pub(crate) type LexicalDiagnostic = (std::ops::Range<usize>, String);
+
+pub(crate) fn lex_borrowed_for_grammar<'a>(
+    source: &'a str,
+    token_limit: Option<usize>,
+    keywords: Option<&PunctuationKeywords>,
+    grammar: &Grammar,
+    diagnostics: &mut Vec<LexicalDiagnostic>,
+    work: &mut Option<usize>,
+) -> Result<Vec<Token<Cow<'a, str>>>, LexicalDiagnostic> {
+    scan(
+        source,
+        token_limit,
+        LexicalPolicy {
+            keywords,
+            terminals: Some(&grammar.terminals),
+            hidden: if grammar.profile.has_scoped_hidden_tokens() {
+                Some(&[])
+            } else {
+                grammar.hidden.as_deref()
+            },
+            prediction: grammar.lexical_prediction.as_ref(),
+            syntax: false,
+            native_v82: grammar.profile == Profile::NativeV82,
+        },
+        Some(diagnostics),
+        work,
+    )
+    .map_err(|(at, error)| (at..at + 1, error))
     .map(|scanned| scanned.tokens)
 }
 
@@ -2630,52 +2788,157 @@ impl LexemeMemo {
     }
 }
 
+enum PredictedLexeme {
+    Matched {
+        index: usize,
+        length: usize,
+    },
+    Rejected {
+        length: usize,
+        failure: TerminalFailure,
+    },
+}
+
+#[allow(clippy::type_complexity)] // Shares the document lexer's token and failure result shape.
+fn match_keyword_units(
+    prediction: &LexerPrediction,
+    mut input: impl Iterator<Item = u16>,
+    keyword: impl Iterator<Item = u16> + Clone,
+    index: usize,
+) -> (
+    Option<usize>,
+    usize,
+    Option<(terminals::TerminalFailure, Option<usize>)>,
+) {
+    for (offset, expected) in keyword.clone().enumerate() {
+        let actual = input.next();
+        let (lower, upper) = prediction.keyword_unit_variants(expected);
+        if !matches!(actual, Some(unit) if unit == lower || unit == upper) {
+            return (
+                None,
+                offset + usize::from(actual.is_some()),
+                Some((
+                    terminals::TerminalFailure {
+                        utf16_offset: offset,
+                        expected: (lower == upper).then_some(lower),
+                        expected_set: (lower != upper).then_some(LexicalExpectedSet::Alternatives),
+                        expected_eof: false,
+                        early_exit: false,
+                        actual,
+                    },
+                    Some(index),
+                )),
+            );
+        }
+    }
+    (Some(index), keyword.count(), None)
+}
+
 fn predicted_lexeme<'program>(
-    source: &str,
-    start: usize,
+    input: &str,
     terminals: Option<&'program BTreeMap<String, Terminal>>,
     initial: &mut lexer_prediction::ReusableLexicalInitial<'_>,
     terminal_initials: &terminals::ReusableTerminalPredictions<'program>,
     memo: &mut LexemeMemo,
     work: &mut Option<usize>,
-) -> Result<Option<(usize, usize)>, (usize, String)> {
+    compact_diagnostics: bool,
+) -> Result<PredictedLexeme, String> {
     let prediction = initial.program();
     // A step budget must receive every canonical debit.
     let memoizable = work.is_none();
-    if memoizable && let Some((index, length)) = memo.get(&source.as_bytes()[start..]) {
-        return Ok(Some((index, start + length)));
+    if memoizable && let Some((index, length)) = memo.get(input.as_bytes()) {
+        return Ok(PredictedLexeme::Matched { index, length });
     }
-    let (selected, predicted) = initial
-        .predict_document_observed(&source[start..], work)
-        .map_err(|e| (start, e))?;
-    let lexer_prediction::LexicalDecision::Selected(index) = selected else {
-        return Ok(None);
-    };
-    let (end, matched) = match prediction.alternative(index).map_err(|e| (start, e))? {
-        LexicalAlternative::Terminal(name) => {
-            let (length, observed) = terminals
-                .and_then(|v| v.get(name))
-                .ok_or_else(|| (start, "Missing predicted terminal".into()))?
-                .match_len_reusing_observed(&source[start..], terminal_initials, work)
-                .map_err(|e| (start, e))?;
-            (start + length, observed)
+    let (selected, predicted) = initial.predict_document_observed(input, work)?;
+    let index = match selected {
+        lexer_prediction::LexicalDecision::Selected(index) => index,
+        lexer_prediction::LexicalDecision::Unselected {
+            utf16_lookahead,
+            unit,
+        } if compact_diagnostics => {
+            return Ok(PredictedLexeme::Rejected {
+                length: input.chars().next().map_or(0, char::len_utf8),
+                failure: TerminalFailure {
+                    utf16_offset: utf16_lookahead,
+                    actual: unit,
+                    expected: None,
+                    expected_set: None,
+                    expected_eof: false,
+                    early_exit: false,
+                },
+            });
         }
-        LexicalAlternative::Keyword(text) => {
-            if !source[start..].starts_with(text) {
-                return Err((start, format!("Expected keyword {text}")));
+        lexer_prediction::LexicalDecision::Unselected { .. } => {
+            return Err("No viable lexical alternative".into());
+        }
+    };
+    let (length, matched) = match prediction.alternative(index)? {
+        LexicalAlternative::Terminal(name) => {
+            let terminal = terminals
+                .and_then(|v| v.get(name))
+                .ok_or("Missing predicted terminal")?;
+            let (length, observed) =
+                match terminal.match_len_reusing_observed(input, terminal_initials, work) {
+                    Ok(matched) => matched,
+                    Err(error) => {
+                        // Observe the committed failure with the remaining allowance.
+                        if compact_diagnostics
+                            && (error.starts_with("Incomplete or invalid terminal ")
+                                || error == "No viable lexical alternative")
+                            && let Ok(terminals::DocumentMatch::Failed {
+                                consumed_bytes,
+                                failure,
+                            }) = terminal.match_document(input, work)
+                        {
+                            return Ok(PredictedLexeme::Rejected {
+                                length: consumed_bytes,
+                                failure,
+                            });
+                        }
+                        return Err(error);
+                    }
+                };
+            if length == 0 {
+                return Err("Terminal matched without consuming input".into());
             }
-            (start + text.len(), Some(text.len()))
+            (length, observed)
+        }
+        LexicalAlternative::Keyword(text) => match prediction.keyword_prefix_bytes(input, text) {
+            Some(length) => (length, Some(length)),
+            None if compact_diagnostics => {
+                let (_, consumed, failure) = match_keyword_units(
+                    prediction,
+                    input.encode_utf16(),
+                    text.encode_utf16(),
+                    index,
+                );
+                let (failure, _) = failure.ok_or("Keyword byte and unit matches disagree")?;
+                let mut remaining = consumed;
+                let mut length = 0;
+                for ch in input.chars() {
+                    if remaining == 0 {
+                        break;
+                    }
+                    remaining = remaining.saturating_sub(ch.len_utf16());
+                    length += ch.len_utf8();
+                }
+                return Ok(PredictedLexeme::Rejected { length, failure });
+            }
+            None => return Err(format!("Expected keyword {text}")),
+        },
+        LexicalAlternative::UnitKeyword(_) => {
+            return Err("A UTF-16 keyword requires code-unit input".into());
         }
     };
     if memoizable && let (Some(predicted), Some(matched)) = (predicted, matched) {
-        let observed = predicted.max(matched).max(end - start);
-        if let Some(prefix) = source.as_bytes().get(start..start + observed)
+        let observed = predicted.max(matched).max(length);
+        if let Some(prefix) = input.as_bytes().get(..observed)
             && prefix.is_ascii()
         {
-            memo.insert(prefix, index, end - start);
+            memo.insert(prefix, index, length);
         }
     }
-    Ok(Some((index, end)))
+    Ok(PredictedLexeme::Matched { index, length })
 }
 #[derive(Debug, Serialize)]
 pub struct LexicalIssue {
@@ -2685,9 +2948,25 @@ pub struct LexicalIssue {
     pub utf16_lookahead: usize,
     pub unit: Option<u16>,
     pub expected: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expected_set: Option<LexicalExpectedSet>,
+    #[serde(skip_serializing_if = "is_false")]
+    pub expected_eof: bool,
     pub selected_alternative: Option<usize>,
     #[serde(skip_serializing_if = "is_false")]
     pub early_exit: bool,
+}
+impl LexicalIssue {
+    pub(crate) fn failure(&self) -> TerminalFailure {
+        TerminalFailure {
+            utf16_offset: self.utf16_lookahead,
+            actual: self.unit,
+            expected: self.expected,
+            expected_set: self.expected_set,
+            expected_eof: self.expected_eof,
+            early_exit: self.early_exit,
+        }
+    }
 }
 #[derive(Debug, Serialize)]
 pub struct DocumentTokenRange {
@@ -2703,6 +2982,8 @@ pub(crate) fn lex_document<'a>(
     token_limit: Option<usize>,
     terminals: &BTreeMap<String, Terminal>,
     prediction: &LexerPrediction,
+    paid_initial: bool,
+    compact_diagnostics: Option<&mut Vec<LexicalDiagnostic>>,
     work: &mut Option<usize>,
 ) -> Result<
     (
@@ -2712,7 +2993,49 @@ pub(crate) fn lex_document<'a>(
     ),
     (usize, String),
 > {
-    lex_document_mode::<false>(source, token_limit, terminals, prediction, None, work)
+    lex_document_mode::<false, false>(
+        source,
+        token_limit,
+        terminals,
+        prediction,
+        None,
+        DocumentLexicalPolicy {
+            paid_initial,
+            compact_diagnostics,
+        },
+        work,
+    )
+}
+
+#[allow(clippy::type_complexity)]
+pub(crate) fn lex_document_lowercase<'a>(
+    source: &'a str,
+    token_limit: Option<usize>,
+    terminals: &BTreeMap<String, Terminal>,
+    prediction: &LexerPrediction,
+    paid_initial: bool,
+    compact_diagnostics: Option<&mut Vec<LexicalDiagnostic>>,
+    work: &mut Option<usize>,
+) -> Result<
+    (
+        Vec<Token<Cow<'a, str>>>,
+        Vec<LexicalIssue>,
+        Vec<DocumentTokenRange>,
+    ),
+    (usize, String),
+> {
+    lex_document_mode::<false, true>(
+        source,
+        token_limit,
+        terminals,
+        prediction,
+        None,
+        DocumentLexicalPolicy {
+            paid_initial,
+            compact_diagnostics,
+        },
+        work,
+    )
 }
 
 /// Same lexical/document worker, using explicitly paid immutable first facts.
@@ -2723,6 +3046,7 @@ pub(crate) fn lex_document_with_prepared_initial<'a>(
     terminals: &BTreeMap<String, Terminal>,
     prediction: &LexerPrediction,
     prepared: &PreparedLexicalInitial<'_>,
+    compact_diagnostics: Option<&mut Vec<LexicalDiagnostic>>,
     work: &mut Option<usize>,
 ) -> Result<
     (
@@ -2738,23 +3062,33 @@ pub(crate) fn lex_document_with_prepared_initial<'a>(
     prepared
         .check_terminals(terminals, work)
         .map_err(|error| (0, error))?;
-    lex_document_mode::<true>(
+    lex_document_mode::<true, false>(
         source,
         token_limit,
         terminals,
         prediction,
         Some(prepared),
+        DocumentLexicalPolicy {
+            paid_initial: false,
+            compact_diagnostics,
+        },
         work,
     )
 }
 
+struct DocumentLexicalPolicy<'a> {
+    paid_initial: bool,
+    compact_diagnostics: Option<&'a mut Vec<LexicalDiagnostic>>,
+}
+
 #[allow(clippy::type_complexity)]
-fn lex_document_mode<'a, const PREPARED: bool>(
+fn lex_document_mode<'a, const PREPARED: bool, const LOWERCASE: bool>(
     source: &'a str,
     token_limit: Option<usize>,
     terminals: &BTreeMap<String, Terminal>,
     prediction: &LexerPrediction,
     prepared: Option<&PreparedLexicalInitial<'_>>,
+    mut policy: DocumentLexicalPolicy<'_>,
     work: &mut Option<usize>,
 ) -> Result<
     (
@@ -2768,43 +3102,58 @@ fn lex_document_mode<'a, const PREPARED: bool>(
     let mut issues = Vec::new();
     let mut ranges = Vec::new();
     let mut input = source.encode_utf16();
+    let mut initial = policy
+        .paid_initial
+        .then(|| lexer_prediction::ReusableLexicalInitial::with_paid_initial(prediction));
     let mut unit_at = 0usize;
     let mut byte_at = 0usize;
     let mut interior = false;
+    let mut token_count = 0;
     while input.clone().next().is_some() {
-        if token_limit.is_some_and(|limit| tokens.len() >= limit) {
+        if token_limit.is_some_and(|limit| token_count >= limit) {
             return Err((byte_at, "Token budget exceeded".into()));
         }
+        token_count += 1;
+        let lookahead = || {
+            input.clone().map(|unit| {
+                if LOWERCASE {
+                    char::from_u32(u32::from(unit))
+                        .and_then(|ch| ch.to_lowercase().next())
+                        .and_then(|ch| u16::try_from(u32::from(ch)).ok())
+                        .unwrap_or(unit)
+                } else {
+                    unit
+                }
+            })
+        };
         let decision = if PREPARED {
             prediction.predict_document_units_with_prepared_initial(
-                input.clone(),
+                lookahead(),
                 prepared.ok_or_else(|| {
                     (byte_at, "Missing prepared lexical document frontier".into())
                 })?,
                 work,
             )
+        } else if let Some(initial) = &mut initial {
+            initial.predict_units(lookahead(), work, false)
         } else {
-            prediction.predict_document_units(input.clone(), work)
+            prediction.predict_document_units(lookahead(), work)
         }
         .map_err(|e| (byte_at, e))?;
         let (index, consumed, failure) = match decision {
             lexer_prediction::LexicalDecision::Selected(index) => {
                 match prediction.alternative(index).map_err(|e| (byte_at, e))? {
                     LexicalAlternative::Keyword(text) => {
-                        let mut actual = input.clone();
-                        if !text.encode_utf16().all(|unit| actual.next() == Some(unit)) {
-                            return Err((
-                                byte_at,
-                                "Predicted keyword does not match original source units".into(),
-                            ));
-                        }
-                        (Some(index), text.encode_utf16().count(), None)
+                        match_keyword_units(prediction, lookahead(), text.encode_utf16(), index)
+                    }
+                    LexicalAlternative::UnitKeyword(units) => {
+                        match_keyword_units(prediction, lookahead(), units.iter().copied(), index)
                     }
                     LexicalAlternative::Terminal(name) => match terminals
                         .get(name)
                         .ok_or_else(|| (byte_at, "Missing predicted terminal".into()))?
                         .match_document_units_prepared(
-                            input.clone(),
+                            lookahead(),
                             if PREPARED {
                                 prepared.and_then(PreparedLexicalInitial::terminal_registry)
                             } else {
@@ -2814,28 +3163,47 @@ fn lex_document_mode<'a, const PREPARED: bool>(
                         )
                         .map_err(|e| (byte_at, e))?
                     {
+                        terminals::DocumentUnitMatch::Matched(0) => (
+                            None,
+                            1,
+                            Some((
+                                terminals::TerminalFailure {
+                                    utf16_offset: 0,
+                                    expected: None,
+                                    expected_set: None,
+                                    expected_eof: false,
+                                    early_exit: false,
+                                    actual: lookahead().next(),
+                                },
+                                Some(index),
+                            )),
+                        ),
                         terminals::DocumentUnitMatch::Matched(end) => (Some(index), end, None),
                         terminals::DocumentUnitMatch::Failed {
                             consumed_units,
                             failure,
-                        } => (
-                            None,
-                            consumed_units,
-                            Some((
-                                failure.utf16_offset,
-                                failure.actual,
-                                failure.expected,
-                                Some(index),
-                                failure.early_exit,
-                            )),
-                        ),
+                        } => (None, consumed_units, Some((failure, Some(index)))),
                     },
                 }
             }
             lexer_prediction::LexicalDecision::Unselected {
                 utf16_lookahead,
                 unit,
-            } => (None, 1, Some((utf16_lookahead, unit, None, None, false))),
+            } => (
+                None,
+                1,
+                Some((
+                    terminals::TerminalFailure {
+                        utf16_offset: utf16_lookahead,
+                        expected: None,
+                        expected_set: None,
+                        expected_eof: false,
+                        early_exit: false,
+                        actual: unit,
+                    },
+                    None,
+                )),
+            ),
         };
         if consumed == 0 {
             return Err((byte_at, "Non-consuming document lexical record".into()));
@@ -2877,6 +3245,15 @@ fn lex_document_mode<'a, const PREPARED: bool>(
         } else {
             byte_at
         };
+        if let Some((failure, _)) = failure
+            && let Some(diagnostics) = policy.compact_diagnostics.as_deref_mut()
+        {
+            diagnostics.push((
+                byte_start..end_cover,
+                crate::document::lexical_message(failure, true).0,
+            ));
+            continue;
+        }
         let exact_bytes = (!start_interior && !interior).then_some(byte_start..byte_at);
         let text = if let Some(range) = &exact_bytes {
             Cow::Borrowed(&source[range.clone()])
@@ -2889,16 +3266,18 @@ fn lex_document_mode<'a, const PREPARED: bool>(
                     .collect::<String>(),
             )
         };
-        if let Some((utf16_lookahead, unit, expected, selected_alternative, early_exit)) = failure {
+        if let Some((failure, selected_alternative)) = failure {
             issues.push(LexicalIssue {
                 token: tokens.len(),
                 utf16_start: unit_start,
                 utf16_end: unit_at,
-                utf16_lookahead,
-                unit,
-                expected,
+                utf16_lookahead: failure.utf16_offset,
+                unit: failure.actual,
+                expected: failure.expected,
+                expected_set: failure.expected_set,
+                expected_eof: failure.expected_eof,
                 selected_alternative,
-                early_exit,
+                early_exit: failure.early_exit,
             });
         }
         tokens.push(Token {
@@ -2920,12 +3299,14 @@ fn lex_document_mode<'a, const PREPARED: bool>(
 struct Scanned<'a> {
     tokens: Vec<Token<Cow<'a, str>>>,
     strings: BTreeMap<usize, Vec<u16>>,
+    trailing_syntax_trivia: Option<(usize, usize)>,
 }
 struct SyntaxTokens {
     tokens: Vec<Token>,
     strings: BTreeMap<usize, Vec<u16>>,
+    final_syntax_token: Option<(usize, usize)>,
 }
-/// One escape decoder, with a lossless syntax representation and scalar model representation.
+/// Decoded grammar and legacy lexer strings.
 enum DecodedString {
     Scalar(String),
     Units(Vec<u16>),
@@ -2954,6 +3335,7 @@ struct LexicalPolicy<'a> {
     hidden: Option<&'a [String]>,
     prediction: Option<&'a LexerPrediction>,
     syntax: bool,
+    native_v82: bool,
 }
 
 /// Definition syntax uses the pinned STRING escapes and ASCII hidden whitespace.
@@ -2968,22 +3350,38 @@ fn lex_syntax(source: &str) -> Result<SyntaxTokens, (usize, String)> {
             hidden: None,
             prediction: None,
             syntax: true,
+            native_v82: false,
         },
+        None,
         &mut None,
     )
-    .map(|scanned| SyntaxTokens {
-        strings: scanned.strings,
-        tokens: scanned
-            .tokens
-            .into_iter()
-            .map(|t| Token {
-                text: t.text.into_owned(),
-                start: t.start,
-                end: t.end,
-                quoted: t.quoted,
-                lexical_alternative: t.lexical_alternative,
-            })
-            .collect(),
+    .map(|scanned| {
+        let final_syntax_token = scanned.trailing_syntax_trivia.or_else(|| {
+            let (last, earlier) = scanned.tokens.split_last()?;
+            let start = earlier.last().map_or(last.start, |previous| {
+                if !previous.quoted && previous.text == "^" && previous.end == last.start {
+                    previous.start
+                } else {
+                    last.start
+                }
+            });
+            Some((start, last.end))
+        });
+        SyntaxTokens {
+            final_syntax_token,
+            strings: scanned.strings,
+            tokens: scanned
+                .tokens
+                .into_iter()
+                .map(|t| Token {
+                    text: t.text.into_owned(),
+                    start: t.start,
+                    end: t.end,
+                    quoted: t.quoted,
+                    lexical_alternative: t.lexical_alternative,
+                })
+                .collect(),
+        }
     })
 }
 
@@ -2994,24 +3392,58 @@ fn definition_tokens(
     source: &str,
     profile: Profile,
     declarations: usize,
-) -> Result<Vec<Token>, Diagnostic> {
+    inherited: Option<&Grammar>,
+) -> Result<SyntaxTokens, Diagnostic> {
     let error = |(at, message)| Diagnostic::new("xtext", at, at + 1, message);
     if !profile.has_validated_syntax() {
-        return lex(source).map_err(error);
+        return Ok(SyntaxTokens {
+            tokens: lex(source).map_err(error)?,
+            strings: BTreeMap::new(),
+            final_syntax_token: None,
+        });
     }
     let input = intersect_model::definitions::bundle::DefinitionSource::new(
         "xtext",
         intersect_model::definitions::bundle::SourceKind::Xtext,
         source,
     );
-    syntax::parse(
+    let syntax = syntax::parse(
         &input,
         SourceLimits {
             source_bytes: source.len(),
             declarations,
         },
     )?;
+    if profile == Profile::NativeV82 {
+        syntax.validate_parent_count()?;
+        syntax.validate_rule_names(inherited.into_iter().flat_map(|grammar| {
+            grammar
+                .rules
+                .keys()
+                .chain(grammar.terminals.keys())
+                .map(String::as_str)
+        }))?;
+        if let Some(error) = syntax.parser_annotation_diagnostics().into_iter().next() {
+            return Err(error);
+        }
+        if (inherited.is_some() || syntax.parents.is_empty())
+            && let Some(error) = syntax
+                .override_annotation_diagnostics(
+                    |name| {
+                        inherited.is_some_and(|grammar| {
+                            grammar.rules.contains_key(name) || grammar.terminals.contains_key(name)
+                        })
+                    },
+                    !syntax.parents.is_empty(),
+                )
+                .into_iter()
+                .next()
+        {
+            return Err(error);
+        }
+    }
     let mut scanned = lex_syntax(source).map_err(error)?;
+    let mut quoted_units = BTreeMap::new();
     for token in &mut scanned.tokens {
         if token.quoted {
             let units = scanned.strings.remove(&token.start).ok_or_else(|| {
@@ -3022,17 +3454,40 @@ fn definition_tokens(
                     "Missing syntax string value",
                 )
             })?;
-            token.text = String::from_utf16(&units).map_err(|_| {
-                Diagnostic::new(
+            if let Ok(text) = String::from_utf16(&units) {
+                token.text = text;
+                continue;
+            }
+            let rule = syntax.rules.partition_point(|rule| rule.end <= token.start);
+            if profile == Profile::NativeV82
+                && syntax.rules.get(rule).is_some_and(|rule| {
+                    matches!(
+                        rule.value.kind,
+                        syntax::RuleKind::Terminal
+                            | syntax::RuleKind::TerminalFragment
+                            | syntax::RuleKind::Parser
+                            | syntax::RuleKind::Fragment
+                            | syntax::RuleKind::Enum
+                    ) && rule.value.body.start <= token.start
+                        && token.end <= rule.value.body.end
+                })
+            {
+                quoted_units.insert(token.start, units);
+            } else {
+                return Err(Diagnostic::new(
                     "xtext",
                     token.start,
                     token.end,
                     "Executable grammar strings cannot contain unpaired UTF-16 surrogates",
-                )
-            })?;
+                ));
+            }
         }
     }
-    Ok(scanned.tokens)
+    Ok(SyntaxTokens {
+        tokens: scanned.tokens,
+        strings: quoted_units,
+        final_syntax_token: scanned.final_syntax_token,
+    })
 }
 
 fn unicode_escape(
@@ -3051,10 +3506,62 @@ fn unicode_escape(
     Ok((value, end))
 }
 
+fn quoted_escape(escaped: char, syntax: bool) -> Option<char> {
+    Some(match escaped {
+        'b' if syntax => '\u{0008}',
+        'f' if syntax => '\u{000c}',
+        'n' => '\n',
+        'r' => '\r',
+        't' => '\t',
+        '\\' => '\\',
+        '\'' => '\'',
+        '"' => '"',
+        _ => return None,
+    })
+}
+
+// The grammar lexer stops at the first unescaped delimiter.
+fn scan_quoted(
+    source: &str,
+    iter: &mut std::iter::Peekable<std::str::CharIndices<'_>>,
+    start: usize,
+    quote: char,
+    syntax: bool,
+) -> Result<(usize, Option<DecodedString>), (usize, String)> {
+    let mut decoded = syntax.then(|| DecodedString::Units(Vec::new()));
+    let mut segment = start + quote.len_utf8();
+    while let Some((i, c)) = iter.next() {
+        if c == quote {
+            if let Some(text) = &mut decoded {
+                text.push_str(&source[segment..i]);
+            }
+            return Ok((i + c.len_utf8(), decoded));
+        }
+        if c != '\\' {
+            continue;
+        }
+        let (j, escaped) = iter.next().ok_or((i, "Incomplete escape".into()))?;
+        let text = decoded.get_or_insert_with(|| DecodedString::Scalar(String::new()));
+        text.push_str(&source[segment..i]);
+        segment = j + escaped.len_utf8();
+        if syntax && escaped == 'u' {
+            let (value, end) = unicode_escape(iter, j)?;
+            if let DecodedString::Units(units) = text {
+                units.push(value);
+            }
+            segment = end;
+            continue;
+        }
+        text.push(quoted_escape(escaped, syntax).ok_or((j, "Unsupported escape".into()))?);
+    }
+    Err((start, "Unclosed string".into()))
+}
+
 fn scan<'a>(
     source: &'a str,
     token_limit: Option<usize>,
     policy: LexicalPolicy<'_>,
+    mut compact_diagnostics: Option<&mut Vec<LexicalDiagnostic>>,
     work: &mut Option<usize>,
 ) -> Result<Scanned<'a>, (usize, String)> {
     let LexicalPolicy {
@@ -3063,6 +3570,7 @@ fn scan<'a>(
         hidden,
         prediction,
         syntax,
+        native_v82,
     } = policy;
     // Bounded first allocation: large sources otherwise regrow and copy the
     // token vector many times. The token ceiling still decides admission.
@@ -3072,18 +3580,40 @@ fn scan<'a>(
             .min(token_limit.map_or(usize::MAX, |limit| limit.saturating_add(1))),
     );
     let mut strings = BTreeMap::new();
+    let mut trailing_syntax_trivia = None;
     let mut iter = source.char_indices().peekable();
-    let mut initial = prediction.map(lexer_prediction::ReusableLexicalInitial::new);
+    let mut initial = prediction.map(|program| {
+        if native_v82 {
+            lexer_prediction::ReusableLexicalInitial::with_paid_initial(program)
+        } else {
+            lexer_prediction::ReusableLexicalInitial::new(program)
+        }
+    });
     let terminal_initials = terminals::ReusableTerminalPredictions::default();
     let mut lexemes = LexemeMemo::default();
+    let mut token_count = 0;
+    let identifier_part = |ch: char| {
+        ch == '_'
+            || if syntax {
+                ch.is_ascii_alphanumeric()
+            } else {
+                ch.is_alphanumeric()
+            }
+    };
+    let syntax_whitespace = |ch| matches!(ch, ' ' | '\t' | '\r' | '\n');
     while let Some((start, ch)) = iter.next() {
         if hidden.is_none()
             && if syntax {
-                matches!(ch, ' ' | '\t' | '\r' | '\n')
+                syntax_whitespace(ch)
             } else {
                 ch.is_whitespace()
             }
         {
+            if syntax {
+                while iter.next_if(|(_, ch)| syntax_whitespace(*ch)).is_some() {}
+                let end = iter.peek().map_or(source.len(), |&(offset, _)| offset);
+                trailing_syntax_trivia = Some((start, end));
+            }
             continue;
         }
         if hidden.is_none() && ch == '/' && iter.peek().is_some_and(|(_, c)| *c == '/') {
@@ -3101,6 +3631,10 @@ fn scan<'a>(
                     break;
                 }
             }
+            if syntax {
+                let end = iter.peek().map_or(source.len(), |&(offset, _)| offset);
+                trailing_syntax_trivia = Some((start, end));
+            }
             continue;
         }
         if hidden.is_none() && ch == '/' && iter.peek().is_some_and(|(_, c)| *c == '*') {
@@ -3116,26 +3650,50 @@ fn scan<'a>(
             if !closed {
                 return Err((start, "Unclosed comment".into()));
             }
+            if syntax {
+                let end = iter.peek().map_or(source.len(), |&(offset, _)| offset);
+                trailing_syntax_trivia = Some((start, end));
+            }
             continue;
         }
         let mut decoded: Option<DecodedString> = None;
-        let mut segment = start + ch.len_utf8();
         let mut end = start + ch.len_utf8();
         let quoted = hidden.is_none() && (ch == '\'' || ch == '"');
         let mut predicted_end = None;
         let predicted = if let Some(initial) = &mut initial {
             let prediction = initial.program();
-            let (index, end) = predicted_lexeme(
-                source,
-                start,
+            let lexeme = predicted_lexeme(
+                &source[start..],
                 terminals,
                 initial,
                 &terminal_initials,
                 &mut lexemes,
                 work,
-            )?
-            .ok_or_else(|| (start, "No viable lexical alternative".into()))?;
-            predicted_end = Some(end);
+                native_v82 && compact_diagnostics.is_some(),
+            )
+            .map_err(|e| (start, e))?;
+            let (index, length) = match lexeme {
+                PredictedLexeme::Matched { index, length } => (index, length),
+                PredictedLexeme::Rejected { length, failure } => {
+                    let diagnostics = compact_diagnostics
+                        .as_deref_mut()
+                        .ok_or_else(|| (start, "Missing lexical diagnostic sink".into()))?;
+                    token_count += 1;
+                    if token_limit.is_some_and(|limit| token_count > limit) {
+                        return Err((start, "Token budget exceeded".into()));
+                    }
+                    end = start + length;
+                    diagnostics.push((
+                        start..end,
+                        crate::document::lexical_message(failure, true).0,
+                    ));
+                    while iter.peek().is_some_and(|(offset, _)| *offset < end) {
+                        iter.next();
+                    }
+                    continue;
+                }
+            };
+            predicted_end = Some(start + length);
             Some((
                 index,
                 prediction
@@ -3151,17 +3709,15 @@ fn scan<'a>(
                     .and_then(|programs| programs.get_key_value(name))
                     .ok_or_else(|| (start, "Missing predicted terminal".into()))?,
             ),
-            Some(LexicalAlternative::Keyword(_)) => None,
+            Some(LexicalAlternative::Keyword(_) | LexicalAlternative::UnitKeyword(_)) => None,
             None => terminals.and_then(|programs| terminals::selected(programs, &source[start..])),
         };
         let keyword_length = match predicted.as_ref().map(|(_, alternative)| *alternative) {
-            Some(LexicalAlternative::Keyword(text)) => {
-                if !source[start..].starts_with(text) {
-                    return Err((start, format!("Expected keyword {text}")));
-                }
-                Some(text.len())
-            }
+            Some(LexicalAlternative::Keyword(_)) => predicted_end.map(|end| end - start),
             Some(LexicalAlternative::Terminal(_)) => None,
+            Some(LexicalAlternative::UnitKeyword(_)) => {
+                return Err((start, "A UTF-16 keyword requires code-unit input".into()));
+            }
             None => keywords.and_then(|matcher| matcher.match_len(&source[start..])),
         };
         if let Some((name, terminal)) = selected_terminal {
@@ -3190,59 +3746,14 @@ fn scan<'a>(
                 "No declared terminal or keyword accepts this character".into(),
             ));
         } else if quoted {
-            if syntax {
-                decoded = Some(DecodedString::Units(Vec::new()));
-            }
-            let mut closed = false;
-            while let Some((i, c)) = iter.next() {
-                end = i + c.len_utf8();
-                if c == ch {
-                    if let Some(text) = &mut decoded {
-                        text.push_str(&source[segment..i]);
-                    }
-                    closed = true;
+            (end, decoded) = scan_quoted(source, &mut iter, start, ch, syntax)?;
+        } else if identifier_part(ch) {
+            while let Some((i, c)) = iter.peek().copied() {
+                if !identifier_part(c) {
                     break;
                 }
-                if c == '\\' {
-                    let (j, escaped) = iter.next().ok_or((i, "Incomplete escape".into()))?;
-                    end = j + escaped.len_utf8();
-                    let text = decoded.get_or_insert_with(|| DecodedString::Scalar(String::new()));
-                    text.push_str(&source[segment..i]);
-                    if syntax && escaped == 'u' {
-                        let (value, last) = unicode_escape(&mut iter, j)?;
-                        end = last;
-                        segment = end;
-                        if let DecodedString::Units(units) = text {
-                            units.push(value);
-                        }
-                        continue;
-                    }
-                    segment = end;
-                    text.push(match escaped {
-                        'b' if syntax => '\u{0008}',
-                        'f' if syntax => '\u{000c}',
-                        'n' => '\n',
-                        'r' => '\r',
-                        't' => '\t',
-                        '\\' => '\\',
-                        '\'' => '\'',
-                        '"' => '"',
-                        _ => return Err((j, "Unsupported escape".into())),
-                    });
-                }
-            }
-            if !closed {
-                return Err((start, "Unclosed string".into()));
-            }
-        } else {
-            if ch.is_alphanumeric() || ch == '_' {
-                while let Some((i, c)) = iter.peek().copied() {
-                    if !c.is_alphanumeric() && c != '_' {
-                        break;
-                    }
-                    iter.next();
-                    end = i + c.len_utf8();
-                }
+                iter.next();
+                end = i + c.len_utf8();
             }
         }
         let text = decoded.map_or_else(
@@ -3268,11 +3779,16 @@ fn scan<'a>(
             quoted,
             lexical_alternative: predicted.map(|(index, _)| index),
         });
-        if token_limit.is_some_and(|limit| tokens.len() > limit) {
+        token_count += 1;
+        if token_limit.is_some_and(|limit| token_count > limit) {
             return Err((start, "Token budget exceeded".into()));
         }
     }
-    Ok(Scanned { tokens, strings })
+    Ok(Scanned {
+        tokens,
+        strings,
+        trailing_syntax_trivia: trailing_syntax_trivia.filter(|&(_, end)| end == source.len()),
+    })
 }
 
 struct SourceHeader {
@@ -3281,14 +3797,70 @@ struct SourceHeader {
     parent_span: Option<std::ops::Range<usize>>,
 }
 
+fn compose_cardinalities(outer: char, inner: char) -> char {
+    match (outer, inner) {
+        ('1', inner) => inner,
+        (outer, '1') => outer,
+        (outer, inner) if outer == inner => outer,
+        _ => '*',
+    }
+}
+
+fn compose_parser_group_cardinalities(expr: &mut Expr) {
+    // Singleton parentheses preserve their authored spans. Their cardinalities
+    // combine until a group introduces a predicate or a compound expression.
+    let mut cardinality = expr.cardinality;
+    let mut operand = &mut *expr;
+    while !operand.first_set_predicated
+        && let Kind::Sequence(items) = &mut operand.kind
+    {
+        let [item] = items.as_mut_slice() else {
+            break;
+        };
+        cardinality =
+            compose_cardinalities(cardinality, std::mem::replace(&mut item.cardinality, '1'));
+        operand = item;
+    }
+    expr.cardinality = cardinality;
+}
+
+// Predicates that wrap the same expression through unquantified parentheses
+// share one decision. Retain the group nodes for source binding and prefer a
+// full probe if any of the wrappers requests one.
+fn merge_grouped_predicates(mut expr: &mut Expr) -> bool {
+    let mut full = false;
+    while expr.cardinality == '1' {
+        expr.first_set_predicated = false;
+        if matches!(expr.kind, Kind::SyntacticPredicate(_))
+            && let Kind::SyntacticPredicate(operand) =
+                std::mem::replace(&mut expr.kind, Kind::Sequence(Vec::new()))
+        {
+            full = true;
+            expr.kind = Kind::Sequence(vec![*operand]);
+        }
+        let Kind::Sequence(items) = &mut expr.kind else {
+            break;
+        };
+        let [item] = items.as_mut_slice() else {
+            break;
+        };
+        expr = item;
+    }
+    full
+}
+
 struct Parser<'policy> {
     capture_origins: bool,
     unordered: Option<Box<unordered::ParserState>>,
     explicit_local_scope: bool,
+    authored_type_alias_spelling: bool,
     package_imports: std::rc::Rc<PackageImports<'policy>>,
     allow_first_predicates: bool,
+    allow_keyword_references: bool,
     allow_constant_guards: bool,
+    compose_group_cardinalities: bool,
     tokens: Vec<Token>,
+    quoted_units: BTreeMap<usize, Vec<u16>>,
     pos: usize,
     depth: usize,
     aliases: BTreeMap<String, Vec<String>>,
@@ -3300,6 +3872,15 @@ impl Parser<'_> {
         self.tokens
             .get(self.pos)
             .is_some_and(|t| !t.quoted && t.text == text)
+    }
+    fn peek_pair(&self, first: &str, second: &str) -> bool {
+        self.peek(first)
+            && self.tokens.get(self.pos + 1).is_some_and(|next| {
+                !next.quoted && next.text == second && self.tokens[self.pos].end == next.start
+            })
+    }
+    fn peek_full_predicate(&self) -> bool {
+        self.peek_pair("=", ">")
     }
     fn eat(&mut self, text: &str) -> bool {
         if self.peek(text) {
@@ -3359,16 +3940,15 @@ impl Parser<'_> {
         }
         Ok(t.text)
     }
+    fn rule_id_segment(&mut self) -> Result<String, String> {
+        let escaped = self.peek("^");
+        Ok(rule_id_segment(self.name()?, escaped))
+    }
     fn rule_name_tail(&mut self, mut name: String) -> Result<String, String> {
-        while self.peek(":")
-            && self
-                .tokens
-                .get(self.pos + 1)
-                .is_some_and(|t| !t.quoted && t.text == ":")
-        {
+        while self.peek_pair(":", ":") {
             self.pos += 2;
             name.push_str("::");
-            name.push_str(&self.name()?);
+            name.push_str(&self.rule_id_segment()?);
         }
         Ok(name)
     }
@@ -3381,16 +3961,15 @@ impl Parser<'_> {
         Ok(name)
     }
     fn type_name(&mut self) -> Result<String, String> {
+        let escaped_alias = self.peek("^");
         let name = self.name()?;
         // A single colon belongs to the rule declaration. Qualification starts
         // only with the complete double-colon token pair.
-        if self.peek(":")
-            && self
-                .tokens
-                .get(self.pos + 1)
-                .is_some_and(|token| !token.quoted && token.text == ":")
-        {
+        if self.peek_pair(":", ":") {
             self.pos += 2;
+            if self.authored_type_alias_spelling && escaped_alias {
+                return Err(format!("Unknown metamodel alias ^{name}"));
+            }
             if !self.aliases.contains_key(&name) {
                 return Err(format!("Unknown metamodel alias {name}"));
             }
@@ -3587,19 +4166,27 @@ impl Parser<'_> {
                 break;
             }
         }
-        let members: Vec<_> = members.into_iter().flatten().collect();
+        let mut members: Vec<_> = members.into_iter().flatten().collect();
         if members.is_empty() {
             return Ok(None);
         }
-        let range = self
-            .original_range(start)
-            .ok_or("Unordered lowering needs exact source ranges")?;
+        let group_range = self.original_range(start);
         let unordered = self
             .unordered
             .as_mut()
             .ok_or("Missing unordered parser context")?;
+        if members.len() == 1 && unordered.simplify_single_member {
+            let member = members.pop().ok_or("Missing unordered member")?;
+            let range = member
+                .original_range
+                .as_ref()
+                .ok_or("Unordered lowering needs exact source ranges")?;
+            unordered.singleton_ranges.insert((range.start, range.end));
+            return Ok(Some(member));
+        }
+        let range = group_range.ok_or("Unordered lowering needs exact source ranges")?;
         let pending = unordered::Pending::new(&unordered.namespace, range, members);
-        let call = pending.entry()?;
+        let call = pending.entry();
         unordered.pending.push(pending);
         Ok(Some(call))
     }
@@ -3642,6 +4229,9 @@ impl Parser<'_> {
                 if self.eat(&c.to_string()) {
                     if let Some(atom) = &mut atom {
                         atom.cardinality = c;
+                        if self.compose_group_cardinalities {
+                            compose_parser_group_cardinalities(atom);
+                        }
                         if let Some(range) = &mut atom.original_range
                             && self.capture_origins
                         {
@@ -3685,6 +4275,7 @@ impl Parser<'_> {
     }
     fn atom_body(&mut self, full_predicates: bool) -> Result<Option<Expr>, String> {
         let token = self.take()?;
+        let escaped = !token.quoted && token.text == "^";
         let token = self.identifier_token(token)?;
         if !token.quoted && token.text == "=" && full_predicates {
             let arrow = self.take()?;
@@ -3694,13 +4285,29 @@ impl Parser<'_> {
             if self.peek("=") || self.peek("-") {
                 return Err("Repeated predicate prefixes are unsupported".into());
             }
-            let value = self.atom(full_predicates)?;
-            return Ok(value.map(|value| Expr {
-                kind: Kind::SyntacticPredicate(Box::new(value)),
-                first_set_predicated: false,
-                original_range: None,
-                prediction_path: None,
-                cardinality: '1',
+            let operand_start = self.pos;
+            let value = self.atom(full_predicates)?.or_else(|| {
+                // NativeV82 retains the full predicate boundary if specialization
+                // erased its grouped operand.
+                self.compose_group_cardinalities.then(|| Expr {
+                    kind: Kind::Sequence(Vec::new()),
+                    first_set_predicated: false,
+                    original_range: self.original_range(operand_start),
+                    prediction_path: None,
+                    cardinality: '1',
+                })
+            });
+            return Ok(value.map(|mut value| {
+                if self.compose_group_cardinalities {
+                    merge_grouped_predicates(&mut value);
+                }
+                Expr {
+                    kind: Kind::SyntacticPredicate(Box::new(value)),
+                    first_set_predicated: false,
+                    original_range: None,
+                    prediction_path: None,
+                    cardinality: '1',
+                }
             }));
         }
         if !token.quoted && token.text == "-" && self.allow_first_predicates {
@@ -3708,17 +4315,30 @@ impl Parser<'_> {
             if arrow.quoted || arrow.text != ">" || token.end != arrow.start {
                 return Err("First-token predicate requires contiguous '->'".into());
             }
-            if self.peek("-") {
+            if self.peek_pair("-", ">") || self.peek_pair("=", ">") {
                 return Err("Repeated first-token predicate prefixes are unsupported".into());
             }
             let mut value = self.atom(full_predicates)?;
             if let Some(value) = &mut value {
-                value.first_set_predicated = true;
+                if self.compose_group_cardinalities && merge_grouped_predicates(value) {
+                    let operand = Expr {
+                        kind: std::mem::replace(&mut value.kind, Kind::Sequence(Vec::new())),
+                        first_set_predicated: false,
+                        original_range: value.original_range.clone(),
+                        prediction_path: value.prediction_path.clone(),
+                        cardinality: '1',
+                    };
+                    value.kind = Kind::SyntacticPredicate(Box::new(operand));
+                } else {
+                    value.first_set_predicated = true;
+                }
             }
             return Ok(value);
         }
         let kind = if token.quoted {
-            Kind::Literal(token.text)
+            self.quoted_units
+                .remove(&token.start)
+                .map_or(Kind::Literal(token.text), Kind::UnitLiteral)
         } else if token.text == "(" {
             let value = self.expression(full_predicates)?;
             self.require(")")?;
@@ -3751,32 +4371,43 @@ impl Parser<'_> {
         } else if token.text == "[" {
             let target = self.type_name()?;
             let spelling = if self.eat("|") {
-                let first = self.name()?;
-                self.rule_name_tail(first)?
+                if self.allow_keyword_references
+                    && self.tokens.get(self.pos).is_some_and(|token| token.quoted)
+                {
+                    let keyword = self.take()?;
+                    if let Some(units) = self.quoted_units.remove(&keyword.start) {
+                        Kind::UnitKeywordReference { target, units }
+                    } else {
+                        Kind::KeywordReference {
+                            target,
+                            text: keyword.text,
+                        }
+                    }
+                } else {
+                    let name = self.rule_id_segment()?;
+                    let rule = self.rule_name_tail(name)?;
+                    if rule == "ID" {
+                        Kind::Reference(target)
+                    } else {
+                        Kind::ScalarReference { target, rule }
+                    }
+                }
             } else {
-                "ID".into()
+                Kind::Reference(target)
             };
             self.require("]")?;
-            if spelling == "ID" {
-                Kind::Reference(target)
-            } else {
-                Kind::ScalarReference {
-                    target,
-                    rule: spelling,
-                }
-            }
+            spelling
         } else if token
             .text
             .chars()
             .next()
             .is_some_and(|c| c.is_alphabetic() || c == '_')
         {
-            let many =
-                self.peek("+") && self.tokens.get(self.pos + 1).is_some_and(|t| t.text == "=");
-            let boolean = self.peek("?")
-                && self.tokens.get(self.pos + 1).is_some_and(|t| {
-                    !t.quoted && t.text == "=" && self.tokens[self.pos].end == t.start
-                });
+            let many = self.peek_pair("+", "=")
+                || (!full_predicates
+                    && self.peek("+")
+                    && self.tokens.get(self.pos + 1).is_some_and(|t| t.text == "="));
+            let boolean = self.peek_pair("?", "=");
             if boolean {
                 self.pos += 1;
                 self.require("=")?;
@@ -3786,7 +4417,7 @@ impl Parser<'_> {
                         "Assignment to an omitted guarded group is unsupported".to_string()
                     })?),
                 }
-            } else if self.peek("=") || many {
+            } else if many || (self.peek("=") && !(full_predicates && self.peek_full_predicate())) {
                 if many {
                     self.pos += 1;
                 }
@@ -3799,7 +4430,7 @@ impl Parser<'_> {
                     })?),
                 }
             } else {
-                Kind::Call(self.rule_name_tail(token.text)?)
+                Kind::Call(self.rule_name_tail(rule_id_segment(token.text, escaped))?)
             }
         } else {
             return Err(format!("Unsupported Xtext construct '{}'", token.text));
@@ -3814,6 +4445,16 @@ impl Parser<'_> {
     }
 }
 
+fn rule_id_segment(name: String, escaped: bool) -> String {
+    // RuleID treats keyword leaves as separators. Escaped Boolean spellings
+    // remain identifier segments, as do Boolean names used outside RuleID.
+    if !escaped && matches!(name.as_str(), "true" | "false") {
+        ".".into()
+    } else {
+        name
+    }
+}
+
 /// Resolve retained imported identity through the authoritative runtime type path.
 fn imported_class_key<'a>(
     schema: &'a Schema,
@@ -3823,39 +4464,30 @@ fn imported_class_key<'a>(
     if namespace == schema.uri || namespace == intersect_model::definitions::ecore::ECORE {
         return type_names::rule_class_key(schema, namespace, name);
     }
-    let mut declarations = schema
-        .declarations
-        .values()
-        .filter(|d| d.namespace == namespace && d.name == name);
-    let declaration = declarations
+    let mut declarations = schema.declarations.iter().filter(|(key, d)| {
+        schema.classes.contains_key(*key) && d.namespace == namespace && d.name == name
+    });
+    let (key, _) = declarations
         .next()
         .ok_or_else(|| format!("Unknown imported classifier {namespace}::{name}"))?;
     if declarations.next().is_some() {
-        return Err(format!("Ambiguous imported classifier {namespace}::{name}"));
+        return type_names::raw_class_key(schema, namespace, name)
+            .ok_or_else(|| format!("Ambiguous imported classifier {namespace}::{name}"));
     }
-    let receiver = intersect_model::definitions::generic_types::RuntimeType::new(
-        intersect_model::definitions::generic_types::Type::Classifier {
-            declaration: intersect_model::definitions::resources::DeclarationId {
-                source: declaration.source.clone(),
-                path: declaration.path.clone(),
-            },
-            arguments: vec![],
-            raw: false,
-        },
-    )?;
-    schema.class_key_for_type(&receiver)
+    Ok(key)
 }
 
-fn nominal_return_key<'a>(
+fn nominal_return<'a>(
     schema: &'a Schema,
     imports: &PackageImports<'_>,
     namespace: &str,
     name: &str,
+    profile: Profile,
     remaining: &mut usize,
     records: &mut usize,
 ) -> Result<
     Option<(
-        &'a str,
+        Option<&'a str>,
         intersect_model::definitions::resources::DeclarationId,
     )>,
     String,
@@ -3865,7 +4497,7 @@ fn nominal_return_key<'a>(
     }
     let mut selected = None;
     for (key, datatype) in &schema.datatypes {
-        if datatype.name() != name || !datatype.serializable() {
+        if datatype.name() != name || (!datatype.serializable() && profile != Profile::NativeV82) {
             continue;
         }
         let declaration = datatype.declaration();
@@ -3901,10 +4533,13 @@ fn nominal_return_key<'a>(
                 == Some(declaration)
         };
         if exact {
-            if selected.is_some() {
-                return Err("Ambiguous exact nominal return datatype".into());
+            // A terminal retains the declaration even when the destination
+            // must choose between several runtime applications.
+            match &mut selected {
+                None => selected = Some((Some(key.as_str()), declaration)),
+                Some((key, _)) if profile == Profile::NativeV82 => *key = None,
+                Some(_) => return Err("Ambiguous exact nominal return datatype".into()),
             }
-            selected = Some((key, declaration));
         }
     }
     let Some((key, declaration)) = selected else {
@@ -3921,7 +4556,7 @@ fn nominal_return_key<'a>(
         .checked_sub(bytes)
         .ok_or("Nominal return identity byte budget exceeded")?;
     *records -= 1;
-    Ok(Some((key.as_str(), declaration.clone())))
+    Ok(Some((key, declaration.clone())))
 }
 
 fn pinned_ecore_classifiers() -> Result<&'static BTreeSet<String>, String> {
@@ -3957,8 +4592,8 @@ fn imported_type<'a>(
     profile: Profile,
     imports: &PackageImports,
 ) -> Result<(&'a str, &'a str), String> {
-    // Explicit TypeRefs use every local metamodel declaration, irrespective of
-    // alias. Inferred return types follow their separate default-package path.
+    // NativeV82 looks up an unqualified TypeRef among this grammar's
+    // unaliased metamodel declarations. Older profiles search all local imports.
     if matches!(
         profile,
         Profile::NativeV45
@@ -4001,16 +4636,19 @@ fn imported_type<'a>(
             | Profile::NativeV82
     ) && !name.contains("::")
     {
-        let pinned = if aliases
-            .values()
-            .flatten()
+        let namespaces = aliases
+            .iter()
+            .filter(|(alias, _)| profile != Profile::NativeV82 || alias.is_empty())
+            .flat_map(|(_, namespaces)| namespaces);
+        let pinned = if namespaces
+            .clone()
             .any(|uri| uri == intersect_model::definitions::ecore::ECORE)
         {
             Some(pinned_ecore_classifiers()?)
         } else {
             None
         };
-        let mut candidates = aliases.values().flatten().filter(|namespace| {
+        let mut candidates = namespaces.filter(|namespace| {
             (namespace.as_str() == intersect_model::definitions::ecore::ECORE
                 && pinned.is_some_and(|names| names.contains(name)))
                 || imports
@@ -4270,8 +4908,12 @@ pub fn compile_source_program(
             program,
             validate_authored: None,
             authored_source_limits: limits,
+            conversions: None,
+            options: GeneratorOptions::default(),
+            work_budget: GrammarAnalysisWorkBudget::default(),
         },
     )
+    .map_err(SourceAdmissionFailure::primary)
 }
 /// Trusted in-process language adapter. Native code installs this callback;
 /// serialized sources, archives and cached metadata cannot select one.
@@ -4297,10 +4939,13 @@ pub struct AuthoredSourceProgramAdapter<'a, 'b> {
     pub program: &'a SourceProgram<'b>,
     pub validate_authored: AuthoredSourceValidation,
 }
-struct SourceProgramContext<'a, 'b> {
-    program: &'a SourceProgram<'b>,
-    validate_authored: Option<&'a AuthoredSourceValidator<'a>>,
-    authored_source_limits: SourceLimits,
+pub(crate) struct SourceProgramContext<'a, 'b> {
+    pub program: &'a SourceProgram<'b>,
+    pub validate_authored: Option<&'a AuthoredSourceValidator<'a>>,
+    pub conversions: Option<&'a intersect_model::definitions::conversion::ConversionRegistry<'a>>,
+    pub authored_source_limits: SourceLimits,
+    pub options: GeneratorOptions,
+    pub work_budget: GrammarAnalysisWorkBudget,
 }
 /// Compile a native-derived program with fresh original-source validation.
 /// The callback is executable trusted native policy, not an admission certificate.
@@ -4354,8 +4999,12 @@ pub(crate) fn compile_source_program_with_admitted_authored_limits(
             program: adapter.program,
             validate_authored: Some(&adapter.validate_authored),
             authored_source_limits,
+            conversions: None,
+            options: GeneratorOptions::default(),
+            work_budget: GrammarAnalysisWorkBudget::default(),
         },
     )
+    .map_err(SourceAdmissionFailure::primary)
 }
 #[allow(clippy::too_many_arguments)] // Existing compiler bridge plus its borrowed trusted callback.
 pub fn compile_source_program_with_borrowed_authored_limits(
@@ -4379,10 +5028,15 @@ pub fn compile_source_program_with_borrowed_authored_limits(
             program: adapter.program,
             validate_authored: Some(adapter.validate_authored),
             authored_source_limits,
+            conversions: None,
+            options: GeneratorOptions::default(),
+            work_budget: GrammarAnalysisWorkBudget::default(),
         },
     )
+    .map_err(SourceAdmissionFailure::primary)
 }
-fn compile_source_program_context(
+
+pub(crate) fn compile_source_program_context(
     bundle: &intersect_model::definitions::bundle::DefinitionBundle,
     entry: &intersect_model::definitions::bundle::SourceId,
     schema: &mut impl StructureContext,
@@ -4390,7 +5044,7 @@ fn compile_source_program_context(
     limits: SourceLimits,
     settings: &[intersect_model::definitions::setting::ComputedSettingContract],
     context: SourceProgramContext<'_, '_>,
-) -> Result<Grammar, Diagnostic> {
+) -> Result<Grammar, SourceAdmissionFailure> {
     let program = context.program;
     let bindings = program.bindings;
     let producers = program.producers;
@@ -4401,7 +5055,7 @@ fn compile_source_program_context(
         .collect::<Result<Vec<_>, _>>()?;
     for program in producers.keys() {
         if !bindings.iter().any(|binding| binding.source == *program) {
-            return Err(fail("Unconsumed generated program producer context".into()));
+            return Err(fail("Unconsumed generated program producer context".into()).into());
         }
     }
     if profile.has_contextual_first_rule()
@@ -4426,7 +5080,12 @@ fn compile_source_program_context(
     let mut imports: PackageImports<'_> =
         generated_package_imports(bundle, schema.schema(), limits, &sources, producers)?;
     imports.validate_authored = context.validate_authored;
+    imports.scalar_conversions = context.conversions;
     imports.authored_source_limits = Some(context.authored_source_limits);
+    imports.case_insensitive_keywords = context.options.case_insensitive_keywords;
+    imports.parser_backtracking = context.options.parser_backtracking;
+    imports.parser_lookahead = context.options.parser_lookahead;
+    imports.work_budget = context.work_budget;
     for (binding, source) in bindings.iter().zip(sources) {
         let syntax = syntax::parse(source, limits)?;
         for name in binding.types.keys() {
@@ -4435,7 +5094,7 @@ fn compile_source_program_context(
                 .iter()
                 .any(|rule| rule.value.name.value == *name)
             {
-                return Err(fail("Inferred return names a missing source rule".into()));
+                return Err(fail("Inferred return names a missing source rule".into()).into());
             }
         }
         if imports
@@ -4443,11 +5102,22 @@ fn compile_source_program_context(
             .insert(syntax.name.value, binding.types.clone())
             .is_some()
         {
-            return Err(fail("Duplicate inferred grammar identity".into()));
+            return Err(fail("Duplicate inferred grammar identity".into()).into());
         }
     }
-    sources::compile_sources_with_package_imports(
-        bundle, entry, schema, profile, limits, settings, imports,
+    compile_sources_with_package_imports_prediction_policy(
+        bundle,
+        entry,
+        schema,
+        profile,
+        limits,
+        settings,
+        imports,
+        None,
+        None,
+        RecursiveFrontierOrder::Historical,
+        None,
+        None,
     )
 }
 fn generated_package_imports<'policy>(
@@ -4598,9 +5268,11 @@ pub fn compile_with_reference_context_and_package_imports(
             "NativeV63 requires an exact source bundle and language-owned authored-source validation",
         ));
     }
-    let tokens = definition_tokens(source, profile, declaration_limit)?;
+    let tokens = definition_tokens(source, profile, declaration_limit, None)?;
     let mut parser = Parser {
         capture_origins: false,
+        authored_type_alias_spelling: profile == Profile::NativeV82,
+        allow_keyword_references: false,
         unordered: None,
         explicit_local_scope: matches!(
             profile,
@@ -4646,7 +5318,9 @@ pub fn compile_with_reference_context_and_package_imports(
         package_imports: std::rc::Rc::new(package_imports),
         allow_first_predicates: profile.has_parser_prediction(),
         allow_constant_guards: profile.has_constant_guards(),
-        tokens,
+        compose_group_cardinalities: profile == Profile::NativeV82,
+        tokens: tokens.tokens,
+        quoted_units: tokens.strings,
         pos: 0,
         depth: 0,
         aliases: BTreeMap::new(),
@@ -4890,16 +5564,18 @@ fn compile_with_setting_declarations(
     contracts: Vec<intersect_model::definitions::setting::ComputedSettingContract>,
     package_imports: std::rc::Rc<PackageImports<'_>>,
 ) -> Result<Grammar, Diagnostic> {
-    let (mut grammar, _, spans, at) = parse_declarations(
+    let registry = package_imports.scalar_conversions;
+    let (mut grammar, _, spans, at, singleton_ranges) = parse_declarations_with_singletons(
         source,
         schema,
         profile,
-        false,
+        (false, false),
         None,
         declaration_limit,
         package_imports,
     )?;
     grammar.computed_settings = contracts;
+    grammar.admit_assignment_conversions(schema, registry);
     if profile.has_rule_conversions() {
         let source = intersect_model::definitions::bundle::DefinitionSource::new(
             "xtext",
@@ -4933,33 +5609,92 @@ fn compile_with_setting_declarations(
                 declarations: declaration_limit,
             },
         )?;
-        first_rule::validate_compiled(&syntax, &grammar, schema, Default::default())?;
+        first_rule::validate_compiled(
+            &syntax,
+            (profile == Profile::NativeV82).then_some(source),
+            &grammar,
+            schema,
+            Default::default(),
+        )?;
     }
-    validate_grammar(&mut grammar, schema).map_err(|e| Diagnostic::new("xtext", at, at + 1, e))?;
+    let mut singleton_sources = unordered::SingletonSources::new();
+    if !singleton_ranges.is_empty() {
+        let digest =
+            intersect_model::definitions::bundle::SourceId::for_text("xtext", source).sha256;
+        singleton_sources.insert(digest, singleton_ranges);
+    }
+    analyze_declarations_prediction_policy(
+        &mut grammar,
+        schema,
+        true,
+        None,
+        None,
+        RecursiveFrontierOrder::Historical,
+        None,
+        None,
+        &LexicalAdditions::default(),
+        &singleton_sources,
+    )
+    .map_err(|error| Diagnostic::new("xtext", at, at + 1, error.message))?;
     Ok(grammar)
 }
 
+#[cfg(test)]
 type ParsedDeclarations = (
     Grammar,
     Option<String>,
     BTreeMap<String, std::ops::Range<usize>>,
     usize,
 );
+#[cfg(test)]
 fn parse_declarations(
     source: &str,
     schema: &Schema,
     profile: Profile,
     composition: bool,
-    inherited_hidden: Option<Vec<String>>,
+    inherited_grammar: Option<&Grammar>,
     declaration_limit: usize,
     package_imports: std::rc::Rc<PackageImports<'_>>,
 ) -> Result<ParsedDeclarations, Diagnostic> {
-    let tokens = definition_tokens(source, profile, declaration_limit)?;
+    let (grammar, parent, spans, at, _) = parse_declarations_with_singletons(
+        source,
+        schema,
+        profile,
+        (composition, false),
+        inherited_grammar,
+        declaration_limit,
+        package_imports,
+    )?;
+    Ok((grammar, parent, spans, at))
+}
+
+type ParsedDeclarationsWithSingletons = (
+    Grammar,
+    Option<String>,
+    BTreeMap<String, std::ops::Range<usize>>,
+    usize,
+    unordered::SingletonRanges,
+);
+fn parse_declarations_with_singletons(
+    source: &str,
+    schema: &Schema,
+    profile: Profile,
+    (composition, prefer_compact_unordered): (bool, bool),
+    inherited_grammar: Option<&Grammar>,
+    declaration_limit: usize,
+    package_imports: std::rc::Rc<PackageImports<'_>>,
+) -> Result<ParsedDeclarationsWithSingletons, Diagnostic> {
+    let tokens = definition_tokens(source, profile, declaration_limit, inherited_grammar)?;
     let mut p = Parser {
         capture_origins: profile.has_durable_documents(),
-        unordered: profile
-            .has_unordered_groups()
-            .then(|| Box::new(unordered::ParserState::default())),
+        authored_type_alias_spelling: profile == Profile::NativeV82,
+        allow_keyword_references: profile == Profile::NativeV82,
+        unordered: profile.has_unordered_groups().then(|| {
+            Box::new(unordered::ParserState {
+                simplify_single_member: profile == Profile::NativeV82,
+                ..Default::default()
+            })
+        }),
         explicit_local_scope: matches!(
             profile,
             Profile::NativeV45
@@ -5004,7 +5739,9 @@ fn parse_declarations(
         package_imports,
         allow_first_predicates: profile.has_parser_prediction(),
         allow_constant_guards: profile.has_constant_guards(),
-        tokens,
+        compose_group_cardinalities: profile == Profile::NativeV82,
+        tokens: tokens.tokens,
+        quoted_units: tokens.strings,
         pos: 0,
         depth: 0,
         aliases: BTreeMap::new(),
@@ -5076,6 +5813,7 @@ fn parse_declarations(
         ),
         hidden: None,
     };
+    let mut error_span = None;
     let result = (|| {
         let SourceHeader { name, parent, .. } = p.source_header(schema, composition)?;
         let grammar_name = name.clone();
@@ -5083,7 +5821,7 @@ fn parse_declarations(
             unordered.namespace = unordered::namespace(&name);
         }
         if p.hidden.is_none() {
-            p.hidden = inherited_hidden;
+            p.hidden = inherited_grammar.and_then(|grammar| grammar.hidden.clone());
         }
         // Xtext flattening gives a parentless grammar an empty policy. Exact
         // composition has already resolved any parent and its effective policy.
@@ -5144,6 +5882,7 @@ fn parse_declarations(
         let mut nominal_return_records = declaration_limit;
         let mut rules = BTreeMap::new();
         let mut terminals = BTreeMap::new();
+        let mut pending_unordered = Vec::new();
         let mut entry = String::new();
         let mut spans = BTreeMap::new();
         let mut final_rules = BTreeSet::new();
@@ -5151,6 +5890,7 @@ fn parse_declarations(
             let declaration_start = p.tokens[p.pos].start;
             let mut override_declared = false;
             let mut final_declared = false;
+            let mut exported = false;
             while p.eat("@") {
                 if !profile.has_parser_overrides() {
                     return Err("Rule annotations require the contextual native profile".into());
@@ -5236,6 +5976,10 @@ fn parse_declarations(
                     {
                         final_declared = true
                     }
+                    "Exported" if profile == Profile::NativeV82 => exported = true,
+                    // The authored syntax retains extension annotations and
+                    // their locations. They do not change the parser program.
+                    _ if profile == Profile::NativeV82 => {}
                     _ => return Err(format!("Unsupported rule annotation {annotation}")),
                 }
                 if !matches!(
@@ -5358,7 +6102,14 @@ fn parse_declarations(
                         && let Some(codec) =
                             intersect_model::definitions::scalars::Builtin::named(local)
                     {
-                        datatype = Datatype::Builtin(codec);
+                        // Explicit and implicit EString are the same terminal return type.
+                        datatype = if profile == Profile::NativeV82
+                            && codec == intersect_model::definitions::scalars::Builtin::EString
+                        {
+                            Datatype::EString
+                        } else {
+                            Datatype::Builtin(codec)
+                        };
                     } else if matches!(
                         profile,
                         Profile::NativeV47
@@ -5402,11 +6153,12 @@ fn parse_declarations(
                         datatype = Datatype::Enum;
                         enumeration = Some(enum_rules::key(schema, namespace, local)?.to_owned());
                     } else if profile.has_durable_documents()
-                        && let Some((_, declaration)) = nominal_return_key(
+                        && let Some((_, declaration)) = self::nominal_return(
                             schema,
                             &p.package_imports,
                             namespace,
                             local,
+                            profile,
                             &mut nominal_return_bytes,
                             &mut nominal_return_records,
                         )?
@@ -5452,7 +6204,8 @@ fn parse_declarations(
                     return Err("Enum rule annotations are unsupported".into());
                 }
                 let name = p.name()?;
-                if ["ID", "STRING", "INT"].contains(&name.as_str()) {
+                if profile != Profile::NativeV82 && ["ID", "STRING", "INT"].contains(&name.as_str())
+                {
                     return Err("Enum rules shadowing common terminals are unsupported".into());
                 }
                 if final_declared {
@@ -5465,8 +6218,14 @@ fn parse_declarations(
                     .get(&grammar_name)
                     .and_then(|rules| rules.get(&name))
                     .cloned();
-                let mut rule =
-                    enum_rules::parse(&mut p, schema, profile, inferred_name, bound.as_ref())?;
+                let mut rule = enum_rules::parse(
+                    &mut p,
+                    schema,
+                    profile,
+                    inferred_name,
+                    bound.as_ref(),
+                    &mut error_span,
+                )?;
                 rule.override_declared = override_declared;
                 if rules.len() + terminals.len() >= declaration_limit {
                     return Err("Grammar rule budget exceeded".into());
@@ -5482,16 +6241,24 @@ fn parse_declarations(
             if fragment && profile.is_workbench() {
                 return Err("Parser fragments require the native Xtext profile".into());
             }
+            let escaped_rule = p.peek("^");
             let rule = p.name()?;
             if final_declared {
                 final_rules.insert(rule.clone());
             }
-            if ["terminal", "enum", "fragment", "generate", "import"].contains(&rule.as_str()) {
+            if !escaped_rule
+                && ["terminal", "enum", "fragment", "generate", "import"].contains(&rule.as_str())
+            {
                 return Err(format!("Unsupported Xtext declaration {rule}"));
             }
             let wildcard = fragment && p.eat("*");
             let inferred_source = p.package_imports.inferred_rules.contains_key(&grammar_name);
-            if wildcard && !inferred_source {
+            // Ordinary NativeV82 also validates the fragment against the
+            // authored caller types before compiling the source.
+            if wildcard
+                && !inferred_source
+                && !(profile == Profile::NativeV82 && p.package_imports.validate_authored.is_some())
+            {
                 return Err("Wildcard fragments require source-bound native inference".into());
             }
             let explicit_return = !wildcard && p.eat("returns");
@@ -5501,8 +6268,11 @@ fn parse_declarations(
                 .get(&grammar_name)
                 .and_then(|rules| rules.get(&rule))
                 .cloned();
-            let inferred_return =
-                !explicit_return && bound.is_none() && !fragment && profile.has_return_inference();
+            let inferred_return = !explicit_return
+                && !wildcard
+                && bound.is_none()
+                && (!fragment || profile == Profile::NativeV82)
+                && profile.has_return_inference();
             // Relaxing the header requirement for explicit local TypeRefs must
             // not invent a default package for the separate inference path.
             if inferred_return
@@ -5559,7 +6329,7 @@ fn parse_declarations(
                 String::new()
             } else if explicit_return {
                 p.type_name()?
-            } else if fragment && bound.is_none() {
+            } else if fragment && bound.is_none() && !inferred_return {
                 return Err("Parser fragments currently require explicit returns".into());
             } else {
                 rule.clone()
@@ -5577,13 +6347,27 @@ fn parse_declarations(
             let mut nominal_return = None;
             let (class, datatype) = if wildcard {
                 (String::new(), None)
+            } else if inferred_return && fragment {
+                // The complete call graph can still classify the body as scalar.
+                // Keep an object fallback only from an unaliased authored import.
+                let mut classes = p
+                    .aliases
+                    .get("")
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|ns| imported_class_key(schema, ns, &rule).ok());
+                let class = match (classes.next(), classes.next()) {
+                    (Some(key), None) => key.to_owned(),
+                    _ => String::new(),
+                };
+                (class, None)
             } else if inferred_return {
                 (rule.clone(), None)
             } else if namespace == intersect_model::definitions::ecore::ECORE
                 && name == "EBoolean"
                 && profile.has_rule_conversions()
             {
-                if fragment && !inferred_source {
+                if fragment && !inferred_source && profile != Profile::NativeV82 {
                     return Err("Datatype parser fragments are unsupported".into());
                 }
                 (String::new(), Some(Datatype::EBoolean))
@@ -5591,7 +6375,7 @@ fn parse_declarations(
                 && name == "EDouble"
                 && profile.has_double_rules()
             {
-                if fragment && !inferred_source {
+                if fragment && !inferred_source && profile != Profile::NativeV82 {
                     return Err("Datatype parser fragments are unsupported".into());
                 }
                 (String::new(), Some(Datatype::EDouble))
@@ -5599,7 +6383,7 @@ fn parse_declarations(
                 if profile.is_workbench() {
                     return Err("Datatype parser rules require the native Xtext profile".into());
                 }
-                if fragment && !inferred_source {
+                if fragment && !inferred_source && profile != Profile::NativeV82 {
                     return Err("Datatype parser fragments are unsupported".into());
                 }
                 (String::new(), Some(Datatype::EString))
@@ -5607,7 +6391,7 @@ fn parse_declarations(
                 && namespace == intersect_model::definitions::ecore::ECORE
                 && let Some(codec) = intersect_model::definitions::scalars::Builtin::named(name)
             {
-                if fragment && !inferred_source {
+                if fragment && !inferred_source && profile != Profile::NativeV82 {
                     return Err("Datatype parser fragments are unsupported".into());
                 }
                 (String::new(), Some(Datatype::Builtin(codec)))
@@ -5652,7 +6436,7 @@ fn parse_declarations(
                     | Profile::NativeV82
             ) && enum_rules::key(schema, namespace, name).is_ok()
             {
-                if fragment && !inferred_source {
+                if fragment && !inferred_source && profile != Profile::NativeV82 {
                     return Err("Datatype parser fragments are unsupported".into());
                 }
                 (
@@ -5660,27 +6444,33 @@ fn parse_declarations(
                     Some(Datatype::Enum),
                 )
             } else if profile.has_durable_documents()
-                && let Some((key, declaration)) = nominal_return_key(
+                && let Some((key, declaration)) = self::nominal_return(
                     schema,
                     &p.package_imports,
                     namespace,
                     name,
+                    profile,
                     &mut nominal_return_bytes,
                     &mut nominal_return_records,
                 )?
             {
-                if fragment {
+                if fragment && profile != Profile::NativeV82 {
                     return Err("Nominal datatype parser fragments are unsupported".into());
                 }
                 nominal_return = Some(declaration);
-                (key.to_owned(), Some(Datatype::Nominal))
+                // A declared classifier may have several closed applications.
+                // In that case the assignment selects the runtime datatype.
+                (key.unwrap_or_default().to_owned(), Some(Datatype::Nominal))
             } else {
                 (
                     imported_class_key(schema, namespace, name)?.to_owned(),
                     None,
                 )
             };
-            if datatype.is_some() && ["ID", "STRING", "INT"].contains(&rule.as_str()) {
+            if profile != Profile::NativeV82
+                && datatype.is_some()
+                && ["ID", "STRING", "INT"].contains(&rule.as_str())
+            {
                 return Err("Datatype rules shadowing common terminals are unsupported".into());
             }
             let hidden = if profile.has_scoped_hidden_tokens() && p.eat("hidden") {
@@ -5752,9 +6542,13 @@ fn parse_declarations(
                     Rule {
                         hidden,
                         enum_literals: BTreeMap::new(),
+                        enum_unit_literals: Vec::new(),
                         inferred_return,
                         override_declared,
+                        exported,
                         datatype,
+                        specialized_entry: false,
+                        specialized_converter: None,
                         nominal_return,
                         fragment,
                         wildcard,
@@ -5766,19 +6560,82 @@ fn parse_declarations(
             {
                 return Err(format!("Duplicate rule {rule}"));
             }
-            let parent = rules
-                .get(&rule)
+            if let Some(state) = &mut p.unordered
+                && !state.pending.is_empty()
+            {
+                pending_unordered.push((rule, p.pos, std::mem::take(&mut state.pending)));
+            }
+        }
+        // A member can call a later terminal or inherit it. Local declarations
+        // take precedence, matching the effective grammar after composition.
+        let inherited_terminals = inherited_grammar
+            .into_iter()
+            .flat_map(|grammar| &grammar.terminals)
+            .filter(|(name, _)| !rules.contains_key(*name) && !terminals.contains_key(*name));
+        let terminal_tokens = if pending_unordered.is_empty() {
+            BTreeSet::new()
+        } else {
+            terminals
+                .iter()
+                .chain(inherited_terminals)
+                .filter(|(_, terminal)| !terminal.fragment)
+                .map(|(name, _)| name.as_str())
+                .collect()
+        };
+        let mut unordered_reserve = 0;
+        let native_v82 = profile == Profile::NativeV82;
+        if native_v82 {
+            // The composition check also counts retained parent declarations,
+            // including shadowed rules. Give them room before expanding subsets.
+            unordered_reserve = inherited_grammar.map_or(0, sources::retained_count)
+                + pending_unordered
+                    .iter()
+                    .flat_map(|(_, _, groups)| groups)
+                    .map(unordered::Pending::compact_declaration_cost)
+                    .sum::<usize>();
+        }
+        for (rule, end, pending) in pending_unordered {
+            if native_v82 {
+                unordered_reserve -= pending
+                    .iter()
+                    .map(unordered::Pending::compact_declaration_cost)
+                    .sum::<usize>();
+            }
+            let remaining = declaration_limit.saturating_sub(rules.len() + terminals.len());
+            let mut parent = rules
+                .remove(&rule)
                 .ok_or("Missing unordered parent declaration")?;
             let lowered = unordered::lower(
-                p.unordered
-                    .as_mut()
-                    .map(|state| std::mem::take(&mut state.pending))
-                    .unwrap_or_default(),
-                parent,
-                declaration_limit.saturating_sub(rules.len() + terminals.len()),
-            )?;
+                pending,
+                &mut parent,
+                &terminal_tokens,
+                |name| {
+                    if name == rule || terminals.contains_key(name) || unordered::generated(name) {
+                        return None;
+                    }
+                    rules
+                        .get(name)
+                        .or_else(|| inherited_grammar.and_then(|grammar| grammar.rules.get(name)))
+                        .and_then(unordered::opening_fragment_body)
+                },
+                (remaining, unordered_reserve),
+                p.package_imports.work_budget.units(),
+                (
+                    native_v82,
+                    p.package_imports
+                        .parser_lookahead
+                        .is_some_and(|limit| limit > 0),
+                    prefer_compact_unordered,
+                ),
+            )
+            .inspect_err(|_| p.pos = end)?;
+            rules.insert(rule.clone(), parent);
+            let span = spans
+                .get(&rule)
+                .ok_or("Missing unordered declaration span")?
+                .clone();
             for (name, generated) in lowered {
-                spans.insert(name.clone(), declaration_start..p.tokens[p.pos - 1].end);
+                spans.insert(name.clone(), span.clone());
                 if rules.insert(name, generated).is_some() {
                     return Err("Generated unordered rule collision".into());
                 }
@@ -5909,12 +6766,21 @@ fn parse_declarations(
         {
             return Err("Grammar requires a parser rule".into());
         }
+        let singleton_ranges = p
+            .unordered
+            .as_mut()
+            .map(|state| std::mem::take(&mut state.singleton_ranges))
+            .unwrap_or_default();
         let grammar = Grammar {
             call_depth: None,
             analysis_work_budget: p.package_imports.work_budget,
+            case_insensitive_keywords: p.package_imports.case_insensitive_keywords,
+            parser_backtracking: p.package_imports.parser_backtracking,
+            parser_lookahead: p.package_imports.parser_lookahead,
             parameterized_rules: BTreeSet::new(),
             final_rules,
             computed_settings: Vec::new(),
+            assignment_conversions: BTreeMap::new(),
             profile,
             name,
             entry,
@@ -5925,30 +6791,45 @@ fn parse_declarations(
             parser_prediction: None,
             declaration_sources: BTreeMap::new(),
             terminal_order: Vec::new(),
+            keyword_aliases: BTreeMap::new(),
             shadowed_declarations: BTreeMap::new(),
         };
         let at = p.tokens.get(p.pos.saturating_sub(1)).map_or(0, |t| t.start);
-        Ok((grammar, parent, spans, at))
+        Ok((grammar, parent, spans, at, singleton_ranges))
     })();
     result.map_err(|e| {
-        let at = p.tokens.get(p.pos.saturating_sub(1)).map_or(0, |t| t.start);
-        Diagnostic::new("xtext", at, at + 1, e)
+        let span = error_span.unwrap_or_else(|| {
+            let at = p.tokens.get(p.pos.saturating_sub(1)).map_or(0, |t| t.start);
+            at..at + 1
+        });
+        Diagnostic::new("xtext", span.start, span.end, e)
     })
 }
 /// Analyze a complete effective grammar after all source declarations are known.
 /// Keeping this shared stage separate allows inherited calls to resolve only
 /// after composition, without validating a parent as an independent language.
+struct RelatedAdmissionDiagnostic {
+    declaration: Option<String>,
+    range: std::ops::Range<usize>,
+    message: String,
+}
+
 struct AnalysisError {
     declaration: Option<String>,
     // Producer ownership is independent of legacy diagnostic range selection.
     producer_declaration: Option<String>,
+    // An authored expression range within the source of the declaration.
+    range: Option<std::ops::Range<usize>>,
     message: String,
+    related: Option<Vec<RelatedAdmissionDiagnostic>>,
 }
 impl From<String> for AnalysisError {
     fn from(message: String) -> Self {
         Self {
+            related: None,
             declaration: None,
             producer_declaration: None,
+            range: None,
             message,
         }
     }
@@ -5992,9 +6873,6 @@ fn observe_phase<T, E>(
     }
     result
 }
-fn validate_grammar(grammar: &mut Grammar, schema: &Schema) -> Result<(), String> {
-    analyze_grammar(grammar, schema).map_err(|error| error.message)
-}
 fn analyze_terminal_parent(grammar: &mut Grammar) -> Result<(), AnalysisError> {
     analyze_terminal_parent_observed(grammar, None)
 }
@@ -6002,7 +6880,7 @@ fn analyze_terminal_parent_observed(
     grammar: &mut Grammar,
     observation: Option<AnalysisObservation<'_>>,
 ) -> Result<(), AnalysisError> {
-    let prepared = terminals::prepare(&mut grammar.terminals, grammar.profile);
+    let prepared = terminals::prepare_for_grammar(grammar, &LexicalAdditions::default());
     observe_phase(
         prepared,
         grammar,
@@ -6019,21 +6897,33 @@ fn analyze_terminal_parent_observed(
         None,
         None,
     )?;
-    analyze_lexical_prediction(grammar, observation)
+    analyze_lexical_prediction(grammar, observation, &LexicalAdditions::default())
 }
+
+/// Extra lexer input derived from satisfiable authored Boolean contexts.
+#[derive(Default)]
+struct LexicalAdditions {
+    keywords: BTreeSet<String>,
+    unit_keywords: BTreeSet<Vec<u16>>,
+    parser_terminals: BTreeSet<String>,
+}
+
 fn analyze_lexical_prediction(
     grammar: &mut Grammar,
     observation: Option<AnalysisObservation<'_>>,
+    lexical: &LexicalAdditions,
 ) -> Result<(), AnalysisError> {
     if grammar.profile.has_lexical_prediction() {
         let prediction = observe_phase(
-            LexerPrediction::compile(grammar),
+            LexerPrediction::compile(grammar, lexical),
             grammar,
             observation,
             admission_observation::Phase::LexicalProgram,
             None,
             None,
         )?;
+        // NativeV82 keeps shadowed declarations in the executable grammar.
+        // Token prediction still gives earlier alternatives priority.
         if matches!(
             grammar.profile,
             Profile::NativeV48
@@ -6070,7 +6960,6 @@ fn analyze_lexical_prediction(
                 | Profile::NativeV79
                 | Profile::NativeV80
                 | Profile::NativeV81
-                | Profile::NativeV82
         ) && let Some(name) = observe_phase(
             prediction.unreachable_terminal(),
             grammar,
@@ -6081,8 +6970,10 @@ fn analyze_lexical_prediction(
         )? {
             return observe_phase(
                 Err(AnalysisError {
+                    related: None,
                     declaration: Some(name.into()),
                     producer_declaration: None,
+                    range: None,
                     message: format!(
                         "Unreachable terminal {name}: lexical prediction always selects an earlier alternative"
                     ),
@@ -6175,6 +7066,8 @@ fn analyze_declarations_prefix_inspected_frontier_selected_pool(
         order,
         pool,
         None,
+        &LexicalAdditions::default(),
+        &unordered::SingletonSources::default(),
     )
 }
 #[allow(clippy::too_many_arguments)]
@@ -6187,11 +7080,18 @@ fn analyze_declarations_prediction_policy(
     order: RecursiveFrontierOrder,
     pool: Option<&admission_observation::pool_blocks::CompilerPoolDiagnostic>,
     mut runtime: Option<&mut RuntimeGuardedAdmission>,
+    lexical: &LexicalAdditions,
+    singleton_sources: &unordered::SingletonSources,
 ) -> Result<(), AnalysisError> {
     let work_budget = runtime
         .as_ref()
         .map_or(grammar.analysis_work_budget, |a| a.work_budget());
     grammar.call_depth = runtime.as_ref().map(|a| a.call_depth());
+    if grammar.profile == Profile::NativeV82 && !grammar.is_terminal_call("ID") {
+        for rule in grammar.rules.values_mut() {
+            lower_parser_id_references(&mut rule.body);
+        }
+    }
     let inferred = datatype::infer(grammar, schema);
     observe_phase(
         inferred,
@@ -6201,7 +7101,7 @@ fn analyze_declarations_prediction_policy(
         None,
         None,
     )?;
-    let prepared = terminals::prepare(&mut grammar.terminals, grammar.profile);
+    let prepared = terminals::prepare_for_grammar(grammar, lexical);
     observe_phase(
         prepared,
         grammar,
@@ -6218,6 +7118,26 @@ fn analyze_declarations_prediction_policy(
         None,
         None,
     )?;
+    // FIRST/FOLLOW and deferred choice discovery need the same token identity
+    // as runtime when authored keywords differ only by case.
+    if grammar.case_insensitive_keywords {
+        analyze_lexical_prediction(grammar, observation, lexical)?;
+    }
+    let mut guarded_optionals = BTreeMap::new();
+    let guarded_repeats = if grammar.profile == Profile::NativeV82 {
+        let prepared = guarded_repeat::prepare(grammar, runtime.is_none(), work_budget.units())?;
+        for (name, rule) in &mut grammar.rules {
+            require_guarded_optional_bodies(
+                &mut rule.body,
+                &format!("rule/{name}"),
+                &prepared,
+                &mut guarded_optionals,
+            );
+        }
+        prepared
+    } else {
+        guarded_repeat::Prepared::default()
+    };
     let entry_checked = (|| -> Result<(), AnalysisError> {
         if executable
             && grammar
@@ -6257,22 +7177,100 @@ fn analyze_declarations_prediction_policy(
         None,
         None,
     )?;
+    let emitted_rules =
+        (grammar.profile == Profile::NativeV82).then(|| emitted_parser_rules(grammar));
+    if let Some(emitted_rules) = &emitted_rules {
+        let quantified = unordered::quantified::check(
+            grammar,
+            singleton_sources,
+            emitted_rules,
+            work_budget.units(),
+        );
+        let owner = quantified
+            .as_ref()
+            .err()
+            .and_then(|error| error.producer_declaration.as_deref());
+        let _ = observe_phase(
+            quantified.as_ref().map(|_| ()),
+            grammar,
+            observation,
+            admission_observation::Phase::PredictionCheck,
+            owner,
+            None,
+        );
+        quantified?;
+        for &name in emitted_rules {
+            if name == grammar.entry || unordered::generated(name) {
+                continue;
+            }
+            let Some(rule) = grammar.rules.get(name) else {
+                continue;
+            };
+            // A datatype specialization can lower to an empty alternative
+            // list. A surviving nullable branch still has a parser body.
+            let erased_datatype = rule.datatype.is_some()
+                && matches!(&rule.body.kind, Kind::Alternative(arms) if arms.is_empty());
+            if erased_datatype || erased_parser_body(&rule.body) {
+                return observe_phase(
+                    Err(AnalysisError {
+                        related: None,
+                        declaration: Some(name.into()),
+                        producer_declaration: Some(name.into()),
+                        range: rule.body.original_range.clone(),
+                        message:
+                            "A called parser rule has an empty body after guard specialization"
+                                .into(),
+                    }),
+                    grammar,
+                    observation,
+                    admission_observation::Phase::PredictionCheck,
+                    Some(name),
+                    None,
+                );
+            }
+        }
+    }
+    let check_left_recursion = |name: &str, body: &Expr| {
+        let mut seen = [name.to_owned()].into();
+        observe_phase(
+            check_left(body, grammar, &mut seen, work_budget),
+            grammar,
+            observation,
+            admission_observation::Phase::LeftRecursion,
+            Some(name),
+            None,
+        )
+    };
+    if grammar.profile == Profile::NativeV82 {
+        // Check scalar cycles before a caller tries to compute its FIRST set.
+        for (name, rule) in &grammar.rules {
+            if rule.datatype.is_some() {
+                check_left_recursion(name, &rule.body)?;
+            }
+        }
+    }
+
     let mut deferred_predictions = BTreeSet::new();
+    let mut scoped_empty_repeats =
+        (runtime.is_none() && grammar.profile == Profile::NativeV82).then(BTreeSet::new);
     let mut required_calls = None;
     let mut repeat_certificates = None;
+    let mut replacement_failure: Option<AnalysisError> = None;
     for (name, rule) in &grammar.rules {
-        let checked = (|| -> Result<(), String> {
+        let checked = (|| -> Result<(), AnalysisError> {
+            if rule.exported && (rule.wildcard || rule.datatype.is_some()) {
+                return Err("@Exported requires a parser rule with an object return type".into());
+            }
             if grammar.profile.is_workbench() {
                 check_legacy_profile(&rule.body)?;
             }
             actions::check(rule, schema, grammar)?;
+            if replacement_failure.is_some() {
+                return Ok(());
+            }
             if rule.datatype.is_some() {
                 datatype::check(&rule.body, schema, grammar)?;
-                if first(&rule.body, grammar, 0)?.1
-                    && !(grammar.profile.has_unordered_groups()
-                        && rule.fragment
-                        && unordered::generated(name))
-                {
+                if grammar.profile != Profile::NativeV82 && first(&rule.body, grammar, 0)?.1 {
                     return Err("Nullable datatype parser rules are unsupported".into());
                 }
             } else if rule.wildcard {
@@ -6296,33 +7294,33 @@ fn analyze_declarations_prediction_policy(
                     false,
                 )?;
             }
-            let mut seen = BTreeSet::new();
-            seen.insert(name.clone());
-            observe_phase(
-                check_left(&rule.body, grammar, &mut seen, work_budget),
-                grammar,
-                observation,
-                admission_observation::Phase::LeftRecursion,
-                Some(name),
-                None,
-            )?;
-            observe_phase(
-                check_prediction(
-                    &rule.body,
+            if grammar.profile != Profile::NativeV82 || rule.datatype.is_none() {
+                check_left_recursion(name, &rule.body)?;
+            }
+            if emitted_rules
+                .as_ref()
+                .is_none_or(|rules| rules.contains(name.as_str()))
+            {
+                observe_phase(
+                    check_prediction(
+                        &rule.body,
+                        grammar,
+                        &format!("rule/{name}"),
+                        &mut deferred_predictions,
+                        &mut scoped_empty_repeats,
+                        &guarded_repeats,
+                        work_budget,
+                    ),
                     grammar,
-                    &format!("rule/{name}"),
-                    &mut deferred_predictions,
-                    work_budget,
-                ),
-                grammar,
-                observation,
-                admission_observation::Phase::PredictionCheck,
-                Some(name),
-                None,
-            )?;
+                    observation,
+                    admission_observation::Phase::PredictionCheck,
+                    Some(name),
+                    None,
+                )?;
+            }
             Ok(())
         })();
-        observe_phase(
+        let checked = observe_phase(
             checked,
             grammar,
             observation,
@@ -6330,11 +7328,35 @@ fn analyze_declarations_prediction_policy(
             Some(name),
             None,
         )
-        .map_err(|message| AnalysisError {
-            declaration: Some(name.clone()),
-            producer_declaration: None,
-            message,
-        })?;
+        .map_err(|mut failure| {
+            failure.declaration = Some(name.clone());
+            failure
+        });
+        if let Err(mut failure) = checked {
+            let Some(related) = failure.related.take() else {
+                return Err(replacement_failure.unwrap_or(failure));
+            };
+            if let Some(first) = &mut replacement_failure {
+                let extras = first.related.get_or_insert_with(Vec::new);
+                if let Some(range) = failure.range {
+                    extras.push(RelatedAdmissionDiagnostic {
+                        declaration: Some(name.clone()),
+                        range,
+                        message: failure.message,
+                    });
+                }
+                extras.extend(related.into_iter().map(|mut issue| {
+                    issue.declaration = Some(name.clone());
+                    issue
+                }));
+            } else {
+                failure.related = Some(related);
+                replacement_failure = Some(failure);
+            }
+        }
+    }
+    if let Some(failure) = replacement_failure {
+        return Err(failure);
     }
     if grammar.rules.values().any(|rule| rule.fragment) {
         observe_phase(
@@ -6456,11 +7478,16 @@ fn analyze_declarations_prediction_policy(
             None,
         )?;
     }
-    analyze_lexical_prediction(grammar, observation)?;
+    if !grammar.case_insensitive_keywords {
+        analyze_lexical_prediction(grammar, observation, lexical)?;
+    }
     if grammar.profile.has_parser_prediction() {
         let mut predicates = BTreeSet::new();
         let capture_recovery = grammar.profile.has_durable_documents();
         for (name, rule) in &mut grammar.rules {
+            if unordered::required_state(name, &rule.body) {
+                predicates.insert(format!("rule/{name}"));
+            }
             bind_prediction_paths(
                 &mut rule.body,
                 &format!("rule/{name}"),
@@ -6519,15 +7546,187 @@ fn analyze_declarations_prediction_policy(
         // the earlier parser/static pool and the required_calls pool below.
         // Source qualification and fallback never reset it per decision.
         let mut deferred_remaining = work_budget.units();
-        for path in deferred_predictions {
-            (if let Some(admission) = runtime
+        let emitted_rules =
+            (grammar.profile == Profile::NativeV82).then(|| emitted_parser_rules(grammar));
+        prediction.bind_nullable_call_choices(
+            grammar,
+            &guarded_repeats.nullable_choices,
+            &mut deferred_remaining,
+        )?;
+        let mut bound_choices = BTreeSet::new();
+        for (path, may_shadow_exit) in guarded_optionals {
+            if !emitted_decision(emitted_rules.as_ref(), &path) {
+                continue;
+            }
+            let owner = path.split('/').nth(1);
+            let choice = observe_phase(
+                prediction.bind_guarded_optional_exit(
+                    &path,
+                    grammar,
+                    may_shadow_exit,
+                    guarded_repeats.ordered_repeat_choice(&path),
+                    &mut deferred_remaining,
+                ),
+                grammar,
+                observation,
+                admission_observation::Phase::PredictionCheck,
+                owner,
+                Some(&path),
+            )
+            .map_err(|message| AnalysisError {
+                related: None,
+                declaration: owner.map(str::to_owned),
+                producer_declaration: None,
+                range: None,
+                message,
+            })?;
+            if let Some(choice) = choice {
+                bound_choices.insert(choice);
+            }
+        }
+        prediction.bind_guarded_repeat_rules(
+            grammar,
+            &guarded_repeats.rules,
+            &mut deferred_remaining,
+        )?;
+        let scoped_local_optionals = if let Some(repeats) = scoped_empty_repeats {
+            prediction.bind_scoped_empty_repeats(grammar, &repeats, &mut deferred_remaining)?
+        } else {
+            BTreeSet::new()
+        };
+        let lookahead = grammar.parser_lookahead.and_then(std::num::NonZeroU32::new);
+        if grammar.profile == Profile::NativeV82
+            && runtime.is_none()
+            && lookahead.is_none()
+            && !grammar.parser_backtracking
+        {
+            prediction.bind_guarded_recursive_optional_joins(grammar, &mut deferred_remaining)?;
+            for path in &deferred_predictions {
+                if emitted_decision(emitted_rules.as_ref(), path)
+                    && !bound_choices.contains(path)
+                    && prediction.bind_guarded_token_extension(
+                        path,
+                        grammar,
+                        &mut deferred_remaining,
+                    )?
+                {
+                    bound_choices.insert(path.clone());
+                }
+            }
+        }
+        let extra_lookahead_decisions = if lookahead.is_some() || grammar.parser_backtracking {
+            prediction
+                .decisions()
+                .filter(|path| {
+                    if lookahead == Some(std::num::NonZeroU32::MIN) {
+                        path.ends_with("/choice") || path.ends_with("/repeat")
+                    } else {
+                        (grammar.parser_backtracking && path.ends_with("/choice"))
+                            || (lookahead.is_some()
+                                && path.ends_with("/repeat")
+                                && prediction.has_repeat_entry_predicate(path))
+                    }
+                })
+                .map(str::to_owned)
+                .collect()
+        } else {
+            BTreeSet::new()
+        };
+        for path in deferred_predictions.union(&extra_lookahead_decisions) {
+            if !emitted_decision(emitted_rules.as_ref(), path)
+                || prediction.is_ordered_unordered_decision(path)
+                || scoped_local_optionals.contains(path)
+                || bound_choices.contains(path)
+                || prediction.is_bound_nullable_choice(path)
+            {
+                continue;
+            }
+            // The unordered group selects the member. The selected member
+            // repeats on its opening token or probes its local operand.
+            if grammar.profile == Profile::NativeV82
+                && path.strip_suffix("/repeat").is_some_and(|occurrence| {
+                    prediction.unordered_repeat_opening(occurrence).is_some()
+                })
+                && (!grammar.parser_backtracking
+                    || prediction.admit_backtracking_recursive_choice(
+                        path,
+                        grammar,
+                        &mut deferred_remaining,
+                    )?)
+            {
+                continue;
+            }
+            let deferred = deferred_predictions.contains(path);
+            if grammar.parser_backtracking
+                && lookahead != Some(std::num::NonZeroU32::MIN)
+                && prediction.bind_decision_from_starters(
+                    path,
+                    grammar,
+                    lookahead,
+                    true,
+                    &mut deferred_remaining,
+                )?
+            {
+                continue;
+            }
+            if !deferred
+                && path.ends_with("/choice")
+                && lookahead != Some(std::num::NonZeroU32::MIN)
+            {
+                continue;
+            }
+            if let Some(limit) = lookahead {
+                let binding = if deferred || limit.get() > 1 {
+                    prediction.bind_limited_lookahead(
+                        path,
+                        grammar,
+                        limit,
+                        grammar.parser_backtracking,
+                        &mut deferred_remaining,
+                    )
+                } else {
+                    prediction.bind_decision_from_starters(
+                        path,
+                        grammar,
+                        lookahead,
+                        grammar.parser_backtracking,
+                        &mut deferred_remaining,
+                    )
+                };
+                let bound = binding.map_err(|message| AnalysisError {
+                    related: None,
+                    declaration: path.split('/').nth(1).map(str::to_owned),
+                    producer_declaration: None,
+                    range: None,
+                    message,
+                })?;
+                if bound || !deferred {
+                    continue;
+                }
+            }
+            let recursive_prefix = if grammar.profile == Profile::NativeV82 {
+                prediction.check_shared_recursive_prefix(path, grammar, &mut deferred_remaining)
+            } else {
+                Ok(())
+            };
+            (if let Err(error) = recursive_prefix {
+                if grammar.parser_backtracking
+                    && error == parser_prediction::RECURSIVE_PREFIX_CONFLICT
+                {
+                    prediction
+                        .admit_backtracking_recursive_choice(path, grammar, &mut deferred_remaining)
+                        .and_then(|admitted| if admitted { Ok(()) } else { Err(error) })
+                } else {
+                    Err(error)
+                }
+            } else if let Some(admission) = runtime
                 .as_deref_mut()
-                .filter(|admission| admission.contains(&path))
+                .filter(|admission| admission.contains(path))
             {
                 admission.validate_decision_with_remaining(
                     grammar,
                     &prediction,
-                    &path,
+                    path,
                     &mut deferred_remaining,
                 )
             } else if matches!(
@@ -6549,13 +7748,19 @@ fn analyze_declarations_prediction_policy(
                             admission.verify_deferred_with_live_choices(
                                 grammar,
                                 &mut prediction,
-                                &path,
+                                path,
                                 &mut deferred_remaining,
                             )
                         })
+                } else if runtime.is_none() && grammar.profile == Profile::NativeV82 {
+                    prediction.verify_deferred_decision_with_callee_predicate(
+                        path,
+                        grammar,
+                        &mut deferred_remaining,
+                    )
                 } else {
                     prediction.verify_nullable_deferred_decision_with_remaining(
-                        &path,
+                        path,
                         grammar,
                         &mut deferred_remaining,
                     )
@@ -6590,16 +7795,14 @@ fn analyze_declarations_prediction_policy(
                     | Profile::NativeV81
                     | Profile::NativeV82
             ) {
-                prediction.verify_disjoint_with_bounded_discovery_remaining(
-                    &path,
-                    &mut deferred_remaining,
-                )
+                prediction
+                    .verify_disjoint_with_bounded_discovery_remaining(path, &mut deferred_remaining)
             } else if grammar.profile == Profile::NativeV55 {
-                prediction.verify_disjoint_with_filtered_closures(&path)
+                prediction.verify_disjoint_with_filtered_closures(path)
             } else if grammar.profile == Profile::NativeV54 {
-                prediction.verify_disjoint_with_certificates(&path)
+                prediction.verify_disjoint_with_certificates(path)
             } else if grammar.profile == Profile::NativeV53 {
-                prediction.verify_disjoint_with_projection(&path)
+                prediction.verify_disjoint_with_projection(path)
             } else if matches!(
                 grammar.profile,
                 Profile::NativeV42
@@ -6644,13 +7847,19 @@ fn analyze_declarations_prediction_policy(
                     | Profile::NativeV81
                     | Profile::NativeV82
             ) {
-                prediction.verify_disjoint_with_relative_closures(&path)
+                prediction.verify_disjoint_with_relative_closures(path)
             } else if grammar.profile == Profile::NativeV41 {
-                prediction.verify_disjoint_with_cached_closures(&path)
+                prediction.verify_disjoint_with_cached_closures(path)
             } else if grammar.profile == Profile::NativeV40 {
-                prediction.verify_disjoint_with_guard_overapproximation(&path)
+                prediction.verify_disjoint_with_guard_overapproximation(path)
             } else {
-                prediction.verify_disjoint_decision(&path)
+                prediction.verify_disjoint_decision(path)
+            })
+            .and_then(|()| {
+                if runtime.is_none() && grammar.profile == Profile::NativeV82 {
+                    prediction.bind_required_repeat_lookahead(path, &mut deferred_remaining)?;
+                }
+                Ok(())
             })
             .map_err(|message| {
                 if let Some(context) = observation {
@@ -6665,7 +7874,7 @@ fn analyze_declarations_prediction_policy(
                         context.stage,
                         admission_observation::Phase::DeferredProof,
                         owner,
-                        Some(&path),
+                        Some(path),
                     );
                     context.observation.parser_measurements(
                         admission_observation::Phase::DeferredProof,
@@ -6674,15 +7883,46 @@ fn analyze_declarations_prediction_policy(
                     );
                 }
                 AnalysisError {
+                    related: None,
                     declaration: path.split('/').nth(1).map(str::to_owned),
                     producer_declaration: None,
+                    range: None,
                     message,
                 }
             })?;
         }
+        if grammar.profile == Profile::NativeV82 {
+            prediction.bind_full_call_boundaries(grammar, &mut deferred_remaining)?;
+        }
+        if runtime.is_none() && grammar.profile == Profile::NativeV82 {
+            if lookahead.is_none() && !grammar.parser_backtracking {
+                prediction.bind_leading_keyword_predicates(grammar, &mut deferred_remaining)?;
+            }
+            prediction.bind_quantified_choice_continuations(
+                grammar,
+                &guarded_repeats.quantified_choices,
+                &bound_choices,
+                &mut deferred_remaining,
+            )?;
+            prediction
+                .bind_scoped_decision_predicates(grammar, &mut deferred_remaining)
+                .map_err(|message| AnalysisError {
+                    related: None,
+                    declaration: None,
+                    producer_declaration: None,
+                    range: None,
+                    message,
+                })?;
+        }
         if let Some((required, mut remaining)) = required_calls {
             for call in required {
-                (if matches!(
+                (if guarded_repeats.rules.contains(&call.callee) {
+                    prediction.verify_required_guarded_object_call(
+                        &call.path,
+                        &call.callee,
+                        &mut remaining,
+                    )
+                } else if matches!(
                     grammar.profile,
                     Profile::NativeV77
                         | Profile::NativeV78
@@ -6729,12 +7969,26 @@ fn analyze_declarations_prediction_policy(
                         );
                     }
                     AnalysisError {
+                        related: None,
                         declaration: Some(call.owner),
                         producer_declaration: None,
+                        range: None,
                         message,
                     }
                 })?;
             }
+        }
+        if grammar.parser_backtracking {
+            prediction.bind_backtracking_hidden_policies(grammar, &mut deferred_remaining)?;
+            prediction.verify_backtracking_operands(&mut deferred_remaining)?;
+            prediction.discard_unused_backtracking_operands();
+        }
+        if runtime.is_none()
+            && grammar.profile == Profile::NativeV82
+            && lookahead.is_none()
+            && !grammar.parser_backtracking
+        {
+            prediction.bind_cyclic_choices(grammar, &mut deferred_remaining)?;
         }
         grammar.parser_prediction = Some(prediction);
     }
@@ -6855,7 +8109,9 @@ fn check_fragment_context_observed(
         // calls. Actual feature existence and value types are admitted by the
         // shared checked model writes during execution, without inventing caller
         // supertypes or changing sealed inherited schemas.
-        if fragment.wildcard {
+        // Datatype fragments were checked in the scalar rule pass and do
+        // not read or write the calling object's features.
+        if fragment.wildcard || fragment.is_authored_datatype_fragment(grammar.profile, owner) {
             continue;
         }
         if !checked.insert((class.to_owned(), name)) {
@@ -6984,9 +8240,13 @@ fn check_dispatch(
     grammar: &Grammar,
 ) -> Result<(), String> {
     match &expr.kind {
+        Kind::UnitLiteral(_) => {}
         Kind::SyntacticPredicate(value) => check_dispatch(value, class, schema, grammar)?,
         Kind::Call(name) => {
-            if ["ID", "STRING", "INT"].contains(&name.as_str()) {
+            if grammar.profile == Profile::NativeV82 && is_unassigned_scalar_call(name, grammar) {
+                return Ok(());
+            }
+            if grammar.is_implicit_terminal_call(name) {
                 return Err("Unassigned terminal calls are unsupported".into());
             }
             let target = grammar
@@ -6999,7 +8259,7 @@ fn check_dispatch(
                     target.class
                 ));
             }
-            if first(&target.body, grammar, 0)?.1 {
+            if grammar.profile != Profile::NativeV82 && first(&target.body, grammar, 0)?.1 {
                 return Err(format!("Nullable dispatch target {name} is unsupported"));
             }
         }
@@ -7077,8 +8337,30 @@ fn check_dispatch(
     }
     Ok(())
 }
-// Keyword choices return the selected string through the existing expression
-// evaluator. Sequences, optional RHS values and other conversions stay explicit.
+pub(crate) fn assignment_class_view<'a>(
+    schema: &'a Schema,
+    profile: Profile,
+    actual: &str,
+    expected: &str,
+) -> Option<&'a str> {
+    use intersect_model::definitions::generic_types::Type;
+    if profile != Profile::NativeV82 || schema.conforms(actual, expected) {
+        return None;
+    }
+    let declaration = schema.declarations.get(expected)?;
+    if !matches!(schema.instantiations.get(expected).map(|ty| ty.expression()),
+        Some(Type::Classifier { arguments, raw: false, .. }) if !arguments.is_empty())
+    {
+        return None;
+    }
+    type_names::raw_class_key(schema, &declaration.namespace, &declaration.name)
+        .filter(|raw| schema.conforms(actual, raw))
+}
+
+fn assignment_conforms(schema: &Schema, profile: Profile, actual: &str, expected: &str) -> bool {
+    schema.conforms(actual, expected)
+        || assignment_class_view(schema, profile, actual, expected).is_some()
+}
 // Every branch produces exactly one object value. Prediction and runtime value
 // propagation remain shared with direct calls and single-child grouping.
 fn check_object_assignment_rhs(
@@ -7097,7 +8379,7 @@ fn check_object_assignment_rhs(
                 .get(name)
                 .filter(|rule| !rule.fragment && rule.datatype.is_none())
                 .ok_or("Grouped object assignment requires object parser rules")?;
-            if !schema.conforms(&rule.class, target) {
+            if !assignment_conforms(schema, grammar.profile, &rule.class, target) {
                 return Err("Grouped object assignment containment type mismatch".into());
             }
         }
@@ -7118,11 +8400,28 @@ fn check_object_assignment_rhs(
     Ok(())
 }
 fn keyword_assignment(expr: &Expr) -> bool {
+    assignment_branches(expr, &|kind| {
+        matches!(kind, Kind::Literal(_) | Kind::UnitLiteral(_))
+    })
+}
+fn assignment_branches(expr: &Expr, accepts: &impl Fn(&Kind) -> bool) -> bool {
     expr.cardinality == '1'
         && match &expr.kind {
-            Kind::Literal(_) => true,
-            Kind::Alternative(items) => !items.is_empty() && items.iter().all(keyword_assignment),
-            Kind::Sequence(items) if items.len() == 1 => keyword_assignment(&items[0]),
+            Kind::Alternative(items) => {
+                !items.is_empty() && items.iter().all(|item| assignment_branches(item, accepts))
+            }
+            Kind::Sequence(items) if items.len() == 1 => assignment_branches(&items[0], accepts),
+            kind => accepts(kind),
+        }
+}
+fn is_reference_operand(expr: &Expr) -> bool {
+    expr.cardinality == '1'
+        && match &expr.kind {
+            Kind::Sequence(items) if items.len() == 1 => is_reference_operand(&items[0]),
+            Kind::Reference(_)
+            | Kind::ScalarReference { .. }
+            | Kind::KeywordReference { .. }
+            | Kind::UnitKeywordReference { .. } => true,
             _ => false,
         }
 }
@@ -7170,7 +8469,14 @@ fn writable_feature(
     Ok(field)
 }
 // Unassigned EString helpers consume syntax without constructing or replacing an object.
-fn is_unassigned_string_call(name: &str, grammar: &Grammar) -> bool {
+fn is_unassigned_scalar_call(name: &str, grammar: &Grammar) -> bool {
+    if grammar.profile == Profile::NativeV82 {
+        return grammar.is_terminal_call(name)
+            || grammar
+                .rules
+                .get(name)
+                .is_some_and(|rule| rule.datatype.is_some());
+    }
     if grammar.profile.has_scoped_hidden_tokens()
         && grammar
             .terminals
@@ -7259,10 +8565,7 @@ fn check_expr(
             }
         }
         Kind::Call(name) => {
-            if !["ID", "STRING", "INT"].contains(&name.as_str())
-                && !grammar.rules.contains_key(name)
-                && !grammar.terminals.contains_key(name)
-            {
+            if !grammar.rules.contains_key(name) && !grammar.is_terminal_call(name) {
                 return Err(format!("Unknown rule {name}"));
             }
             if let Some(target) = grammar.rules.get(name).filter(|rule| rule.fragment) {
@@ -7278,25 +8581,37 @@ fn check_expr(
                         target.class
                     ));
                 }
-            } else if !assigned && !is_unassigned_string_call(name, grammar) {
+            } else if !assigned && !is_unassigned_scalar_call(name, grammar) {
                 return Err(
                     "Unassigned rule calls are unsupported; use a feature assignment".into(),
                 );
             }
         }
-        Kind::Reference(target) | Kind::ScalarReference { target, .. } => {
+        Kind::Reference(target)
+        | Kind::ScalarReference { target, .. }
+        | Kind::KeywordReference { target, .. }
+        | Kind::UnitKeywordReference { target, .. } => {
             if !assigned || !schema.is_reference_target(target) {
                 return Err(format!("Invalid cross-reference {target}"));
             }
+            if let Kind::KeywordReference { text, .. } = &expr.kind {
+                check_keyword(text, grammar.profile)?;
+            }
             if let Kind::ScalarReference { rule, .. } = &expr.kind
-                && !grammar
-                    .rules
-                    .get(rule)
-                    .is_some_and(|rule| rule.datatype == Some(Datatype::EString))
+                && !grammar.has_terminal_reference_spelling(rule)
+                && !grammar.rules.get(rule).is_some_and(|spelling| {
+                    spelling.datatype == Some(Datatype::EString)
+                        && (grammar.profile != Profile::NativeV82
+                            || !spelling.fragment
+                            || spelling.is_authored_datatype_fragment(grammar.profile, rule))
+                })
             {
-                return Err(
-                    "Cross-reference spelling requires an EString datatype parser rule".into(),
-                );
+                return Err(if grammar.profile == Profile::NativeV82 {
+                    "Cross-reference spelling requires an EString terminal or datatype parser rule"
+                        .into()
+                } else {
+                    "Cross-reference spelling requires an EString datatype parser rule".into()
+                });
             }
         }
         Kind::Assign {
@@ -7305,296 +8620,7 @@ fn check_expr(
             value,
         } => {
             let field = writable_feature(schema, class, feature, *many, grammar)?;
-            match &value.kind {
-                Kind::Literal(_) | Kind::Alternative(_) | Kind::Sequence(_)
-                    if matches!(
-                        grammar.profile,
-                        Profile::NativeV27
-                            | Profile::NativeV28
-                            | Profile::NativeV29
-                            | Profile::NativeV30
-                            | Profile::NativeV31
-                            | Profile::NativeV32
-                            | Profile::NativeV33
-                            | Profile::NativeV34
-                            | Profile::NativeV35
-                            | Profile::NativeV36
-                            | Profile::NativeV37
-                            | Profile::NativeV38
-                            | Profile::NativeV39
-                            | Profile::NativeV40
-                            | Profile::NativeV41
-                            | Profile::NativeV42
-                            | Profile::NativeV43
-                            | Profile::NativeV44
-                            | Profile::NativeV45
-                            | Profile::NativeV46
-                            | Profile::NativeV47
-                            | Profile::NativeV48
-                            | Profile::NativeV49
-                            | Profile::NativeV50
-                            | Profile::NativeV51
-                            | Profile::NativeV52
-                            | Profile::NativeV53
-                            | Profile::NativeV54
-                            | Profile::NativeV55
-                            | Profile::NativeV56
-                            | Profile::NativeV57
-                            | Profile::NativeV58
-                            | Profile::NativeV59
-                            | Profile::NativeV60
-                            | Profile::NativeV61
-                            | Profile::NativeV62
-                            | Profile::NativeV63
-                            | Profile::NativeV64
-                            | Profile::NativeV65
-                            | Profile::NativeV66
-                            | Profile::NativeV67
-                            | Profile::NativeV68
-                            | Profile::NativeV69
-                            | Profile::NativeV70
-                            | Profile::NativeV71
-                            | Profile::NativeV72
-                            | Profile::NativeV73
-                            | Profile::NativeV74
-                            | Profile::NativeV75
-                            | Profile::NativeV76
-                            | Profile::NativeV77
-                            | Profile::NativeV78
-                            | Profile::NativeV79
-                            | Profile::NativeV80
-                            | Profile::NativeV81
-                            | Profile::NativeV82
-                    ) && keyword_assignment(value) =>
-                {
-                    if field.reference
-                        || field.datatype.is_some()
-                        || field.target != "EString"
-                        || !schema.feature_domains(class, feature).is_empty()
-                    {
-                        return Err(format!(
-                            "Keyword assignment requires an unconstrained EString attribute: {class}.{feature}"
-                        ));
-                    }
-                }
-                Kind::Alternative(_) | Kind::Sequence(_)
-                    if matches!(
-                        grammar.profile,
-                        Profile::NativeV36
-                            | Profile::NativeV37
-                            | Profile::NativeV38
-                            | Profile::NativeV39
-                            | Profile::NativeV40
-                            | Profile::NativeV41
-                            | Profile::NativeV42
-                            | Profile::NativeV43
-                            | Profile::NativeV44
-                            | Profile::NativeV45
-                            | Profile::NativeV46
-                            | Profile::NativeV47
-                            | Profile::NativeV48
-                            | Profile::NativeV49
-                            | Profile::NativeV50
-                            | Profile::NativeV51
-                            | Profile::NativeV52
-                            | Profile::NativeV53
-                            | Profile::NativeV54
-                            | Profile::NativeV55
-                            | Profile::NativeV56
-                            | Profile::NativeV57
-                            | Profile::NativeV58
-                            | Profile::NativeV59
-                            | Profile::NativeV60
-                            | Profile::NativeV61
-                            | Profile::NativeV62
-                            | Profile::NativeV63
-                            | Profile::NativeV64
-                            | Profile::NativeV65
-                            | Profile::NativeV66
-                            | Profile::NativeV67
-                            | Profile::NativeV68
-                            | Profile::NativeV69
-                            | Profile::NativeV70
-                            | Profile::NativeV71
-                            | Profile::NativeV72
-                            | Profile::NativeV73
-                            | Profile::NativeV74
-                            | Profile::NativeV75
-                            | Profile::NativeV76
-                            | Profile::NativeV77
-                            | Profile::NativeV78
-                            | Profile::NativeV79
-                            | Profile::NativeV80
-                            | Profile::NativeV81
-                            | Profile::NativeV82
-                    ) =>
-                {
-                    if !field.reference || !field.containment {
-                        return Err(format!(
-                            "Grouped object assignment requires containment: {class}.{feature}"
-                        ));
-                    }
-                    check_object_assignment_rhs(value, grammar, schema, &field.target)?;
-                }
-                Kind::Call(n)
-                    if grammar
-                        .rules
-                        .get(n)
-                        .is_some_and(|rule| rule.datatype.is_some()) =>
-                {
-                    let target = &grammar.rules[n];
-                    if target.datatype == Some(Datatype::Nominal) {
-                        if !grammar.profile.has_durable_documents()
-                            || field.reference
-                            || target.nominal_return.as_ref() != field.datatype.as_ref()
-                            || !schema.datatypes.get(&target.class).is_some_and(|datatype| {
-                                Some(datatype.declaration()) == target.nominal_return.as_ref()
-                            })
-                        {
-                            return Err(format!(
-                                "Nominal datatype parser assignment identity mismatch for {class}.{feature}"
-                            ));
-                        }
-                    } else if let Some(Datatype::Builtin(codec)) = target.datatype {
-                        if !grammar.profile.has_builtin_scalar_returns()
-                            || field.reference
-                            || field.datatype.is_some()
-                            || !schema.feature_domains(class, feature).is_empty()
-                            || intersect_model::definitions::scalars::Builtin::named(&field.target)
-                                != Some(codec)
-                        {
-                            return Err(format!(
-                                "Builtin datatype rule assignment mismatch for {class}.{feature}: {codec:?}"
-                            ));
-                        }
-                    } else if target.datatype == Some(Datatype::Enum) {
-                        enum_rules::check_assignment(schema, class, feature, target, &field)?;
-                    } else if target.datatype == Some(Datatype::EBoolean) {
-                        if field.reference
-                            || field.datatype.is_some()
-                            || field.target != "EBoolean"
-                            || !schema.feature_domains(class, feature).is_empty()
-                        {
-                            return Err(format!(
-                                "Boolean datatype parser assignment requires an unconstrained EBoolean attribute: {class}.{feature}"
-                            ));
-                        }
-                    } else if target.datatype == Some(Datatype::EDouble) {
-                        if field.reference
-                            || field.datatype.is_some()
-                            || field.target != "EDouble"
-                            || !schema.feature_domains(class, feature).is_empty()
-                        {
-                            return Err(format!(
-                                "Double datatype parser assignment requires an unconstrained EDouble attribute: {class}.{feature}"
-                            ));
-                        }
-                    } else if field.reference
-                        || field.datatype.is_some()
-                        || field.target != "EString"
-                        || !schema.feature_domains(class, feature).is_empty()
-                    {
-                        return Err(format!(
-                            "Datatype parser assignment requires an unconstrained EString attribute: {class}.{feature}"
-                        ));
-                    }
-                }
-                Kind::Call(n) if grammar.rules.contains_key(n) => {
-                    let target = &grammar.rules[n].class;
-                    if !field.reference
-                        || !field.containment
-                        || !schema.conforms(target, &field.target)
-                    {
-                        return Err(format!("Containment type mismatch for {class}.{feature}"));
-                    }
-                }
-                Kind::Reference(target) | Kind::ScalarReference { target, .. } => {
-                    if !field.reference
-                        || field.containment
-                        || (target != intersect_model::definitions::schema::EOBJECT_REFERENCE_TOP
-                            && !schema.conforms(target, &field.target))
-                    {
-                        return Err(format!("Reference type mismatch for {class}.{feature}"));
-                    }
-                }
-                Kind::Call(n) => {
-                    if let Some(terminal) = grammar.terminals.get(n)
-                        && terminal.datatype == Datatype::Nominal
-                    {
-                        if !grammar.profile.has_durable_documents()
-                            || field.reference
-                            || terminal.nominal_return.as_ref() != field.datatype.as_ref()
-                        {
-                            return Err(format!(
-                                "Nominal terminal assignment identity mismatch for {class}.{feature}"
-                            ));
-                        }
-                        return check_expr(value, class, schema, grammar, true);
-                    }
-                    if let Some(enumeration) = grammar
-                        .terminals
-                        .get(n)
-                        .and_then(|terminal| terminal.enumeration.as_deref())
-                    {
-                        if field.reference
-                            || schema.runtime_attribute_lexical_target(class, feature)?
-                                != Some(enumeration)
-                        {
-                            return Err(format!(
-                                "Enum terminal type mismatch for {class}.{feature}"
-                            ));
-                        }
-                        return check_expr(value, class, schema, grammar, true);
-                    }
-                    if let Some(Datatype::Builtin(codec)) =
-                        grammar.terminals.get(n).map(|terminal| terminal.datatype)
-                    {
-                        let lexical_target = schema
-                            .runtime_attribute_lexical_target(class, feature)?
-                            .unwrap_or(&field.target);
-                        if !grammar.profile.has_builtin_scalar_returns()
-                            || field.reference
-                            || intersect_model::definitions::scalars::Builtin::named(lexical_target)
-                                != Some(codec)
-                        {
-                            return Err(format!(
-                                "Builtin terminal type mismatch for {class}.{feature}: {codec:?}"
-                            ));
-                        }
-                        return check_expr(value, class, schema, grammar, true);
-                    }
-                    let expected = if grammar
-                        .terminals
-                        .get(n)
-                        .map_or(n == "INT", |terminal| terminal.datatype == Datatype::EInt)
-                    {
-                        "EInt"
-                    } else {
-                        "EString"
-                    };
-                    let lexical_target = if schema.feature_domains(class, feature).is_empty() {
-                        field.target.as_str()
-                    } else {
-                        schema.runtime_attribute_lexical_target(class, feature)?
-                            .ok_or_else(|| format!("No exact lexical codec for constrained feature {class}.{feature}"))?
-                    };
-                    let lexical_datatype = schema
-                        .datatypes
-                        .get(lexical_target)
-                        .is_some_and(|datatype| datatype.serializable());
-                    if field.reference
-                        || (!lexical_datatype
-                            && (field.datatype.is_some() || lexical_target != expected))
-                    {
-                        return Err(format!("Terminal type mismatch for {class}.{feature}"));
-                    }
-                }
-                _ => {
-                    return Err(
-                        "Assignments require a terminal, parser rule or cross-reference".into(),
-                    );
-                }
-            }
+            check_assignment_rhs(value, class, feature, &field, schema, grammar)?;
             check_expr(value, class, schema, grammar, true)?;
         }
         Kind::BooleanAssign { feature, value } => {
@@ -7619,41 +8645,607 @@ fn check_expr(
                                 )
                         })))
                 || !field.changeable
-                || field.datatype.is_some()
-                || schema.runtime_attribute_lexical_target(class, feature)? != Some("EBoolean")
+                || !((schema.feature_domains(class, feature).is_empty()
+                    && grammar.converts_assignment(field, Builtin::EBoolean))
+                    || schema
+                        .runtime_attribute_lexical_target(class, feature)?
+                        .and_then(|target| {
+                            assignment_target_codec(schema, field, target, grammar.profile)
+                        })
+                        .is_some_and(|target| {
+                            crate::rule_conversion::scalar_assignment_matches(
+                                grammar.profile,
+                                target,
+                                intersect_model::definitions::scalars::Builtin::EBoolean,
+                            )
+                        }))
             {
                 return Err(format!(
                     "Boolean assignment requires a writable single EBoolean attribute: {class}.{feature}"
                 ));
             }
-            if !matches!(value.kind, Kind::Literal(_)) {
+            if grammar.profile == Profile::NativeV82 {
+                let allowed = assignment_branches(value, &|kind| {
+                    matches!(
+                        kind,
+                        Kind::Literal(_)
+                            | Kind::UnitLiteral(_)
+                            | Kind::Call(_)
+                            | Kind::Reference(_)
+                            | Kind::ScalarReference { .. }
+                            | Kind::KeywordReference { .. }
+                            | Kind::UnitKeywordReference { .. }
+                    )
+                });
+                if !allowed {
+                    return Err("Boolean assignments require one keyword, rule call or cross-reference per branch".into());
+                }
+            } else if !matches!(value.kind, Kind::Literal(_)) {
                 return Err("Boolean assignments currently require a keyword RHS".into());
             }
             check_expr(value, class, schema, grammar, true)?;
         }
         Kind::Sequence(items) | Kind::Alternative(items) => {
+            if grammar.profile == Profile::NativeV82
+                && assigned
+                && matches!(expr.kind, Kind::Alternative(_))
+                && items
+                    .iter()
+                    .filter(|item| is_reference_operand(item))
+                    .take(2)
+                    .count()
+                    == 2
+            {
+                return Err("Multiple cross-references in one assigned alternative".into());
+            }
             for item in items {
                 check_expr(item, class, schema, grammar, assigned)?;
             }
         }
-        Kind::Literal(text) => {
-            if text.is_empty() {
-                return Err("Empty keywords are unsupported".into());
+        Kind::Literal(text) => check_keyword(text, grammar.profile)?,
+        Kind::UnitLiteral(_) => {}
+    }
+    Ok(())
+}
+
+impl Grammar {
+    fn admit_assignment_conversions(
+        &mut self,
+        schema: &Schema,
+        registry: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+    ) {
+        let Some(registry) = registry.filter(|_| self.profile == Profile::NativeV82) else {
+            return;
+        };
+        use Builtin::*;
+        const SCALARS: &[Builtin] = &[
+            EDate,
+            EByteArray,
+            EChar,
+            ECharacterObject,
+            EBigDecimal,
+            EBigInteger,
+            EString,
+            EBoolean,
+            EByte,
+            EShort,
+            EInt,
+            ELong,
+            EBooleanObject,
+            EByteObject,
+            EShortObject,
+            EIntegerObject,
+            ELongObject,
+            EFloat,
+            EDouble,
+            EFloatObject,
+            EDoubleObject,
+        ];
+        for (key, target) in &schema.datatypes {
+            if target.codec().is_ok() {
+                continue;
             }
-            if !grammar.profile.is_workbench() && keywords::is_punctuation_keyword(text) {
-                return Ok(());
-            }
-            let tokens = lex(text).map_err(|(_, e)| e)?;
-            if tokens.len() != 1 || tokens[0].quoted || tokens[0].text != *text {
-                return Err(
-                    "Keywords must be a single identifier or punctuation character in this profile"
-                        .into(),
+            let Ok(contract) = registry.require(target) else {
+                continue;
+            };
+            let inputs: Vec<_> = SCALARS
+                .iter()
+                .copied()
+                .filter(|source| registry.supports_scalar_conversion(target, *source) == Ok(true))
+                .collect();
+            if !inputs.is_empty() {
+                self.assignment_conversions.insert(
+                    key.clone(),
+                    AssignmentConversion {
+                        contract: contract.clone(),
+                        sources: inputs,
+                    },
                 );
             }
         }
     }
+
+    fn converts_assignment(
+        &self,
+        field: &intersect_model::definitions::schema::Feature,
+        source: Builtin,
+    ) -> bool {
+        self.profile == Profile::NativeV82
+            && field.datatype.is_some()
+            && self
+                .assignment_conversions
+                .get(&field.target)
+                .is_some_and(|binding| binding.sources.contains(&source))
+    }
+
+    pub(crate) fn assignment_source_codec(&self, schema: &Schema, name: &str) -> Option<Builtin> {
+        let declared = self
+            .rules
+            .get(name)
+            .map(|rule| (rule.datatype, rule.nominal_return.as_ref()))
+            .or_else(|| {
+                self.terminals
+                    .get(name)
+                    .map(|terminal| (Some(terminal.datatype), terminal.nominal_return.as_ref()))
+            });
+        match declared {
+            Some((Some(Datatype::Nominal), Some(id))) => schema
+                .datatypes
+                .values()
+                .find(|datatype| datatype.declaration() == id)?
+                .codec()
+                .ok(),
+            Some((Some(Datatype::Builtin(codec)), _)) => Some(codec),
+            Some((Some(Datatype::EInt), _)) => Some(Builtin::EInt),
+            Some((Some(Datatype::EString), _)) => Some(Builtin::EString),
+            Some((Some(Datatype::EBoolean), _)) => Some(Builtin::EBoolean),
+            Some((Some(Datatype::EDouble), _)) => Some(Builtin::EDouble),
+            None if self.is_terminal_call(name) => Some(if name == "INT" {
+                Builtin::EInt
+            } else {
+                Builtin::EString
+            }),
+            _ => None,
+        }
+    }
+}
+
+fn assignment_target_codec(
+    schema: &Schema,
+    field: &intersect_model::definitions::schema::Feature,
+    lexical_target: &str,
+    profile: Profile,
+) -> Option<intersect_model::definitions::scalars::Builtin> {
+    if let Some(declaration) = &field.datatype {
+        let datatype = schema.datatypes.get(lexical_target)?;
+        if profile != Profile::NativeV82 || datatype.declaration() != declaration {
+            return None;
+        }
+        datatype.codec().ok()
+    } else {
+        intersect_model::definitions::scalars::Builtin::named(lexical_target)
+    }
+}
+
+fn check_assignment_rhs(
+    value: &Expr,
+    class: &str,
+    feature: &str,
+    field: &intersect_model::definitions::schema::Feature,
+    schema: &Schema,
+    grammar: &Grammar,
+) -> Result<(), String> {
+    use intersect_model::definitions::scalars::Builtin;
+    let builtin_matches = |target, source| {
+        crate::rule_conversion::builtin_assignment_matches(grammar.profile, target, source)
+    };
+    let nominal_codec = |declaration: &intersect_model::definitions::resources::DeclarationId| {
+        let datatype = schema
+            .datatypes
+            .values()
+            .find(|datatype| datatype.declaration() == declaration)?;
+        datatype.codec().ok()
+    };
+    let scalar_matches = |source| {
+        (schema.feature_domains(class, feature).is_empty()
+            && grammar.converts_assignment(field, source))
+            || assignment_target_codec(schema, field, &field.target, grammar.profile).is_some_and(
+                |target| {
+                    crate::rule_conversion::scalar_assignment_matches(
+                        grammar.profile,
+                        target,
+                        source,
+                    )
+                },
+            )
+    };
+    let compatible_nominal =
+        |source: Option<&intersect_model::definitions::resources::DeclarationId>| {
+            grammar.profile == Profile::NativeV82
+                && schema.feature_domains(class, feature).is_empty()
+                && source.and_then(nominal_codec).is_some_and(scalar_matches)
+        };
+    match &value.kind {
+        Kind::Sequence(items)
+            if grammar.profile == Profile::NativeV82
+                && field.reference
+                && !field.containment
+                && value.cardinality == '1'
+                && items.len() == 1 =>
+        {
+            check_assignment_rhs(&items[0], class, feature, field, schema, grammar)?;
+        }
+        Kind::Literal(_) | Kind::UnitLiteral(_) | Kind::Alternative(_) | Kind::Sequence(_)
+            if matches!(
+                grammar.profile,
+                Profile::NativeV27
+                    | Profile::NativeV28
+                    | Profile::NativeV29
+                    | Profile::NativeV30
+                    | Profile::NativeV31
+                    | Profile::NativeV32
+                    | Profile::NativeV33
+                    | Profile::NativeV34
+                    | Profile::NativeV35
+                    | Profile::NativeV36
+                    | Profile::NativeV37
+                    | Profile::NativeV38
+                    | Profile::NativeV39
+                    | Profile::NativeV40
+                    | Profile::NativeV41
+                    | Profile::NativeV42
+                    | Profile::NativeV43
+                    | Profile::NativeV44
+                    | Profile::NativeV45
+                    | Profile::NativeV46
+                    | Profile::NativeV47
+                    | Profile::NativeV48
+                    | Profile::NativeV49
+                    | Profile::NativeV50
+                    | Profile::NativeV51
+                    | Profile::NativeV52
+                    | Profile::NativeV53
+                    | Profile::NativeV54
+                    | Profile::NativeV55
+                    | Profile::NativeV56
+                    | Profile::NativeV57
+                    | Profile::NativeV58
+                    | Profile::NativeV59
+                    | Profile::NativeV60
+                    | Profile::NativeV61
+                    | Profile::NativeV62
+                    | Profile::NativeV63
+                    | Profile::NativeV64
+                    | Profile::NativeV65
+                    | Profile::NativeV66
+                    | Profile::NativeV67
+                    | Profile::NativeV68
+                    | Profile::NativeV69
+                    | Profile::NativeV70
+                    | Profile::NativeV71
+                    | Profile::NativeV72
+                    | Profile::NativeV73
+                    | Profile::NativeV74
+                    | Profile::NativeV75
+                    | Profile::NativeV76
+                    | Profile::NativeV77
+                    | Profile::NativeV78
+                    | Profile::NativeV79
+                    | Profile::NativeV80
+                    | Profile::NativeV81
+                    | Profile::NativeV82
+            ) && keyword_assignment(value) =>
+        {
+            if field.reference
+                || !scalar_matches(Builtin::EString)
+                || !schema.feature_domains(class, feature).is_empty()
+            {
+                return Err(format!(
+                    "Keyword assignment requires an unconstrained EString attribute: {class}.{feature}"
+                ));
+            }
+            // The selected assignment checks whether the store can represent
+            // its exact value when the rule runs.
+        }
+        Kind::Alternative(_) | Kind::Sequence(_)
+            if grammar.profile == Profile::NativeV82 && !field.reference =>
+        {
+            check_scalar_assignment_rhs(value, class, feature, field, schema, grammar)?;
+        }
+        Kind::Alternative(_) | Kind::Sequence(_)
+            if matches!(
+                grammar.profile,
+                Profile::NativeV36
+                    | Profile::NativeV37
+                    | Profile::NativeV38
+                    | Profile::NativeV39
+                    | Profile::NativeV40
+                    | Profile::NativeV41
+                    | Profile::NativeV42
+                    | Profile::NativeV43
+                    | Profile::NativeV44
+                    | Profile::NativeV45
+                    | Profile::NativeV46
+                    | Profile::NativeV47
+                    | Profile::NativeV48
+                    | Profile::NativeV49
+                    | Profile::NativeV50
+                    | Profile::NativeV51
+                    | Profile::NativeV52
+                    | Profile::NativeV53
+                    | Profile::NativeV54
+                    | Profile::NativeV55
+                    | Profile::NativeV56
+                    | Profile::NativeV57
+                    | Profile::NativeV58
+                    | Profile::NativeV59
+                    | Profile::NativeV60
+                    | Profile::NativeV61
+                    | Profile::NativeV62
+                    | Profile::NativeV63
+                    | Profile::NativeV64
+                    | Profile::NativeV65
+                    | Profile::NativeV66
+                    | Profile::NativeV67
+                    | Profile::NativeV68
+                    | Profile::NativeV69
+                    | Profile::NativeV70
+                    | Profile::NativeV71
+                    | Profile::NativeV72
+                    | Profile::NativeV73
+                    | Profile::NativeV74
+                    | Profile::NativeV75
+                    | Profile::NativeV76
+                    | Profile::NativeV77
+                    | Profile::NativeV78
+                    | Profile::NativeV79
+                    | Profile::NativeV80
+                    | Profile::NativeV81
+                    | Profile::NativeV82
+            ) =>
+        {
+            if !field.reference || !field.containment {
+                return Err(format!(
+                    "Grouped object assignment requires containment: {class}.{feature}"
+                ));
+            }
+            check_object_assignment_rhs(value, grammar, schema, &field.target)?;
+        }
+        Kind::Call(n)
+            if grammar
+                .rules
+                .get(n)
+                .is_some_and(|rule| rule.datatype.is_some()) =>
+        {
+            let target = &grammar.rules[n];
+            if grammar.profile == Profile::NativeV82 && target.fragment {
+                return Err("Fragments cannot supply assigned parser values".into());
+            }
+            if target.datatype == Some(Datatype::Nominal) {
+                let exact_return = if target.uses_destination_datatype() {
+                    schema.datatypes.get(&field.target).is_some_and(|datatype| {
+                        datatype.application().is_some()
+                            && Some(datatype.declaration()) == target.nominal_return.as_ref()
+                    })
+                } else {
+                    schema.datatypes.get(&target.class).is_some_and(|datatype| {
+                        Some(datatype.declaration()) == target.nominal_return.as_ref()
+                    })
+                };
+                if !grammar.profile.has_durable_documents()
+                    || field.reference
+                    || (target.nominal_return.as_ref() != field.datatype.as_ref()
+                        && !compatible_nominal(target.nominal_return.as_ref()))
+                    || !exact_return
+                {
+                    return Err(format!(
+                        "Nominal datatype parser assignment identity mismatch for {class}.{feature}"
+                    ));
+                }
+            } else if let Some(Datatype::Builtin(codec)) = target.datatype {
+                if !grammar.profile.has_builtin_scalar_returns()
+                    || field.reference
+                    || !schema.feature_domains(class, feature).is_empty()
+                    || !scalar_matches(codec)
+                {
+                    return Err(format!(
+                        "Builtin datatype rule assignment mismatch for {class}.{feature}: {codec:?}"
+                    ));
+                }
+            } else if target.datatype == Some(Datatype::Enum) {
+                enum_rules::check_assignment(schema, class, feature, target, field)?;
+            } else if target.datatype == Some(Datatype::EBoolean) {
+                if field.reference
+                    || !scalar_matches(Builtin::EBoolean)
+                    || !schema.feature_domains(class, feature).is_empty()
+                {
+                    return Err(format!(
+                        "Boolean datatype parser assignment requires an unconstrained EBoolean attribute: {class}.{feature}"
+                    ));
+                }
+            } else if target.datatype == Some(Datatype::EDouble) {
+                if field.reference
+                    || !scalar_matches(Builtin::EDouble)
+                    || !schema.feature_domains(class, feature).is_empty()
+                {
+                    return Err(format!(
+                        "Double datatype parser assignment requires an unconstrained EDouble attribute: {class}.{feature}"
+                    ));
+                }
+            } else if field.reference
+                || !scalar_matches(Builtin::EString)
+                || !schema.feature_domains(class, feature).is_empty()
+            {
+                return Err(format!(
+                    "Datatype parser assignment requires an unconstrained EString attribute: {class}.{feature}"
+                ));
+            }
+        }
+        Kind::Call(n) if grammar.rules.contains_key(n) => {
+            let target = &grammar.rules[n].class;
+            if !field.reference
+                || !field.containment
+                || !assignment_conforms(schema, grammar.profile, target, &field.target)
+            {
+                return Err(format!("Containment type mismatch for {class}.{feature}"));
+            }
+        }
+        Kind::Reference(target)
+        | Kind::ScalarReference { target, .. }
+        | Kind::KeywordReference { target, .. }
+        | Kind::UnitKeywordReference { target, .. } => {
+            if !field.reference
+                || field.containment
+                || (target != intersect_model::definitions::schema::EOBJECT_REFERENCE_TOP
+                    && !assignment_conforms(schema, grammar.profile, target, &field.target))
+            {
+                return Err(format!("Reference type mismatch for {class}.{feature}"));
+            }
+        }
+        Kind::Call(n) => {
+            if let Some(terminal) = grammar.terminals.get(n)
+                && terminal.datatype == Datatype::Nominal
+            {
+                if !grammar.profile.has_durable_documents()
+                    || field.reference
+                    || (terminal.nominal_return.as_ref() != field.datatype.as_ref()
+                        && !compatible_nominal(terminal.nominal_return.as_ref()))
+                {
+                    return Err(format!(
+                        "Nominal terminal assignment identity mismatch for {class}.{feature}"
+                    ));
+                }
+                return Ok(());
+            }
+            if let Some(enumeration) = grammar
+                .terminals
+                .get(n)
+                .and_then(|terminal| terminal.enumeration.as_deref())
+            {
+                if field.reference
+                    || schema.runtime_attribute_lexical_target(class, feature)? != Some(enumeration)
+                {
+                    return Err(format!("Enum terminal type mismatch for {class}.{feature}"));
+                }
+                return Ok(());
+            }
+            if let Some(Datatype::Builtin(codec)) =
+                grammar.terminals.get(n).map(|terminal| terminal.datatype)
+            {
+                let lexical_target = schema
+                    .runtime_attribute_lexical_target(class, feature)?
+                    .unwrap_or(&field.target);
+                if !grammar.profile.has_builtin_scalar_returns()
+                    || field.reference
+                    || !(builtin_matches(lexical_target, codec)
+                        || (schema.feature_domains(class, feature).is_empty()
+                            && scalar_matches(codec)))
+                {
+                    return Err(format!(
+                        "Builtin terminal type mismatch for {class}.{feature}: {codec:?}"
+                    ));
+                }
+                return Ok(());
+            }
+            let expected = if grammar
+                .terminals
+                .get(n)
+                .map_or(n == "INT", |terminal| terminal.datatype == Datatype::EInt)
+            {
+                Builtin::EInt
+            } else {
+                Builtin::EString
+            };
+            let lexical_target = if schema.feature_domains(class, feature).is_empty() {
+                field.target.as_str()
+            } else {
+                schema
+                    .runtime_attribute_lexical_target(class, feature)?
+                    .ok_or_else(|| {
+                        format!("No exact lexical codec for constrained feature {class}.{feature}")
+                    })?
+            };
+            let lexical_datatype = schema
+                .datatypes
+                .get(lexical_target)
+                .is_some_and(|datatype| datatype.serializable());
+            if field.reference
+                || !(lexical_datatype
+                    || (field.datatype.is_none() && builtin_matches(lexical_target, expected))
+                    || (schema.feature_domains(class, feature).is_empty()
+                        && scalar_matches(expected)))
+            {
+                return Err(format!("Terminal type mismatch for {class}.{feature}"));
+            }
+        }
+        _ => {
+            return Err("Assignments require a terminal, parser rule or cross-reference".into());
+        }
+    }
     Ok(())
 }
+
+// Each branch supplies one operand to the ordinary assignment evaluator.
+fn check_scalar_assignment_rhs(
+    value: &Expr,
+    class: &str,
+    feature: &str,
+    field: &intersect_model::definitions::schema::Feature,
+    schema: &Schema,
+    grammar: &Grammar,
+) -> Result<(), String> {
+    if value.cardinality == '1' {
+        match &value.kind {
+            Kind::Literal(_) | Kind::UnitLiteral(_) => {
+                return check_assignment_rhs(value, class, feature, field, schema, grammar);
+            }
+            Kind::Call(name)
+                if grammar.rules.get(name).map_or_else(
+                    || grammar.is_terminal_call(name),
+                    |rule| rule.datatype.is_some(),
+                ) =>
+            {
+                return check_assignment_rhs(value, class, feature, field, schema, grammar);
+            }
+            Kind::Alternative(items) if !items.is_empty() => {
+                for item in items {
+                    check_scalar_assignment_rhs(item, class, feature, field, schema, grammar)?;
+                }
+                return Ok(());
+            }
+            Kind::Sequence(items) if items.len() == 1 => {
+                return check_scalar_assignment_rhs(
+                    &items[0], class, feature, field, schema, grammar,
+                );
+            }
+            _ => {}
+        }
+    }
+    Err(format!(
+        "Grouped scalar assignment requires one keyword, terminal or datatype parser call per branch: {class}.{feature}"
+    ))
+}
+
+fn check_keyword(text: &str, profile: Profile) -> Result<(), String> {
+    if text.is_empty() {
+        return Err("Empty keywords are unsupported".into());
+    }
+    // The predictive lexer compiles these strings as complete literals.
+    if profile == Profile::NativeV82 {
+        return Ok(());
+    }
+    if !profile.is_workbench() && keywords::is_punctuation_keyword(text) {
+        return Ok(());
+    }
+    let tokens = lex(text).map_err(|(_, error)| error)?;
+    if tokens.len() != 1 || tokens[0].quoted || tokens[0].text != text {
+        return Err(
+            "Keywords must be a single identifier or punctuation character in this profile".into(),
+        );
+    }
+    Ok(())
+}
+
 // Disjoint prediction is required instead of silently substituting PEG choice.
 fn first(expr: &Expr, grammar: &Grammar, depth: usize) -> Result<(BTreeSet<String>, bool), String> {
     first_with_work_budget(expr, grammar, depth, grammar.analysis_work_budget)
@@ -7744,7 +9336,13 @@ fn first_inner(
     *budget -= 1;
     let (set, nullable) = match &expr.kind {
         Kind::Action(_) | Kind::Capture { .. } => (BTreeSet::new(), true),
-        Kind::Literal(s) => ([format!("literal:{s}")].into(), false),
+        Kind::Literal(s) | Kind::KeywordReference { text: s, .. } => {
+            ([grammar.keyword_first(s)].into(), false)
+        }
+        Kind::UnitLiteral(units) | Kind::UnitKeywordReference { units, .. } => (
+            [unit_keyword_first(grammar.unit_keyword_spelling(units))].into(),
+            false,
+        ),
         Kind::Reference(_) => (["terminal:ID".into()].into(), false),
         Kind::ScalarReference { rule, .. } => {
             let rule = grammar
@@ -7854,6 +9452,92 @@ fn bind_prediction_paths(
         _ => {}
     }
 }
+
+fn require_guarded_optional_bodies(
+    expr: &mut Expr,
+    path: &str,
+    prepared: &guarded_repeat::Prepared,
+    occurrences: &mut BTreeMap<String, bool>,
+) {
+    if expr.first_set_predicated && matches!(expr.cardinality, '*' | '+') {
+        if let Some(may_shadow_exit) = prepared.call_may_shadow_exit(&expr.kind) {
+            occurrences.insert(path.into(), may_shadow_exit);
+        } else if let Kind::Sequence(items) = &mut expr.kind
+            && let [item] = items.as_mut_slice()
+            && item.cardinality == '?'
+            && !item.first_set_predicated
+            && !matches!(item.kind, Kind::SyntacticPredicate(_))
+        {
+            // The entry predicate requires the optional body's first token.
+            item.cardinality = '1';
+            occurrences.insert(path.into(), false);
+        } else if let Some(may_shadow_exit) = prepared.prepare_inline(path, &mut expr.kind) {
+            occurrences.insert(path.into(), may_shadow_exit);
+        } else if erase_guarded_fallback(&mut expr.kind) {
+            occurrences.insert(path.into(), false);
+        }
+    }
+    let segment = if matches!(expr.kind, Kind::Sequence(_)) {
+        's'
+    } else {
+        'a'
+    };
+    match &mut expr.kind {
+        Kind::Sequence(items) | Kind::Alternative(items) => {
+            for (index, item) in items.iter_mut().enumerate() {
+                require_guarded_optional_bodies(
+                    item,
+                    &format!("{path}/{segment}{index}"),
+                    prepared,
+                    occurrences,
+                );
+            }
+        }
+        Kind::Assign { value, .. }
+        | Kind::BooleanAssign { value, .. }
+        | Kind::SyntacticPredicate(value) => {
+            require_guarded_optional_bodies(value, &format!("{path}/value"), prepared, occurrences);
+        }
+        _ => {}
+    }
+}
+
+fn erase_guarded_fallback(kind: &mut Kind) -> bool {
+    match kind {
+        Kind::Sequence(items) => {
+            if let [item] = items.as_mut_slice()
+                && item.cardinality == '1'
+                && !item.first_set_predicated
+            {
+                return erase_guarded_fallback(&mut item.kind);
+            }
+        }
+        Kind::Alternative(items) => {
+            let prefix = items
+                .iter()
+                .take_while(|item| !erased_parser_body(item))
+                .count();
+            if prefix > 0
+                && prefix < items.len()
+                && items[prefix..].iter().all(erased_unquantified_group)
+            {
+                // The entry guard excludes the zero-width fallback. Leave
+                // earlier consuming alternatives in their authored order.
+                items.truncate(prefix);
+                return true;
+            }
+        }
+        _ => {}
+    }
+    false
+}
+
+fn erased_unquantified_group(expr: &Expr) -> bool {
+    expr.cardinality == '1'
+        && !expr.first_set_predicated
+        && matches!(&expr.kind, Kind::Sequence(items) if items.iter().all(erased_unquantified_group))
+}
+
 // Unquantified nullable wrappers introduce no skip decision of their own.
 // The called fragment's FOLLOW and nested decision proofs remain mandatory.
 fn is_structural_nullable_continuation(expr: &Expr, grammar: &Grammar) -> bool {
@@ -7915,18 +9599,86 @@ fn is_structural_nullable_continuation(expr: &Expr, grammar: &Grammar) -> bool {
             | Kind::Assign { .. }
             | Kind::BooleanAssign { .. }
             | Kind::SyntacticPredicate(_) => true,
-            Kind::Call(name) => grammar.rules.get(name).is_some_and(|rule| rule.fragment),
+            Kind::Call(name) => grammar.rules.get(name).is_some_and(|rule| {
+                rule.fragment || (grammar.profile == Profile::NativeV82 && rule.datatype.is_some())
+            }),
             _ => false,
         }
 }
+// A local entry predicate resolves the take/skip choice. A predicate after a
+// nullable prefix or inside a called rule cannot resolve that outer choice.
+fn unguarded_nullable_entry(
+    expr: &Expr,
+    grammar: &Grammar,
+    include_cardinality: bool,
+    work: &mut usize,
+) -> Result<bool, String> {
+    *work = work
+        .checked_sub(1)
+        .ok_or("Optional entry analysis work budget exceeded")?;
+    if include_cardinality && matches!(expr.cardinality, '?' | '*') {
+        return Ok(true);
+    }
+    if expr.first_set_predicated {
+        return Ok(false);
+    }
+    match &expr.kind {
+        Kind::Action(_) | Kind::Capture { .. } => Ok(true),
+        Kind::Call(name) | Kind::ScalarReference { rule: name, .. } => {
+            let Some(callee) = grammar.rules.get(name) else {
+                return Ok(false);
+            };
+            Ok(first_sets::analyze_with_remaining(&callee.body, grammar, 0, work)?.1)
+        }
+        Kind::Sequence(items) => {
+            let Some((first, rest)) = items.split_first() else {
+                return Ok(true);
+            };
+            if !unguarded_nullable_entry(first, grammar, true, work)? {
+                return Ok(false);
+            }
+            for item in rest {
+                if !first_sets::analyze_with_remaining(item, grammar, 0, work)?.1 {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        }
+        Kind::Alternative(items) => {
+            for item in items {
+                if unguarded_nullable_entry(item, grammar, true, work)? {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        }
+        Kind::Assign { value, .. } | Kind::BooleanAssign { value, .. } => {
+            unguarded_nullable_entry(value, grammar, true, work)
+        }
+        _ => Ok(false),
+    }
+}
+
 fn check_prediction(
     expr: &Expr,
     grammar: &Grammar,
     path: &str,
     deferred: &mut BTreeSet<String>,
+    scoped_empty_repeats: &mut Option<BTreeSet<String>>,
+    guarded_repeats: &guarded_repeat::Prepared,
     work_budget: GrammarAnalysisWorkBudget,
 ) -> Result<(), String> {
-    if ['*', '+'].contains(&expr.cardinality) {
+    if grammar.profile == Profile::NativeV82
+        && expr.cardinality == '?'
+        && unguarded_nullable_entry(expr, grammar, false, &mut work_budget.units())?
+    {
+        return Err("An optional parser body has an unguarded empty prediction path".into());
+    }
+    if ['*', '+'].contains(&expr.cardinality)
+        && !path
+            .strip_prefix("rule/")
+            .is_some_and(unordered::compact_uses_branching)
+    {
         let mut once = expr.clone();
         once.cardinality = '1';
         if matches!(
@@ -7941,21 +9693,31 @@ fn check_prediction(
             // Eligibility consumes the remaining work of THIS original FIRST
             // invocation; it does not initialize another analysis allowance.
             let mut remaining = work_budget.units();
-            if first_sets::analyze_with_remaining(&once, grammar, 0, &mut remaining)?.1 {
+            if first_sets::analyze_with_remaining(&once, grammar, 0, &mut remaining)?.1
+                && !(expr.first_set_predicated
+                    && guarded_repeats.qualifies_nullable_repeat(path, &expr.kind))
+            {
                 let proof = grammar.qualified_nullable_full_repeat_with_work(
                     &format!("{path}/repeat"),
                     &mut remaining,
                 )?;
-                if proof.is_none()
-                    || !std::ptr::eq(
-                        proof
-                            .as_ref()
-                            .ok_or("Missing nullable repeat source proof")?
-                            .expression(),
-                        expr,
-                    )
-                {
-                    return Err("Nullable repetitions are unsupported".into());
+                if !proof.is_some_and(|proof| std::ptr::eq(proof.expression(), expr)) {
+                    match scoped_empty_repeats {
+                        Some(repeats)
+                            if whole_full_predicate(expr)
+                                || (expr.first_set_predicated
+                                    && first_sets::analyze_predicate(
+                                        expr,
+                                        grammar,
+                                        &mut remaining,
+                                    )?
+                                    .0
+                                    .is_empty()) =>
+                        {
+                            repeats.insert(format!("{path}/repeat"));
+                        }
+                        _ => return Err("Nullable repetitions are unsupported".into()),
+                    }
                 }
             }
         } else if first_with_work_budget(&once, grammar, 0, work_budget)?.1 {
@@ -8041,9 +9803,10 @@ fn check_prediction(
                 }
                 for (earlier, head) in &previous {
                     if overlaps(head, &next)
-                        && !(grammar.profile.has_parser_prediction()
-                            && visible_entry_guard(earlier)
-                            && earlier.cardinality == '1')
+                        && (grammar.parser_lookahead.is_some_and(|limit| limit > 0)
+                            || !(grammar.profile.has_parser_prediction()
+                                && visible_entry_guard(earlier)
+                                && earlier.cardinality == '1'))
                     {
                         if matches!(
                             grammar.profile,
@@ -8119,6 +9882,8 @@ fn check_prediction(
                     grammar,
                     &format!("{path}/a{index}"),
                     deferred,
+                    scoped_empty_repeats,
+                    guarded_repeats,
                     work_budget,
                 )?;
             }
@@ -8130,6 +9895,8 @@ fn check_prediction(
                     grammar,
                     &format!("{path}/s{index}"),
                     deferred,
+                    scoped_empty_repeats,
+                    guarded_repeats,
                     work_budget,
                 )?;
                 if ['?', '*', '+'].contains(&item.cardinality)
@@ -8201,9 +9968,14 @@ fn check_prediction(
                             ) && ['?', '*', '+'].contains(&item.cardinality)
                             {
                                 deferred.insert(format!("{path}/s{index}/repeat"));
-                            } else if is_structural_nullable_continuation(item, grammar) {
-                                // FOLLOW validates nested repeats; nullable alternatives
-                                // already require a shared-graph disjointness proof.
+                            } else if is_structural_nullable_continuation(item, grammar)
+                                || (grammar.profile == Profile::NativeV82
+                                    && item.cardinality == '1'
+                                    && matches!(&item.kind, Kind::Call(name)
+                                        if grammar.rules.contains_key(name)))
+                            {
+                                // FOLLOW validates nested repeats and certifies the
+                                // actual return of each required object call.
                             } else {
                                 return Err("Repetition/optional follow conflict requires unsupported Xtext prediction".into());
                             }
@@ -8222,12 +9994,34 @@ fn check_prediction(
             grammar,
             &format!("{path}/value"),
             deferred,
+            scoped_empty_repeats,
+            guarded_repeats,
             work_budget,
         )?,
         _ => {}
     }
     Ok(())
 }
+
+fn whole_full_predicate(mut expr: &Expr) -> bool {
+    while !expr.first_set_predicated {
+        match &expr.kind {
+            Kind::SyntacticPredicate(_) => return true,
+            Kind::Sequence(items) => {
+                let [item] = items.as_slice() else {
+                    return false;
+                };
+                if item.cardinality != '1' {
+                    return false;
+                }
+                expr = item;
+            }
+            _ => break,
+        }
+    }
+    false
+}
+
 fn check_left(
     expr: &Expr,
     grammar: &Grammar,
@@ -8292,8 +10086,20 @@ fn bind_reference_types(
             let (namespace, local) = imported_type(name, aliases, schema, profile, imports)?;
             *name = imported_class_key(schema, namespace, local)?.to_owned();
         }
-        Kind::Reference(name) | Kind::ScalarReference { target: name, .. } => {
+        Kind::Reference(name)
+        | Kind::ScalarReference { target: name, .. }
+        | Kind::KeywordReference { target: name, .. }
+        | Kind::UnitKeywordReference { target: name, .. } => {
             let (namespace, local) = imported_type(name, aliases, schema, profile, imports)?;
+            if namespace == intersect_model::definitions::ecore::ECORE
+                && local != "EObject"
+                && profile != Profile::NativeV82
+            {
+                return Err(
+                    "Only pinned Ecore EObject is supported as an imported grammar reference target"
+                        .into(),
+                );
+            }
             *name = if namespace == schema.uri
                 || namespace == intersect_model::definitions::ecore::ECORE
             {
@@ -8318,6 +10124,118 @@ fn bind_reference_types(
     Ok(())
 }
 
+pub(crate) fn visit_rule_calls<'a>(body: &'a Expr, mut visit: impl FnMut(&'a str)) {
+    let mut pending = vec![body];
+    while let Some(expr) = pending.pop() {
+        match &expr.kind {
+            Kind::Call(name) | Kind::ScalarReference { rule: name, .. } => visit(name),
+            Kind::Assign { value, .. }
+            | Kind::BooleanAssign { value, .. }
+            | Kind::SyntacticPredicate(value) => pending.push(value),
+            Kind::Sequence(items) | Kind::Alternative(items) => pending.extend(items),
+            Kind::Action(_)
+            | Kind::Capture { .. }
+            | Kind::Literal(_)
+            | Kind::UnitLiteral(_)
+            | Kind::Reference(_)
+            | Kind::UnitKeywordReference { .. }
+            | Kind::KeywordReference { .. } => {}
+        }
+    }
+}
+
+fn erased_parser_body(body: &Expr) -> bool {
+    matches!(&body.kind, Kind::Sequence(items) if items.iter().all(erased_parser_body))
+}
+
+fn emitted_parser_rules(grammar: &Grammar) -> BTreeSet<&str> {
+    let mut pending = vec![grammar.entry.as_str()];
+    for (name, rule) in &grammar.rules {
+        if rule.specialized_entry {
+            pending.push(name);
+        }
+        // A surviving call makes its target eligible for generation even
+        // when the caller has no entry. Internal unordered transitions are
+        // emitted only with their containing parser body.
+        visit_rule_calls(&rule.body, |target| {
+            if !unordered::generated(target) {
+                pending.push(target);
+            }
+        });
+    }
+    let mut emitted = BTreeSet::new();
+    while let Some(name) = pending.pop() {
+        if let Some(rule) = grammar.rules.get(name)
+            && emitted.insert(name)
+        {
+            visit_rule_calls(&rule.body, |target| pending.push(target));
+        }
+    }
+    emitted
+}
+
+fn emitted_decision(rules: Option<&BTreeSet<&str>>, path: &str) -> bool {
+    let owner = path
+        .strip_prefix("rule/")
+        .and_then(|path| path.split('/').next());
+    owner
+        .zip(rules)
+        .is_none_or(|(owner, rules)| rules.contains(owner))
+}
+
+impl Grammar {
+    pub(crate) fn generator_options(&self) -> GeneratorOptions {
+        GeneratorOptions {
+            case_insensitive_keywords: self.case_insensitive_keywords,
+            parser_backtracking: self.parser_backtracking,
+            parser_lookahead: self.parser_lookahead,
+        }
+    }
+
+    fn is_implicit_terminal_call(&self, name: &str) -> bool {
+        matches!(name, "ID" | "STRING" | "INT")
+            && (self.profile != Profile::NativeV82 || !self.rules.contains_key(name))
+    }
+
+    pub(crate) fn is_terminal_call(&self, name: &str) -> bool {
+        self.terminals.contains_key(name) || self.is_implicit_terminal_call(name)
+    }
+
+    pub(crate) fn has_terminal_reference_spelling(&self, name: &str) -> bool {
+        self.profile == Profile::NativeV82
+            && self.terminals.get(name).is_some_and(|terminal| {
+                !terminal.fragment
+                    && matches!(
+                        terminal.datatype,
+                        Datatype::EString
+                            | Datatype::Builtin(
+                                intersect_model::definitions::scalars::Builtin::EString
+                            )
+                    )
+            })
+    }
+}
+
+fn lower_parser_id_references(expr: &mut Expr) {
+    match &mut expr.kind {
+        Kind::Reference(target) => {
+            expr.kind = Kind::ScalarReference {
+                target: std::mem::take(target),
+                rule: "ID".into(),
+            };
+        }
+        Kind::Sequence(items) | Kind::Alternative(items) => {
+            for item in items {
+                lower_parser_id_references(item);
+            }
+        }
+        Kind::Assign { value, .. }
+        | Kind::BooleanAssign { value, .. }
+        | Kind::SyntacticPredicate(value) => lower_parser_id_references(value),
+        _ => {}
+    }
+}
+
 impl Grammar {
     /// Call depth for the prediction program compiled from this grammar.
     pub(crate) fn prediction_call_depth(&self) -> usize {
@@ -8325,33 +10243,95 @@ impl Grammar {
     }
 }
 impl Grammar {
+    fn keyword_first(&self, text: &str) -> String {
+        match self.keyword_aliases.get(text) {
+            Some(terminal) => format!("terminal:{terminal}"),
+            None => format!("literal:{}", self.keyword_spelling(text)),
+        }
+    }
+
+    pub(crate) fn keyword_symbol(&self, text: &str) -> PredictionSymbol {
+        match self.keyword_aliases.get(text) {
+            Some(terminal) => PredictionSymbol::Terminal(terminal.clone()),
+            None => PredictionSymbol::Keyword(self.keyword_spelling(text).into()),
+        }
+    }
+
+    pub(crate) fn unit_keyword_symbol(&self, units: &[u16]) -> PredictionSymbol {
+        PredictionSymbol::UnitKeyword(self.unit_keyword_spelling(units).into())
+    }
+
+    pub(crate) fn keyword_spelling<'a>(&'a self, authored: &'a str) -> &'a str {
+        self.lexical_prediction
+            .as_ref()
+            .map_or(authored, |lexer| lexer.keyword_spelling(authored))
+    }
+
+    fn unit_keyword_spelling<'a>(&'a self, authored: &'a [u16]) -> &'a [u16] {
+        self.lexical_prediction
+            .as_ref()
+            .map_or(authored, |lexer| lexer.unit_keyword_spelling(authored))
+    }
+
     /// Shared sorted keyword inventory for prediction, runtime and tooling.
     pub fn keywords(&self) -> Vec<String> {
-        fn visit(expr: &Expr, out: &mut Vec<String>) {
+        if let Some(program) = &self.lexical_prediction
+            && self.profile == Profile::NativeV82
+        {
+            return program.compiled_keywords(self);
+        }
+        self.declared_keywords()
+    }
+
+    fn declared_keywords(&self) -> Vec<String> {
+        self.declared_literal_keywords().0
+    }
+
+    fn declared_literal_keywords(&self) -> (Vec<String>, BTreeSet<Vec<u16>>) {
+        fn visit(expr: &Expr, out: &mut Vec<String>, units: &mut BTreeSet<Vec<u16>>) {
             match &expr.kind {
-                Kind::Literal(s) => {
+                Kind::Literal(s) | Kind::KeywordReference { text: s, .. } => {
                     if !out.contains(s) {
                         out.push(s.clone());
                     }
                 }
+                Kind::UnitLiteral(s) | Kind::UnitKeywordReference { units: s, .. } => {
+                    units.insert(s.clone());
+                }
                 Kind::Assign { value, .. }
                 | Kind::BooleanAssign { value, .. }
-                | Kind::SyntacticPredicate(value) => visit(value, out),
+                | Kind::SyntacticPredicate(value) => visit(value, out, units),
                 Kind::Sequence(items) | Kind::Alternative(items) => {
                     for item in items {
-                        visit(item, out);
+                        visit(item, out, units);
                     }
                 }
                 _ => {}
             }
         }
         let mut out = Vec::new();
-        for rule in self.rules.values() {
-            visit(&rule.body, &mut out);
+        let mut units = BTreeSet::new();
+        let emitted = (self.profile == Profile::NativeV82).then(|| emitted_parser_rules(self));
+        for (name, rule) in &self.rules {
+            if emitted
+                .as_ref()
+                .is_none_or(|rules| rules.contains(name.as_str()))
+            {
+                visit(&rule.body, &mut out, &mut units);
+            }
         }
         out.sort();
-        out
+        (out, units)
     }
+}
+
+fn unit_keyword_first(units: &[u16]) -> String {
+    use std::fmt::Write;
+    let mut first = String::from("keyword-units:");
+    for unit in units {
+        let _ = write!(first, "{unit:04x}");
+    }
+    first
 }
 
 #[cfg(test)]
@@ -8442,8 +10422,8 @@ impl CompiledRuntimeGrammar {
         if compiler_identity != crate::compiler_identity() {
             return Err("Saved grammar compiler identity differs; rebuild from sources".into());
         }
-        if grammar.profile != Profile::NativeV80 {
-            return Err("Saved draft package requires NativeV80".into());
+        if !grammar.profile.supports_guarded_runtime() {
+            return Err("Saved draft package requires NativeV80 or NativeV82".into());
         }
         grammar.call_depth = Some(admission.call_depth());
         grammar
@@ -8486,9 +10466,10 @@ pub fn compile_runtime_sources_with_package_imports(
     pool: Option<&admission_observation::pool_blocks::CompilerPoolDiagnostic>,
     request: RuntimeGrammarRequest,
 ) -> Result<CompiledRuntimeGrammar, RuntimeGrammarError> {
-    if profile != Profile::NativeV80 {
+    if !profile.supports_guarded_runtime() {
         return Err(RuntimeGrammarError::Publication(
-            "Runtime guarded admission requires explicit NativeV80 ordinary sources".into(),
+            "Runtime guarded admission requires explicit NativeV80 or NativeV82 ordinary sources"
+                .into(),
         ));
     }
     if !std::ptr::eq(bundle, model.sources()) {
@@ -8517,7 +10498,7 @@ pub fn compile_runtime_sources_with_package_imports(
         pool,
         Some(&mut admission),
     )
-    .map_err(RuntimeGrammarError::Diagnostic)?;
+    .map_err(|error| RuntimeGrammarError::Diagnostic(error.primary()))?;
     if admission.decision_count() == 0 {
         return Err(RuntimeGrammarError::NoObligations);
     }

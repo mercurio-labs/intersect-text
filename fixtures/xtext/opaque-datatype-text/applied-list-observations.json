@@ -1,0 +1,1783 @@
+[
+  {
+    "grammar": "audit.AppliedOpaqueList.xtext",
+    "source": "grammar audit.AppliedOpaqueList hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' ('id' label+=ID | 'number' count+=INT | text=Outer)*;\nOuter returns ecore::EString: '[' ID ':' INT ']';\nID returns k::Opaque: DIGITS;\nINT returns k::Opaque: DIGITS;\nterminal DIGITS returns ecore::EString: ('+' | '-')? ('0'..'9' | '٠'..'٩' | '０'..'９' | '²' | 'Ⅳ' | '\\uD835' '\\uDFD9' | '\"' | '\\\\' | '\\t')+;\nterminal WS returns ecore::EString: ' '+;\n",
+    "metamodel": "applied-list.ecore",
+    "standard_ecore_genmodel": true,
+    "grammar_validation": [
+      {
+        "severity": "WARNING",
+        "code": "OverriddenValueInspector.potentialOverride",
+        "start": 247,
+        "length": 10,
+        "message": "The assigned value of feature 'text' will possibly override itself because it is used inside of a loop."
+      }
+    ],
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id 42 id 42 number 3 number 3",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "42",
+                "42"
+              ],
+              "count": [
+                3,
+                3
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number -3 id +4 number +4 id -3 [5:6]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "+4",
+                "-3"
+              ],
+              "count": [
+                -3,
+                4
+              ],
+              "text": "[5:6]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number 2147483648 id 2 number 7",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "2"
+              ],
+              "count": [
+                7
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "root id 2 number 2147483648 number 7 id 4 [8:9]",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "2",
+                "4"
+              ],
+              "count": [
+                7
+              ],
+              "text": "[8:9]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 17,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "root number ٤２ id ٤２ number 42 id 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "٤２",
+                "42"
+              ],
+              "count": [
+                42,
+                42
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number 𝟙 id 𝟙 number 7",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "𝟙"
+              ],
+              "count": [
+                7
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"𝟙\"",
+            "utf16_start": 12,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root [1:2] [3:4]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": "[3:4]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number 2147483648 number 𝟙 number 7",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                7
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "For input string: \"𝟙\"",
+            "utf16_start": 30,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 id 2 number -2147483649 [8:9] number 7",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "2"
+              ],
+              "count": [
+                7
+              ],
+              "text": "[8:9]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "For input string: \"-2147483649\"",
+            "utf16_start": 35,
+            "utf16_end": 46
+          }
+        ]
+      },
+      {
+        "text": "root number 𝟙 id 𝟙 number 2147483648 id 42",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "𝟙",
+                "42"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"𝟙\"",
+            "utf16_start": 12,
+            "utf16_end": 14
+          },
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 28,
+            "utf16_end": 38
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 number -2147483649 number 𝟙 number 7",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                7
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "For input string: \"-2147483649\"",
+            "utf16_start": 30,
+            "utf16_end": 41
+          },
+          {
+            "message": "For input string: \"𝟙\"",
+            "utf16_start": 49,
+            "utf16_end": 51
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 id number 3 id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "3",
+                "4"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "extraneous input 'number' expecting RULE_DIGITS",
+            "utf16_start": 26,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "root id number 2147483648 number 3 id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "2147483648",
+                "4"
+              ],
+              "count": [
+                3
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'number' expecting RULE_DIGITS",
+            "utf16_start": 8,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 5 id 4 number 3",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "missing EOF at '5'",
+            "utf16_start": 23,
+            "utf16_end": 24
+          }
+        ]
+      },
+      {
+        "text": "root 5 number 2147483648 id 4 number 3",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at '5'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 [1 2] id 4 number 3",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [
+                3
+              ],
+              "text": "[1 2]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "missing ':' at '2'",
+            "utf16_start": 26,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "root [1 2] number 2147483648 id 4 number 3",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [
+                3
+              ],
+              "text": "[1 2]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ':' at '2'",
+            "utf16_start": 8,
+            "utf16_end": 9
+          },
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 18,
+            "utf16_end": 28
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 [1:2 id 4 number 3",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [
+                3
+              ],
+              "text": "[1:2"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "missing ']' at 'id'",
+            "utf16_start": 28,
+            "utf16_end": 30
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 [1:2",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": "[1:2"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "mismatched input '<EOF>' expecting ']'",
+            "utf16_start": 26,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 id",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_DIGITS",
+            "utf16_start": 23,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 [1:2] id 4 number ² number 3",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [
+                3
+              ],
+              "text": "[1:2]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "For input string: \"²\"",
+            "utf16_start": 41,
+            "utf16_end": 42
+          }
+        ]
+      },
+      {
+        "text": "root id",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_DIGITS",
+            "utf16_start": 5,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "root number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "root number ",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "root id 3 id",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "3",
+                null
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_DIGITS",
+            "utf16_start": 10,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "root number 1 number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                1
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 20,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "root id [ : 2 ] id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null,
+                "4"
+              ],
+              "count": [],
+              "text": "[ 2"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_DIGITS at '['",
+            "utf16_start": 8,
+            "utf16_end": 9
+          },
+          {
+            "message": "extraneous input ':' expecting RULE_DIGITS",
+            "utf16_start": 10,
+            "utf16_end": 11
+          },
+          {
+            "message": "mismatched input ']' expecting ':'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "root id [ [1:2] id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null,
+                "4"
+              ],
+              "count": [],
+              "text": "[ 1:2]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_DIGITS at '['",
+            "utf16_start": 8,
+            "utf16_end": 9
+          },
+          {
+            "message": "extraneous input '[' expecting RULE_DIGITS",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "root id ] [1:2] id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null,
+                "4"
+              ],
+              "count": [],
+              "text": "[1:2]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input ']' expecting RULE_DIGITS",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root number [ : 2 ] number 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                4
+              ],
+              "text": "[ 2"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          },
+          {
+            "message": "extraneous input ':' expecting RULE_DIGITS",
+            "utf16_start": 14,
+            "utf16_end": 15
+          },
+          {
+            "message": "mismatched input ']' expecting ':'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "root id + id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "required (...)+ loop did not match anything at character ' '",
+            "utf16_start": 8,
+            "utf16_end": 9
+          },
+          {
+            "message": "extraneous input 'id' expecting RULE_DIGITS",
+            "utf16_start": 10,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "root id number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_DIGITS at 'number'",
+            "utf16_start": 8,
+            "utf16_end": 14
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 14,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root id ] number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input ']' expecting RULE_DIGITS",
+            "utf16_start": 8,
+            "utf16_end": 9
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 16,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "root id [ : 2 ] id [ : 2 ] id 6",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null,
+                null,
+                "6"
+              ],
+              "count": [],
+              "text": "[ 2"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_DIGITS at '['",
+            "utf16_start": 8,
+            "utf16_end": 9
+          },
+          {
+            "message": "extraneous input ':' expecting RULE_DIGITS",
+            "utf16_start": 10,
+            "utf16_end": 11
+          },
+          {
+            "message": "mismatched input ']' expecting ':'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          },
+          {
+            "message": "missing RULE_DIGITS at '['",
+            "utf16_start": 19,
+            "utf16_end": 20
+          },
+          {
+            "message": "extraneous input ':' expecting RULE_DIGITS",
+            "utf16_start": 21,
+            "utf16_end": 22
+          },
+          {
+            "message": "mismatched input ']' expecting ':'",
+            "utf16_start": 25,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "root id 𝟙 number ",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "𝟙"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 17,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 29,
+            "utf16_end": 29
+          }
+        ]
+      },
+      {
+        "text": "root number ] [1:2] id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [],
+              "text": "[1:2]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "mismatched input ']' expecting RULE_DIGITS",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number [ : 2 ] number [ : 3 ] number 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                4
+              ],
+              "text": "[ 3"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          },
+          {
+            "message": "extraneous input ':' expecting RULE_DIGITS",
+            "utf16_start": 14,
+            "utf16_end": 15
+          },
+          {
+            "message": "mismatched input ']' expecting ':'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 26,
+            "utf16_end": 26
+          },
+          {
+            "message": "extraneous input ':' expecting RULE_DIGITS",
+            "utf16_start": 29,
+            "utf16_end": 30
+          },
+          {
+            "message": "mismatched input ']' expecting ':'",
+            "utf16_start": 33,
+            "utf16_end": 34
+          }
+        ]
+      },
+      {
+        "text": "root number id",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          },
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_DIGITS",
+            "utf16_start": 12,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root number number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 18,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "root number ] number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "mismatched input ']' expecting RULE_DIGITS",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 20,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "root number    [1:2] number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                1
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '[' expecting RULE_DIGITS",
+            "utf16_start": 15,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "root number [1:2] id 3",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                1
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '[' expecting RULE_DIGITS",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number ] : ] [1:2] id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [],
+              "text": "[1:2]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 12,
+            "utf16_end": 17
+          },
+          {
+            "message": "mismatched input ']' expecting RULE_DIGITS",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number ] 5 [1:2] id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [
+                5
+              ],
+              "text": "[1:2]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ']' expecting RULE_DIGITS",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root id 𝟙 number ] : ] number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "𝟙"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 18,
+            "utf16_end": 23
+          },
+          {
+            "message": "mismatched input ']' expecting RULE_DIGITS",
+            "utf16_start": 18,
+            "utf16_end": 19
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 30,
+            "utf16_end": 30
+          }
+        ]
+      },
+      {
+        "text": "root number ] : ",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 12,
+            "utf16_end": 15
+          },
+          {
+            "message": "mismatched input ']' expecting RULE_DIGITS",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number ] 9",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                9
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ']' expecting RULE_DIGITS",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number ] [ : 2 ] number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": "[ 2"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "mismatched input ']' expecting RULE_DIGITS",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "extraneous input ':' expecting RULE_DIGITS",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "mismatched input ']' expecting ':'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 28,
+            "utf16_end": 28
+          }
+        ]
+      },
+      {
+        "text": "root @ number 2147483648 id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          },
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 14,
+            "utf16_end": 24
+          }
+        ]
+      },
+      {
+        "text": "root number @ 2147483648 id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 14,
+            "utf16_end": 24
+          },
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 @ id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          },
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 23,
+            "utf16_end": 24
+          }
+        ]
+      },
+      {
+        "text": "root number @",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          },
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number@",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          },
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "root number @ id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                4
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "extraneous input 'id' expecting RULE_DIGITS",
+            "utf16_start": 14,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "root number @ number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          },
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 20,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "root number ] @ : ] number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 12,
+            "utf16_end": 19
+          },
+          {
+            "message": "mismatched input ']' expecting RULE_DIGITS",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 26,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "root number @ ] : ] number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 14,
+            "utf16_end": 19
+          },
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "mismatched input ']' expecting RULE_DIGITS",
+            "utf16_start": 14,
+            "utf16_end": 15
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 26,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "root id @ number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 8,
+            "utf16_end": 9
+          },
+          {
+            "message": "missing RULE_DIGITS at 'number'",
+            "utf16_start": 10,
+            "utf16_end": 16
+          },
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 16,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "root number @ [ : 2 ] number 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                4
+              ],
+              "text": "[ 2"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          },
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "extraneous input ':' expecting RULE_DIGITS",
+            "utf16_start": 16,
+            "utf16_end": 17
+          },
+          {
+            "message": "mismatched input ']' expecting ':'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "root number + id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [
+                4
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "required (...)+ loop did not match anything at character ' '",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "extraneous input 'id' expecting RULE_DIGITS",
+            "utf16_start": 14,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "root number 2 @ number ² @ id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [
+                2
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          },
+          {
+            "message": "For input string: \"²\"",
+            "utf16_start": 23,
+            "utf16_end": 24
+          },
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 25,
+            "utf16_end": 26
+          }
+        ]
+      }
+    ]
+  }
+]

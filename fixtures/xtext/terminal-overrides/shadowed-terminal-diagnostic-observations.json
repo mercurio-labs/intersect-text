@@ -1,0 +1,444 @@
+[
+  {
+    "grammar": "audit.ShadowTokenAll.xtext",
+    "source": "grammar audit.ShadowTokenAll with audit.ShadowTokenMiddle\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Model returns k::Model: 'top' name=Mark | 'mid' name=ShadowTokenMiddle::Mark | 'old' name=audit::ShadowTokenBase::Mark;\nterminal Mark returns e::EString: '#' ('a'..'z')+;\n",
+    "standard_ecore_genmodel": true,
+    "parents": [
+      {
+        "grammar": "audit.ShadowTokenBase.xtext",
+        "source": "grammar audit.ShadowTokenBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: 'base' name=Mark;\nterminal Mark returns e::EString: '@' ('a'..'z')+;\n"
+      },
+      {
+        "grammar": "audit.ShadowTokenMiddle.xtext",
+        "source": "grammar audit.ShadowTokenMiddle with audit.ShadowTokenBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Model returns k::Model: 'middle' name=Mark;\nterminal Mark returns e::EString: '%' ('a'..'z')+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "top #a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "mid %b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "%b",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "old @c",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "@c",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "top @wrong",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@wrong' expecting RULE_MARK",
+            "utf16_start": 4,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "mid #wrong",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '#wrong' expecting SUPER_Mark",
+            "utf16_start": 4,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "old #wrong",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '#wrong' expecting SUPER_1_Mark",
+            "utf16_start": 4,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "mid",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting SUPER_Mark",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "old",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting SUPER_1_Mark",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ShadowTokenSkip.xtext",
+    "source": "grammar audit.ShadowTokenSkip with audit.ShadowTokenMiddle\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Model returns k::Model: 'top' name=Mark | 'old' name=audit::ShadowTokenBase::Mark;\nterminal Mark returns e::EString: '#' ('a'..'z')+;\n",
+    "standard_ecore_genmodel": true,
+    "parents": [
+      {
+        "grammar": "audit.ShadowTokenBase.xtext",
+        "source": "grammar audit.ShadowTokenBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: 'base' name=Mark;\nterminal Mark returns e::EString: '@' ('a'..'z')+;\n"
+      },
+      {
+        "grammar": "audit.ShadowTokenMiddle.xtext",
+        "source": "grammar audit.ShadowTokenMiddle with audit.ShadowTokenBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Model returns k::Model: 'middle' name=Mark;\nterminal Mark returns e::EString: '%' ('a'..'z')+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "top #a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "old @c",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "@c",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "top @wrong",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@wrong' expecting RULE_MARK",
+            "utf16_start": 4,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "old #wrong",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '#wrong' expecting SUPER_Mark",
+            "utf16_start": 4,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "old",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting SUPER_Mark",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ShadowTokenUnshadowed.xtext",
+    "source": "grammar audit.ShadowTokenUnshadowed with audit.ShadowTokenMiddle\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Model returns k::Model: 'mid' name=ShadowTokenMiddle::Mark | 'old' name=audit::ShadowTokenBase::Mark;\n",
+    "standard_ecore_genmodel": true,
+    "parents": [
+      {
+        "grammar": "audit.ShadowTokenBase.xtext",
+        "source": "grammar audit.ShadowTokenBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: 'base' name=Mark;\nterminal Mark returns e::EString: '@' ('a'..'z')+;\n"
+      },
+      {
+        "grammar": "audit.ShadowTokenMiddle.xtext",
+        "source": "grammar audit.ShadowTokenMiddle with audit.ShadowTokenBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Model returns k::Model: 'middle' name=Mark;\nterminal Mark returns e::EString: '%' ('a'..'z')+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "mid %b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "%b",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "old @c",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "@c",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "mid @wrong",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@wrong' expecting RULE_MARK",
+            "utf16_start": 4,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "old %wrong",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '%wrong' expecting SUPER_Mark",
+            "utf16_start": 4,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "old",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting SUPER_Mark",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ShadowTokenOnlyAncestor.xtext",
+    "source": "grammar audit.ShadowTokenOnlyAncestor with audit.ShadowTokenMiddle\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Model returns k::Model: 'old' name=audit::ShadowTokenBase::Mark;\nterminal Mark returns e::EString: '#' ('a'..'z')+;\n",
+    "standard_ecore_genmodel": true,
+    "parents": [
+      {
+        "grammar": "audit.ShadowTokenBase.xtext",
+        "source": "grammar audit.ShadowTokenBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: 'base' name=Mark;\nterminal Mark returns e::EString: '@' ('a'..'z')+;\n"
+      },
+      {
+        "grammar": "audit.ShadowTokenMiddle.xtext",
+        "source": "grammar audit.ShadowTokenMiddle with audit.ShadowTokenBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Model returns k::Model: 'middle' name=Mark;\nterminal Mark returns e::EString: '%' ('a'..'z')+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "old @c",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "@c",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "old #wrong",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '#wrong' expecting SUPER_Mark",
+            "utf16_start": 4,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "old",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting SUPER_Mark",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ShadowTokenLexicalHelper.xtext",
+    "source": "grammar audit.ShadowTokenLexicalHelper with audit.ShadowTokenMiddle\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Model returns k::Model: 'top' name=Mark | 'old' name=audit::ShadowTokenBase::Mark;\nterminal Mark returns e::EString: '#' ShadowTokenMiddle::Mark;\n",
+    "standard_ecore_genmodel": true,
+    "parents": [
+      {
+        "grammar": "audit.ShadowTokenBase.xtext",
+        "source": "grammar audit.ShadowTokenBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel returns k::Model: 'base' name=Mark;\nterminal Mark returns e::EString: '@' ('a'..'z')+;\n"
+      },
+      {
+        "grammar": "audit.ShadowTokenMiddle.xtext",
+        "source": "grammar audit.ShadowTokenMiddle with audit.ShadowTokenBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\n@Override Model returns k::Model: 'middle' name=Mark;\nterminal Mark returns e::EString: '%' ('a'..'z')+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "top #%a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#%a",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "old @c",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "@c",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "top @wrong",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@wrong' expecting RULE_MARK",
+            "utf16_start": 4,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "old #%wrong",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '#%wrong' expecting SUPER_1_Mark",
+            "utf16_start": 4,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "old",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting SUPER_1_Mark",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true,
+    "compare_compact_syntax_ranges": true,
+    "replay_retained_sources": true
+  }
+]

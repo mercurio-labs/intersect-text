@@ -181,6 +181,7 @@ impl ParserPrediction {
                     decision,
                     recursive_first: self.recursive_decisions.contains(path),
                     boundary: None,
+                    scoped_predicate: None,
                 },
                 input,
                 remaining,
@@ -223,6 +224,7 @@ mod action_controls {
         let program = ParserPrediction {
             call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
             allow_empty_choices: false,
+            ordered_guard_choices: false,
             states: vec![
                 State {
                     edges: vec![Edge::Action(1)],

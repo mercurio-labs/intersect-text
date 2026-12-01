@@ -1,0 +1,176 @@
+[
+  {
+    "grammar": "audit.ExactQualifiedNames.xtext",
+    "source": "grammar audit.ExactQualifiedNames with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} 'pkg' name=STRING? '{' members+=Element* '}';\nElement returns k::Element: Public | Hidden | Use | Import | Namespace;\n@Exported Public returns k::Special: 'public' name=STRING;\nHidden returns k::Type: 'hidden' name=STRING;\nUse returns k::Feature: 'use' name=ID '->' target=[k::Type|STRING];\nImport returns k::Import: 'import' importedNamespace=STRING;\nNamespace returns k::Namespace: {k::Namespace} 'namespace' name=STRING '{' children+=Element* '}';\n",
+    "metamodel": "namespace.ecore",
+    "preserve_isolated_string_units": true,
+    "cases": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "pkg \"P\" { public \"\\uD800\" hidden \"\\uDC00\" public \"plain\" }",
+          "pkg \"Q\" { use a -> \"P.\\uD800\" use b -> \"P.\\uDC00\" use c -> \"P.plain\" }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": {
+                "utf16_units": [
+                  55296
+                ]
+              },
+              "class": "Special",
+              "ordinal": 1
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "c",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "plain",
+              "class": "Special",
+              "ordinal": 3
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg \"\\uD800\" { public \"plain\" namespace \"N\" { public \"\\uDC00\" } }",
+          "pkg \"Q\" { import \"\\uD800.N.*\" use a -> \"\\uDC00\" use b -> \"\\uD800.plain\" }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": {
+                "utf16_units": [
+                  56320
+                ]
+              },
+              "class": "Special",
+              "ordinal": 3
+            }
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "b",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "plain",
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg \"P\" { public \"\\uD800\" }",
+          "pkg \"Q\" { import \"P.\\uD800\" use a -> \"\\uD800\" }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": {
+                "utf16_units": [
+                  55296
+                ]
+              },
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg \"\\uD800\" { namespace \"N\" { public \"item\" use a -> \"item\" } }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "item",
+              "class": "Special",
+              "ordinal": 2
+            }
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg \"P\" { public \"\\uD800\" }",
+          "pkg \"P\" { public \"\\uD800\" }",
+          "pkg \"Q\" { use a -> \"P.\\uD800\" }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": {
+                "utf16_units": [
+                  55296
+                ]
+              },
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "sources": [
+          "pkg \"P\" { public \"\\uD800\" }",
+          "pkg \"Q\" { use a -> \"P.\\uD800\" }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": null
+          }
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    ]
+  }
+]

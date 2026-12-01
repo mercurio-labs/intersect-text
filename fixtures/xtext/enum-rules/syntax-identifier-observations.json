@@ -1,0 +1,154 @@
+[
+  {
+    "grammar": "audit.IdentifierSuffix.xtext",
+    "source": "grammar audit.IdentifierSuffix with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModéle returns p::Model: {p::Model} 'root';\n",
+    "metamodel": "alias-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "cases": [],
+    "generation_error": "mismatched input 'é' expecting ':'",
+    "generation_error_span": [
+      108,
+      109
+    ]
+  },
+  {
+    "grammar": "audit.IdentifierPrefix.xtext",
+    "source": "grammar audit.IdentifierPrefix with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nÉModel returns p::Model: {p::Model} 'root';\n",
+    "metamodel": "alias-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "cases": [],
+    "generation_error": "required (...)+ loop did not match anything at input 'É'",
+    "generation_error_span": [
+      105,
+      106
+    ]
+  },
+  {
+    "grammar": "audit.IdentifierParameter.xtext",
+    "source": "grammar audit.IdentifierParameter with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel<pé> returns p::Model: {p::Model} 'root';\n",
+    "metamodel": "alias-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "cases": [],
+    "generation_error": "extraneous input 'é' expecting '>'",
+    "generation_error_span": [
+      115,
+      116
+    ]
+  },
+  {
+    "grammar": "audit.IdentifierUnicodeQuoted.xtext",
+    "source": "grammar audit.IdentifierUnicodeQuoted with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel returns p::Model: /* café 😀 */ {p::Model} 'root' 'é😀';\n",
+    "metamodel": "alias-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "cases": [
+      {
+        "text": "root",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'é😀'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "root é😀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.IdentifierCaretAscii.xtext",
+    "source": "grammar audit.IdentifierCaretAscii with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel returns p::Model: ^terminal; ^terminal returns p::Model: {p::Model} 'root';\n",
+    "metamodel": "alias-enum.ecore",
+    "namespace": "urn:probe:unit-enum",
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root é😀",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at 'é'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      }
+    ]
+  }
+]

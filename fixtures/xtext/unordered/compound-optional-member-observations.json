@@ -1,0 +1,5527 @@
+[
+  {
+    "grammar": "audit.CompoundOptional.xtext",
+    "source": "grammar audit.CompoundOptional with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CompoundOptional\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (('set' 'maybe' tag=ID)? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptional#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.CompoundOptionalK1.xtext",
+    "source": "grammar audit.CompoundOptionalK1 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CompoundOptionalK1\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (('set' 'maybe' tag=ID)? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.CompoundOptionalK2.xtext",
+    "source": "grammar audit.CompoundOptionalK2 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CompoundOptionalK2\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  (('set' 'maybe' tag=ID)? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundOptionalK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 2
+  },
+  {
+    "grammar": "audit.NestedChoice.xtext",
+    "source": "grammar audit.NestedChoice with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:NestedChoice\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  ((('set' 'maybe' tag=ID) | ('take' 'maybe' tag=ID))? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoice#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.NestedChoiceK1.xtext",
+    "source": "grammar audit.NestedChoiceK1 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:NestedChoiceK1\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  ((('set' 'maybe' tag=ID) | ('take' 'maybe' tag=ID))? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.NestedChoiceK2.xtext",
+    "source": "grammar audit.NestedChoiceK2 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:NestedChoiceK2\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  ((('set' 'maybe' tag=ID) | ('take' 'maybe' tag=ID))? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedChoiceK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 2
+  },
+  {
+    "grammar": "audit.CompoundWide.xtext",
+    "source": "grammar audit.CompoundWide with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CompoundWide\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  ((('set' 'maybe' tag=ID) | ('take' 'maybe' tag=ID))? first?='yes'?) &\n  ('set'? second?='no'?) &\n  ('marka' a=ID)? &\n  ('markb' b=ID)? &\n  ('markc' c=ID)? &\n  ('markd' d=ID)? &\n  ('marke' e=ID)? &\n  ('markf' f=ID)? &\n  ('markg' g=ID)? &\n  ('markh' h=ID)? &\n  ('marki' i=ID)? &\n  ('markj' j=ID)? &\n  ('markk' k=ID)? &\n  ('markl' l=ID)? &\n  ('markm' m=ID)?\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "ash",
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root markm mark set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": "mark"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root markm set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWide#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.CompoundWideK1.xtext",
+    "source": "grammar audit.CompoundWideK1 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CompoundWideK1\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  ((('set' 'maybe' tag=ID) | ('take' 'maybe' tag=ID))? first?='yes'?) &\n  ('set'? second?='no'?) &\n  ('marka' a=ID)? &\n  ('markb' b=ID)? &\n  ('markc' c=ID)? &\n  ('markd' d=ID)? &\n  ('marke' e=ID)? &\n  ('markf' f=ID)? &\n  ('markg' g=ID)? &\n  ('markh' h=ID)? &\n  ('marki' i=ID)? &\n  ('markj' j=ID)? &\n  ('markk' k=ID)? &\n  ('markl' l=ID)? &\n  ('markm' m=ID)?\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "ash",
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root markm mark set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": "mark"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root markm set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.CompoundWideK2.xtext",
+    "source": "grammar audit.CompoundWideK2 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:CompoundWideK2\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  ((('set' 'maybe' tag=ID) | ('take' 'maybe' tag=ID))? first?='yes'?) &\n  ('set'? second?='no'?) &\n  ('marka' a=ID)? &\n  ('markb' b=ID)? &\n  ('markc' c=ID)? &\n  ('markd' d=ID)? &\n  ('marke' e=ID)? &\n  ('markf' f=ID)? &\n  ('markg' g=ID)? &\n  ('markh' h=ID)? &\n  ('marki' i=ID)? &\n  ('markj' j=ID)? &\n  ('markk' k=ID)? &\n  ('markl' l=ID)? &\n  ('markm' m=ID)?\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": true,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'no'",
+            "utf16_start": 13,
+            "utf16_end": 16
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "ash",
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root markm mark set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": "mark"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root markm set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:CompoundWideK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false,
+              "a": null,
+              "b": null,
+              "c": null,
+              "d": null,
+              "e": null,
+              "f": null,
+              "g": null,
+              "h": null,
+              "i": null,
+              "j": null,
+              "k": null,
+              "l": null,
+              "m": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 2
+  },
+  {
+    "grammar": "audit.NestedShared.xtext",
+    "source": "grammar audit.NestedShared with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:NestedShared\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  ((('set' 'maybe' tag=ID) | ('set' 'also' tag=ID))? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set also ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set also set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedShared#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'also'",
+            "utf16_start": 9,
+            "utf16_end": 13
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.NestedSharedK1.xtext",
+    "source": "grammar audit.NestedSharedK1 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:NestedSharedK1\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  ((('set' 'maybe' tag=ID) | ('set' 'also' tag=ID))? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set also ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set also set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK1#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'also'",
+            "utf16_start": 9,
+            "utf16_end": 13
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.NestedSharedK2.xtext",
+    "source": "grammar audit.NestedSharedK2 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:NestedSharedK2\"\nModel: {Model} 'root' (\n  ('set' 'alpha' name=ID) &\n  ('set' 'beta' other=ID) &\n  ((('set' 'maybe' tag=ID) | ('set' 'also' tag=ID))? first?='yes'?) &\n  ('set'? second?='no'?)\n) 'end';\n",
+    "inference": true,
+    "parser_backtracking": true,
+    "cases": [
+      {
+        "text": "root set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set alpha oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set yes set no set alpha oak set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root yes no set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": true,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root no yes set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'set'",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 19,
+            "utf16_end": 22
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set set end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha set beta leaf end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'alpha'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set beta leaf set beta oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'beta'",
+            "utf16_start": 23,
+            "utf16_end": 27
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root unknown end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'unknown'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set alpha /* c */ oak set beta leaf end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe alder yes set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "alder",
+              "first": true,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe no set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root take maybe ash set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set maybe set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'maybe'",
+            "utf16_start": 9,
+            "utf16_end": 14
+          }
+        ],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set also ash set beta leaf set alpha oak end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": "oak",
+              "other": "leaf",
+              "tag": "ash",
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "compare_syntax_messages": true
+      },
+      {
+        "text": "root set also set beta leaf set alpha oak end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:NestedSharedK2#//Model",
+            "values": {
+              "name": null,
+              "other": null,
+              "tag": null,
+              "first": false,
+              "second": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'also'",
+            "utf16_start": 9,
+            "utf16_end": 13
+          }
+        ],
+        "compare_syntax_messages": true
+      }
+    ],
+    "parser_lookahead": 2
+  }
+]

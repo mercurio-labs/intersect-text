@@ -1,0 +1,324 @@
+--- a/crates/intersect-model/src/definitions/rcore_behavior_ir_v2.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_ir_v2.rs
+@@ -80,7 +80,7 @@
+         matches!(self, Self::Container | Self::AsType)
+     }
+ }
+-/// String-valued primitives of one operand.
++/// Scalar primitives of one operand.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ pub enum TextOp {
+     /// `hex(text)`: lowercase hexadecimal of the UTF-8 bytes of `text`.
+@@ -89,6 +89,8 @@
+     Identity,
+     /// `resource(object)`: the URI of the resource that holds the object.
+     Resource,
++    /// Whether the operand denotes an unresolved reference target.
++    IsUnresolved,
+ }
+ impl TextOp {
+     pub fn named(name: &str) -> Option<Self> {
+@@ -96,7 +98,15 @@
+             "hex" => Some(Self::Hex),
+             "identity" => Some(Self::Identity),
+             "resource" => Some(Self::Resource),
++            "isUnresolved" => Some(Self::IsUnresolved),
+             _ => None,
++        }
++    }
++    pub fn result(self) -> Scalar {
++        if self == Self::IsUnresolved {
++            Scalar::Bool
++        } else {
++            Scalar::String
+         }
+     }
+     /// Whether the operand is a model object (otherwise a String).
+--- a/crates/intersect-model/src/definitions/rcore_behavior_bindings.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_bindings.rs
+@@ -85,6 +85,7 @@
+     "hex",
+     "identity",
+     "resource",
++    "isUnresolved",
+     "asType",
+     "closure",
+     "Some",
+--- a/crates/intersect-model/src/definitions/rcore_behavior_check.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_check.rs
+@@ -2256,7 +2256,7 @@
+                             format!("{name} requires a String")
+                         });
+                     }
+-                    return self.scalar(Scalar::String);
++                    return self.scalar(op.result());
+                 }
+                 if let Some(Target::Builtin { name, .. }) = self.target(callee)
+                     && name == "split"
+--- a/crates/intersect-model/src/definitions/rcore_behavior_ir_v2_verify.rs
++++ b/crates/intersect-model/src/definitions/rcore_behavior_ir_v2_verify.rs
+@@ -1016,9 +1016,9 @@
+             } else {
+                 operand == &TypeNode::Scalar(Scalar::String)
+             };
+-            if !valid || target != &TypeNode::Scalar(Scalar::String) {
++            if !valid || target != &TypeNode::Scalar(text.result()) {
+                 return Err(invalid(
+-                    "text primitive has invalid operand or result types",
++                    "scalar primitive has invalid operand or result types",
+                     None,
+                 ));
+             }
+--- a/crates/intersect-model/src/rcore_fast.rs
++++ b/crates/intersect-model/src/rcore_fast.rs
+@@ -39,6 +39,9 @@
+ pub trait FastRead {
+     fn metamodel(&self) -> &Metamodel;
+     fn class(&self, obj: ObjId) -> Option<ClassId>;
++    fn is_unresolved(&self, _: ObjId) -> bool {
++        false
++    }
+     fn value(&self, obj: ObjId, feature: FeatureId) -> Result<Option<LinkValue<'_>>, LinkError>;
+     fn item(
+         &self,
+@@ -1064,7 +1067,11 @@
+                 V::Str(Rc::from(format!("{a}{b}")))
+             }
+             Ins::Text(op, value) => {
+-                let text: Rc<str> = match (op, get(*value)?) {
++                let value = get(*value)?;
++                if let (TextOp::IsUnresolved, V::Obj(obj)) = (op, value) {
++                    return Ok(V::Bool(self.read.is_unresolved(*obj)));
++                }
++                let text: Rc<str> = match (op, value) {
+                     (TextOp::Hex, V::Str(text)) => {
+                         let mut hex = String::with_capacity(text.len() * 2);
+                         for byte in text.bytes() {
+--- a/crates/intersect-model/src/frozen_scopes/validation_proxies.rs
++++ b/crates/intersect-model/src/frozen_scopes/validation_proxies.rs
+@@ -90,6 +90,9 @@
+     fn metamodel(&self) -> &Metamodel {
+         self.view.metamodel()
+     }
++    fn is_unresolved(&self, obj: ObjId) -> bool {
++        self.proxy(obj).is_some()
++    }
+     fn class(&self, obj: ObjId) -> Option<ClassId> {
+         self.proxy(obj)
+             .map(|proxy| proxy.class)
+--- a/crates/intersect-model/src/scope_runtime.rs
++++ b/crates/intersect-model/src/scope_runtime.rs
+@@ -53,6 +53,10 @@
+ pub trait ScopeRead {
+     fn check(&self, observation: &InvocationContext<'_>) -> Result<(), String>;
+     fn class(&self, object: &str, observation: &InvocationContext<'_>) -> Result<String, String>;
++    /// Whether an admitted handle belongs to an unresolved target in this view.
++    fn is_unresolved(&self, _: &str, _: &InvocationContext<'_>) -> Result<bool, String> {
++        Ok(false)
++    }
+     /// Source URI from the same read capability that admitted the object.
+     fn resource<'a>(
+         &'a self,
+@@ -379,6 +383,17 @@
+ impl BorrowedInputAuthority for Authority<'_, '_> {
+     fn source_scope(&self) -> bool {
+         true
++    }
++    fn direct_unresolved(
++        &self,
++        object: &str,
++        observation: &InvocationContext<'_>,
++    ) -> Result<bool, String> {
++        self.check(observation)?;
++        observation.work(1)?;
++        let unresolved = self.read.is_unresolved(object, observation)?;
++        self.check(observation)?;
++        Ok(unresolved)
+     }
+     fn direct_resource(
+         &self,
+--- a/crates/intersect-model/src/frozen_scopes.rs
++++ b/crates/intersect-model/src/frozen_scopes.rs
+@@ -1041,6 +1041,14 @@
+ }
+ 
+ impl<R: IndexedScopeRead + ?Sized> ScopeRead for StoredScopeRead<'_, R> {
++    fn is_unresolved(
++        &self,
++        object: &str,
++        observation: &InvocationContext<'_>,
++    ) -> Result<bool, String> {
++        observation.work(1)?;
++        Ok(self.view.is_unresolved(self.object(object)?))
++    }
+     fn resource<'a>(
+         &'a self,
+         object: &str,
+--- a/crates/intersect-model/src/rcore_behavior_functions_inputs.rs
++++ b/crates/intersect-model/src/rcore_behavior_functions_inputs.rs
+@@ -23,6 +23,13 @@
+     fn source_scope(_: &Self::Domains) -> bool {
+         false
+     }
++    fn direct_unresolved(
++        _: &State<'_, '_, '_, Self>,
++        _: super::values::Id,
++        _: &SourceSpan,
++    ) -> Result<bool> {
++        Ok(false)
++    }
+     fn direct_resource(
+         _: &State<'_, '_, '_, Self>,
+         _: super::values::Id,
+@@ -239,6 +246,13 @@
+ pub(crate) trait BorrowedInputAuthority {
+     fn source_scope(&self) -> bool {
+         false
++    }
++    fn direct_unresolved(
++        &self,
++        _: &str,
++        _: &InvocationContext<'_>,
++    ) -> std::result::Result<bool, String> {
++        Ok(false)
+     }
+     fn direct_resource(
+         &self,
+@@ -336,6 +350,20 @@
+     type Pending = BorrowedPending<'input>;
+     fn source_scope(domains: &Self::Domains) -> bool {
+         domains.inputs.source_scope()
++    }
++    fn direct_unresolved(
++        state: &State<'_, '_, '_, Self>,
++        receiver: super::values::Id,
++        span: &SourceSpan,
++    ) -> Result<bool> {
++        let (_, object) = borrowed_stored(state, receiver, span)?;
++        let observation = state.invocation_observation(Some(span))?;
++        state
++            .data
++            .domains
++            .inputs
++            .direct_unresolved(object, &observation)
++            .map_err(|error| state.provider_error(error, Some(span)))
+     }
+     fn direct_resource(
+         state: &State<'_, '_, '_, Self>,
+--- a/crates/intersect-model/src/rcore_behavior_functions_machine.rs
++++ b/crates/intersect-model/src/rcore_behavior_functions_machine.rs
+@@ -1118,42 +1118,55 @@
+                         InstructionKind::Text { op, value } => {
+                             use intersect_model::definitions::rcore_behavior::ir_v2::TextOp;
+                             let operand = self.operand(*value, ins.span)?;
+-                            let input = match (op, &self.node(operand)?.data) {
+-                                (TextOp::Hex, Data::Scalar(value)) => {
+-                                    value.payload.as_str().map(str::to_owned)
+-                                }
+-                                (TextOp::Identity, Data::Model(payload)) => payload
+-                                    .get("element")
+-                                    .and_then(serde_json::Value::as_str)
+-                                    .map(str::to_owned),
+-                                (TextOp::Resource, Data::Model(_)) => {
+-                                    Some(I::direct_resource(self, operand, ins.span)?.ok_or_else(
+-                                        || {
+-                                            self.error(
++                            if *op == TextOp::IsUnresolved {
++                                let value = I::direct_unresolved(self, operand, ins.span)?;
++                                self.alloc(
++                                    ins.ty,
++                                    Data::Scalar(intersect_model::definitions::rcore_behavior::ir::Value {
++                                        ty: intersect_model::definitions::rcore_behavior::ir::ValueType::Scalar(
++                                            intersect_model::definitions::rcore_behavior::types::Scalar::Bool,
++                                        ),
++                                        payload: serde_json::Value::Bool(value),
++                                    }),
++                                    Some(ins.span),
++                                )?
++                            } else {
++                                let input = match (op, &self.node(operand)?.data) {
++                                    (TextOp::Hex, Data::Scalar(value)) => {
++                                        value.payload.as_str().map(str::to_owned)
++                                    }
++                                    (TextOp::Identity, Data::Model(payload)) => payload
++                                        .get("element")
++                                        .and_then(serde_json::Value::as_str)
++                                        .map(str::to_owned),
++                                    (TextOp::Resource, Data::Model(_)) => Some(
++                                        I::direct_resource(self, operand, ins.span)?.ok_or_else(
++                                            || {
++                                                self.error(
+                                             ExecutionErrorKind::Unsupported,
+                                             "resource requires an object resource read capability",
+                                             Some(ins.span),
+                                         )
+-                                        },
+-                                    )?)
+-                                }
+-                                _ => None,
+-                            };
+-                            let input = input.ok_or_else(|| {
+-                                self.invalid("text primitive operand", Some(ins.span))
+-                            })?;
+-                            let text = if *op == TextOp::Hex {
+-                                let mut hex = String::with_capacity(input.len() * 2);
+-                                for byte in input.bytes() {
+-                                    self.step(ins.span)?;
+-                                    hex.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
+-                                    hex.push(char::from(HEX_DIGITS[usize::from(byte & 15)]));
+-                                }
+-                                hex
+-                            } else {
+-                                input
+-                            };
+-                            self.alloc(
++                                            },
++                                        )?,
++                                    ),
++                                    _ => None,
++                                };
++                                let input = input.ok_or_else(|| {
++                                    self.invalid("text primitive operand", Some(ins.span))
++                                })?;
++                                let text = if *op == TextOp::Hex {
++                                    let mut hex = String::with_capacity(input.len() * 2);
++                                    for byte in input.bytes() {
++                                        self.step(ins.span)?;
++                                        hex.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
++                                        hex.push(char::from(HEX_DIGITS[usize::from(byte & 15)]));
++                                    }
++                                    hex
++                                } else {
++                                    input
++                                };
++                                self.alloc(
+                                 ins.ty,
+                                 Data::Scalar(intersect_model::definitions::rcore_behavior::ir::Value {
+                                     ty: intersect_model::definitions::rcore_behavior::ir::ValueType::Scalar(
+@@ -1163,6 +1176,7 @@
+                                 }),
+                                 Some(ins.span),
+                             )?
++                            }
+                         }
+                         InstructionKind::Split { value, separator } => {
+                             let text = self.operand(*value, ins.span)?;
+--- a/crates/intersect-model/tests/frozen_validate.rs
++++ b/crates/intersect-model/tests/frozen_validate.rs
+@@ -509,10 +509,12 @@
+     Some(t) => specific(t, resource(o)),
+     None => []
+   };
+-  fn specific(t:m.Base, uri:String)->Sequence<Issue> = match t {
+-    _: m.Specific => [],
+-    _ => [issue("error", "test.nonSpecific", uri)]
+-  };
++  fn specific(t:m.Base, uri:String)->Sequence<Issue> =
++    if isUnresolved(t) {
++      if oclIsKindOf::<m.Specific>(t) {
++        [issue("error", "test.unexpectedProxyClass", uri)]
++      } else { [issue("error", "test.nonSpecific", uri)] }
++    } else { [] };
+   fn read_payload(o:m.PayloadReader)->Sequence<Issue> = match o.payload.label {
+     Some(_) => [issue("info", "test.label", "Has a label")],
+     None => []

@@ -1,0 +1,161 @@
+[
+  {
+    "grammar": "audit.ParameterizedOpaqueDefaults.xtext",
+    "source": "grammar audit.ParameterizedOpaqueDefaults hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root'\n    ('id-plain' label=ID<false> | 'id-flag' label=ID<true> |\n     'quote-plain' label=STRING<false> | 'quote-flag' label=STRING<true>)?\n    ('number-plain' count=INT<false> | 'number-flag' count=INT<true>)?\n    (text=Outer)?;\nOuter returns ecore::EString: '[' ID<false> ':' INT<true> ']';\nID<Flag> returns k::Opaque: (<Flag> ENABLED | <!Flag> DISABLED);\nSTRING<Flag> returns k::Opaque: (<Flag> ENABLED_STRING | <!Flag> DISABLED_STRING);\nINT<Flag> returns k::Opaque: (<Flag> TWO | <!Flag> ONE);\nterminal ENABLED returns ecore::EString: '^' 'y' ('a'..'z')*;\nterminal DISABLED returns ecore::EString: '^' 'n' ('a'..'z')*;\nterminal ENABLED_STRING returns ecore::EString: '\"' 'y' ('a'..'z')* '\"';\nterminal DISABLED_STRING returns ecore::EString: '\"' 'n' ('a'..'z')* '\"';\nterminal TWO returns ecore::EString: '2' ('0'..'9')*;\nterminal ONE returns ecore::EString: '1' ('0'..'9')*;\nterminal WS returns ecore::EString: ' '+;\n",
+    "metamodel": "rule-scoped-opaque.ecore",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id-plain ^no",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "no",
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id-flag ^yes",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "yes",
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root quote-plain \"no\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "no",
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root quote-flag \"yes\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "yes",
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number-plain 14",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": 14,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number-flag 24",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": 24,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root [^no:24]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": "[^no:24]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id-flag ^yes number-flag 2147483648 [^no:24]",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "yes",
+              "count": null,
+              "text": "[^no:24]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 30,
+            "utf16_end": 40
+          }
+        ]
+      }
+    ],
+    "canonical_outputs": {
+      "root": "root",
+      "root id-plain ^no": "root id-plain ^no",
+      "root id-flag ^yes": "root id-flag ^yes",
+      "root quote-plain \"no\"": "root quote-plain \"no\"",
+      "root quote-flag \"yes\"": "root quote-flag \"yes\"",
+      "root number-plain 14": "root number-plain 14",
+      "root number-flag 24": "root number-flag 24",
+      "root [^no:24]": "root [^no:24]"
+    }
+  }
+]

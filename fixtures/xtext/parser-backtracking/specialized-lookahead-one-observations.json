@@ -1,0 +1,614 @@
+[
+  {
+    "grammar": "audit.SpecializedLookaheadExclusive.xtext",
+    "source": "grammar audit.SpecializedLookaheadExclusive with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:lookahead:SpecializedLookaheadExclusive\"\nModel: ('on' child=Item<true> | 'off' child=Item<false>);\nItem<Flag>: (<Flag> 'start' 'one' one=ID | <!Flag> 'start' 'two' two=ID);\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "on start one x",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadExclusive#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadExclusive#//Item"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadExclusive#//Item",
+            "values": {
+              "one": "x",
+              "two": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "off start two y",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadExclusive#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadExclusive#//Item"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadExclusive#//Item",
+            "values": {
+              "one": null,
+              "two": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "on start two y",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadExclusive#//Model",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'two' expecting 'one'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "off start one x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadExclusive#//Model",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'one' expecting 'two'",
+            "utf16_start": 10,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "off start",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadExclusive#//Model",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'two'",
+            "utf16_start": 4,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "on start one",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadExclusive#//Model",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.SpecializedLookaheadDormant.xtext",
+    "source": "grammar audit.SpecializedLookaheadDormant with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:lookahead:SpecializedLookaheadDormant\"\nModel: child=Item<false>;\nItem<Flag>: ('start' 'one' one=ID | <Flag> 'start' 'two' two=ID);\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "start one x",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Item"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Item",
+            "values": {
+              "one": "x",
+              "two": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start two y",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Item"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Item",
+            "values": {
+              "one": "two",
+              "two": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'one' at 'two'",
+            "utf16_start": 6,
+            "utf16_end": 9
+          },
+          {
+            "message": "extraneous input 'y' expecting EOF",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "start",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Model",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'one'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "start one",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Model",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "start z",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Item"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadDormant#//Item",
+            "values": {
+              "one": "z",
+              "two": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'one' at 'z'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.SpecializedLookaheadActive.xtext",
+    "source": "grammar audit.SpecializedLookaheadActive with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:lookahead:SpecializedLookaheadActive\"\nModel: child=Item<true>;\nItem<Flag>: ('start' 'one' one=ID | <Flag> 'start' 'two' two=ID);\n",
+    "inference": true,
+    "cases": [],
+    "parser_lookahead": 1,
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    },
+    "pinned_intersect_admission_error": "unreachable with parser lookahead"
+  },
+  {
+    "grammar": "audit.SpecializedLookaheadShared.xtext",
+    "source": "grammar audit.SpecializedLookaheadShared with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:lookahead:SpecializedLookaheadShared\"\nModel: ('off' child=Item<false> | 'on' child=Item<true>);\nItem<Flag>: ('start' 'one' one=ID | <Flag> 'start' 'two' two=ID);\n",
+    "inference": true,
+    "cases": [],
+    "parser_lookahead": 1,
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    },
+    "pinned_intersect_admission_error": "unreachable with parser lookahead"
+  },
+  {
+    "grammar": "audit.SpecializedLookaheadForwardedPartial.xtext",
+    "source": "grammar audit.SpecializedLookaheadForwardedPartial with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:lookahead:SpecializedLookaheadForwardedPartial\"\nModel: ('off' child=Top<P=false> | 'on' child=Top<P=true>);\nTop<P>: Node<Flag=!P>;\nNode<Flag>: (tag=('start'|'left') 'one' one=ID | <Flag> tag=('start'|'right') 'two' two=ID);\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "off start one x",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node",
+            "values": {
+              "tag": "start",
+              "one": "x",
+              "two": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "off start two y",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node",
+            "values": {
+              "tag": "start",
+              "one": null,
+              "two": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'two' expecting 'one'",
+            "utf16_start": 10,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "off right two y",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node",
+            "values": {
+              "tag": "right",
+              "one": null,
+              "two": "y"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "on start two y",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node",
+            "values": {
+              "tag": "start",
+              "one": null,
+              "two": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'two' expecting 'one'",
+            "utf16_start": 9,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "on left one x",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node",
+            "values": {
+              "tag": "left",
+              "one": "x",
+              "two": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "off start z",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node",
+            "values": {
+              "tag": "start",
+              "one": "z",
+              "two": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'one' at 'z'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "on start z",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Model",
+            "values": {
+              "child": {
+                "object": 1,
+                "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:lookahead:SpecializedLookaheadForwardedPartial#//Node",
+            "values": {
+              "tag": "start",
+              "one": "z",
+              "two": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'one' at 'z'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.InheritedLookaheadFalse.xtext",
+    "source": "grammar audit.InheritedLookaheadFalse with audit.LookaheadParent\nimport \"urn:audit:ordinary-backtrack\" as m\nModel returns m::Model: super::View<false>;\n",
+    "parents": [
+      {
+        "grammar": "audit.LookaheadParent.xtext",
+        "source": "grammar audit.LookaheadParent with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:ordinary-backtrack\" as m\nModel returns m::Model: 'base' View<false>;\nView<P> returns m::Model: ('start' 'one' name=ID | <P> 'start' 'two' other=ID);\n"
+      }
+    ],
+    "namespace": "urn:audit:ordinary-backtrack",
+    "metamodel": "ordinary-backtrack.ecore",
+    "cases": [
+      {
+        "text": "start one x",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": "x",
+              "other": null,
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "start two y",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": "two",
+              "other": null,
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'one' at 'two'",
+            "utf16_start": 6,
+            "utf16_end": 9
+          },
+          {
+            "message": "extraneous input 'y' expecting EOF",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "start",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'one'",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "start one",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "start z",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": "z",
+              "other": null,
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'one' at 'z'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.InheritedLookaheadTrue.xtext",
+    "source": "grammar audit.InheritedLookaheadTrue with audit.LookaheadParent\nimport \"urn:audit:ordinary-backtrack\" as m\nModel returns m::Model: super::View<true>;\n",
+    "parents": [
+      {
+        "grammar": "audit.LookaheadParent.xtext",
+        "source": "grammar audit.LookaheadParent with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:ordinary-backtrack\" as m\nModel returns m::Model: 'base' View<false>;\nView<P> returns m::Model: ('start' 'one' name=ID | <P> 'start' 'two' other=ID);\n"
+      }
+    ],
+    "namespace": "urn:audit:ordinary-backtrack",
+    "metamodel": "ordinary-backtrack.ecore",
+    "cases": [],
+    "parser_lookahead": 1,
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    },
+    "pinned_intersect_admission_error": "unreachable with parser lookahead"
+  }
+]

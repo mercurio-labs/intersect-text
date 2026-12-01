@@ -1,12 +1,14 @@
 //! Controls for the explicit generic policy boundary; no domain scoping claim.
 use super::*;
-use crate::linking::{LinkingContext, ReferenceCandidates, ReferenceRequest, UniqueNames};
+use crate::linking::{
+    AuthoredReferences, LinkingContext, ReferenceCandidates, ReferenceRequest, UniqueNames,
+};
 use intersect_model::core::query::QueryBudget;
 use std::cell::RefCell;
 
 #[test]
 fn linking_metadata_reuse_keeps_live_reads_decisions_failures_and_callback_order() {
-    use crate::linking::{PendingAccess, link_pending_with_access};
+    use crate::linking::{PendingAccess, PendingCandidates, link_pending_with_access};
     use intersect_model::definitions::dynamic::{ScalarType, SchemaBuilder};
 
     #[derive(Default)]
@@ -34,14 +36,20 @@ fn linking_metadata_reuse_keeps_live_reads_decisions_failures_and_callback_order
             &mut self,
             request: &ReferenceRequest<'_>,
             actual: &str,
-        ) -> Result<Vec<String>, String> {
+            _exact_name: Option<&Value>,
+            _authored: &AuthoredReferences<'_>,
+            _allow_class_views: bool,
+        ) -> Result<PendingCandidates, String> {
             self.events
                 .push(format!("lookup:{actual}:{}", request.spelling));
-            Ok(match request.spelling {
-                "duplicate" => vec!["a".into(), "a".into()],
-                "changed" => vec!["b".into()],
-                "missing" => vec!["missing".into()],
-                _ => vec!["a".into()],
+            Ok(PendingCandidates {
+                ids: match request.spelling {
+                    "duplicate" => vec!["a".into(), "a".into()],
+                    "changed" => vec!["b".into()],
+                    "missing" => vec!["missing".into()],
+                    _ => vec!["a".into()],
+                },
+                require_authored_target: true,
             })
         }
         fn before_candidate(&mut self) -> Result<(), String> {
@@ -76,12 +84,15 @@ fn linking_metadata_reuse_keeps_live_reads_decisions_failures_and_callback_order
         owner: "owner".into(),
         field: field.into(),
         spelling: spelling.into(),
+        exact_spelling: None,
         target: target.into(),
         uri: "memory:live".into(),
         start,
         end: start + 1,
         index: None,
+        computed: None,
         active: true,
+        conversion_error: None,
     };
     let pending = vec![
         make("ok", "link", "Item", 1),
@@ -128,6 +139,59 @@ fn linking_metadata_reuse_keeps_live_reads_decisions_failures_and_callback_order
             }
         }
     }
+}
+
+#[test]
+fn authored_reference_lookup_preserves_active_occurrences_and_charges_for_indexing() {
+    let row = |spelling: &str, start| Pending {
+        owner: "owner".into(),
+        field: "link".into(),
+        spelling: spelling.into(),
+        exact_spelling: None,
+        target: "Thing".into(),
+        uri: "memory:source".into(),
+        start,
+        end: start + spelling.len(),
+        index: None,
+        computed: None,
+        active: true,
+        conversion_error: None,
+    };
+    let exact = json!({"utf16": [55296]});
+    let mut rows = [
+        row("later", 30),
+        row("inactive", 21),
+        row("invalid", 11),
+        row("exact", 10),
+        row("unrelated", 8),
+    ];
+    rows[1].active = false;
+    rows[2].conversion_error = Some("Invalid value".into());
+    rows[3].exact_spelling = Some(Box::new(exact.clone()));
+    rows[4].field = "other".into();
+    let authored = AuthoredReferences::new(&rows);
+    let mut insufficient = QueryBudget::new(rows.len());
+    assert!(
+        authored
+            .for_feature("owner", "link", &mut insufficient)
+            .is_err()
+    );
+    let mut work = QueryBudget::new(9);
+    let found = authored
+        .for_feature("owner", "link", &mut work)
+        .unwrap()
+        .map(|(reference, exact)| (reference.spelling, reference.start, exact))
+        .collect::<Vec<_>>();
+    assert_eq!(found, [("later", 30, None), ("exact", 10, Some(&exact))]);
+    assert_eq!(work.reads, 8);
+    assert_eq!(
+        authored
+            .for_feature("missing", "link", &mut work)
+            .unwrap()
+            .count(),
+        0
+    );
+    assert_eq!(work.remaining(), 0);
 }
 
 const GOOD: &str = "library L { copy C \"title\"; member M; loan Q copy C to M; }";

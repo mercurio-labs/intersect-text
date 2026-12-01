@@ -1,0 +1,92 @@
+--- a/crates/intersect-text/src/lib.rs
++++ b/crates/intersect-text/src/lib.rs
+@@ -7235,13 +7235,14 @@
+         accounting,
+     )?;
+     let syntax_clean = output.diagnostics.is_empty();
+-    linking::link_pending(
++    let occurrences = linking::link_pending(
+         package.schema,
+         parsed.pending,
+         store,
+         &mut linking::LegacyPending::new(linking, sources, grammar.profile, package.schema),
+         &mut output,
+         reuse_link_metadata,
++        grammar.profile == grammar::Profile::NativeV82,
+         settings.map(|settings| linking::ComputedReferences {
+             settings,
+             conversions,
+@@ -7251,10 +7252,12 @@
+     let link_failed = syntax_clean && !output.diagnostics.is_empty();
+     reconcile_stored_opposites(store, package.schema, grammar.profile, &mut output)?;
+     if output.diagnostics.is_empty() {
+-        let validation = match conversions {
+-            Some(registry) => storage::validate_with_conversions(store, package.schema, registry),
+-            None => storage::validate(store, package.schema),
+-        };
++        let validation = storage::validate_with_resolved_occurrences(
++            store,
++            package.schema,
++            conversions,
++            &occurrences,
++        );
+         if let Err(error) = validation {
+             // Model's validator owns acceptance. A failed count or reciprocal
+             // check still permits observation of the other supported issues.
+--- a/crates/intersect-text/src/linking.rs
++++ b/crates/intersect-text/src/linking.rs
+@@ -1,5 +1,6 @@
+ //! Language-neutral installation point for language-owned scoping policies.
+ //! This module implements no KerML/SysML name, namespace or import algorithm.
++use intersect_model::core::storage::ResolvedReferenceOccurrences;
+ use crate::{grammar::Profile, package::Package};
+ use intersect_model::core::{
+     query::QueryBudget,
+@@ -375,14 +376,18 @@
+     policy: &mut P,
+     output: &mut crate::StoredEvaluation,
+     reuse_metadata: bool,
++    preserve_occurrences: bool,
+     computed: Option<ComputedReferences<'_, '_>>,
+-) -> Result<(), String> {
++) -> Result<ResolvedReferenceOccurrences, String> {
+     let mut access = OrdinaryPendingAccess {
+         store,
+         policy,
+         computed,
++        occurrence_schema: preserve_occurrences.then_some(schema),
++        occurrences: ResolvedReferenceOccurrences::default(),
+     };
+-    link_pending_with_access(schema, pending, &mut access, output, reuse_metadata)
++    link_pending_with_access(schema, pending, &mut access, output, reuse_metadata)?;
++    Ok(access.occurrences)
+ }
+ 
+ pub(crate) struct ComputedReferences<'a, 'sources> {
+@@ -421,6 +426,8 @@
+     store: &'a mut S,
+     policy: &'a mut P,
+     computed: Option<ComputedReferences<'services, 'sources>>,
++    occurrence_schema: Option<&'a Schema>,
++    occurrences: ResolvedReferenceOccurrences,
+ }
+ impl<S: crate::storage::ModelStore, P: PendingPolicy<S>> PendingAccess
+     for OrdinaryPendingAccess<'_, '_, '_, S, P>
+@@ -485,7 +492,16 @@
+             return result;
+         }
+         self.store
+-            .resolve_reference(&pending.owner, &pending.field, pending.index, target)
++            .resolve_reference(&pending.owner, &pending.field, pending.index, target)?;
++        if let Some(index) = pending.index
++            && let Some(schema) = self.occurrence_schema
++        {
++            let member = schema.effective_feature(actual, &pending.field)?;
++            if member.feature.reference && !member.feature.containment && member.feature.unique {
++                self.occurrences.record(&pending.owner, &pending.field, index, target);
++            }
++        }
++        Ok(())
+     }
+ }
+ 

@@ -1,0 +1,1246 @@
+[
+  {
+    "grammar": "org.openhab.core.model.persistence.Persistence.xtext",
+    "first_parser_rule": true,
+    "inference": true,
+    "namespace": "https://openhab.org/model/Persistence",
+    "decimal_projection": true,
+    "source": "grammar org.openhab.core.model.persistence.Persistence with org.eclipse.xtext.common.Terminals\n\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\ngenerate persistence \"https://openhab.org/model/Persistence\"\n\nPersistenceModel:\n\t{PersistenceModel}\n\t'Strategies' '{' strategies+=Strategy* \n\t\t('default' '=' defaults+=[Strategy|ID] (',' defaults+=[Strategy|ID])*)?\n\t'}'\n\t('Filters' '{' filters+=Filter* '}')?\n\t('Items' '{' configs+=PersistenceConfiguration* '}')?\n;\n\nStrategy:\n\tCronStrategy | name=ID\n;\n\nCronStrategy returns Strategy:\n\t{CronStrategy}\n\t name=ID ':' cronExpression=STRING\n;\n\nFilter:\n\tname=ID ':' definition=FilterDetails\n;\n\nFilterDetails:\n\tThresholdFilter | TimeFilter | EqualsFilter | NotEqualsFilter | IncludeFilter | NotIncludeFilter\n;\n\nThresholdFilter:\n\t'>' (relative?='%')? value=DECIMAL unit=STRING?\n;\n\nTimeFilter:\n\t'T' value=INT unit=('s' | 'm' | 'h' | 'd')\n;\n\nEqualsFilter:\n   '=' values+=STRING (',' values+=STRING)*\n;\n\nNotEqualsFilter:\n   '!' values+=STRING (',' values+=STRING)*\n;\n\nIncludeFilter:\n  '[]' lower=DECIMAL upper=DECIMAL unit=STRING?\n;\n\nNotIncludeFilter:\n  '][' lower=DECIMAL upper=DECIMAL unit=STRING?\n;\n\n\nPersistenceConfiguration:\n\titems+=(AllConfig | ItemConfig | GroupConfig | ItemExcludeConfig | GroupExcludeConfig)\n\t   (',' items+=(AllConfig | ItemConfig | GroupConfig | ItemExcludeConfig | GroupExcludeConfig))* ('->' alias=STRING)? \n\t((':' ('strategy' '=' strategies+=[Strategy|ID] (',' strategies+=[Strategy|ID])*)? \n\t\t ('filter' '=' filters+=[Filter|ID] (',' filters+=[Filter|ID])*)?) \n\t\t| ';')\n;\n\nAllConfig:\n\t{AllConfig}\n\t'*'\n;\n\nItemConfig:\n\titem=ID\n;\n\nGroupConfig:\n\tgroup=ID '*'\n;\n\nItemExcludeConfig:\n    '!' itemExclude=ID\n;\n\nGroupExcludeConfig:\n    '!' groupExclude=ID '*'\n;\n\nDECIMAL returns ecore::EBigDecimal :\n\t'-'? INT ('.' INT)?\n;\n",
+    "cases": [
+      {
+        "text": "Strategies {}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [],
+              "defaults": [],
+              "filters": [],
+              "configs": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { everyChange everyUpdate default = everyChange, everyUpdate }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [],
+              "configs": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "everyChange"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "everyUpdate"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { everyMinute : \"0 * * * * ?\" everyChange default = everyMinute, everyChange } Items { * : strategy = everyMinute }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//CronStrategy"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//CronStrategy"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [],
+              "configs": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//CronStrategy",
+            "values": {
+              "name": "everyMinute",
+              "cronExpression": "0 * * * * ?"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "everyChange"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 4,
+                  "class": "https://openhab.org/model/Persistence#//AllConfig"
+                }
+              ],
+              "alias": null,
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//CronStrategy"
+                }
+              ],
+              "filters": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//AllConfig",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { keep default = keep } Filters { delta: > % 1.20 age: T 5 m matches: = \"ON\", \"OFF\" except: ! \"ERROR\" range: [] -1.50 3.00 \"°C\" outside: ][ 0 99 }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                },
+                {
+                  "object": 4,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                },
+                {
+                  "object": 6,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                },
+                {
+                  "object": 8,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                },
+                {
+                  "object": 10,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                },
+                {
+                  "object": 12,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                }
+              ],
+              "configs": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "keep"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "delta",
+              "definition": {
+                "object": 3,
+                "class": "https://openhab.org/model/Persistence#//ThresholdFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//ThresholdFilter",
+            "values": {
+              "relative": true,
+              "value": {
+                "kind": "decimal",
+                "coefficient": "120",
+                "scale": 2
+              },
+              "unit": null
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "age",
+              "definition": {
+                "object": 5,
+                "class": "https://openhab.org/model/Persistence#//TimeFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//TimeFilter",
+            "values": {
+              "value": 5,
+              "unit": "m"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "matches",
+              "definition": {
+                "object": 7,
+                "class": "https://openhab.org/model/Persistence#//EqualsFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//EqualsFilter",
+            "values": {
+              "values": [
+                "ON",
+                "OFF"
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "except",
+              "definition": {
+                "object": 9,
+                "class": "https://openhab.org/model/Persistence#//NotEqualsFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//NotEqualsFilter",
+            "values": {
+              "values": [
+                "ERROR"
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "range",
+              "definition": {
+                "object": 11,
+                "class": "https://openhab.org/model/Persistence#//IncludeFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//IncludeFilter",
+            "values": {
+              "lower": {
+                "kind": "decimal",
+                "coefficient": "-150",
+                "scale": 2
+              },
+              "upper": {
+                "kind": "decimal",
+                "coefficient": "300",
+                "scale": 2
+              },
+              "unit": "°C"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "outside",
+              "definition": {
+                "object": 13,
+                "class": "https://openhab.org/model/Persistence#//NotIncludeFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//NotIncludeFilter",
+            "values": {
+              "lower": {
+                "kind": "decimal",
+                "coefficient": "0",
+                "scale": 0
+              },
+              "upper": {
+                "kind": "decimal",
+                "coefficient": "99",
+                "scale": 0
+              },
+              "unit": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { fast slow } Filters { delta: > 0.25 \"W\" } Items { *, Meter, Sensor*, !Temp, !Switches* -> \"all\" : strategy = fast, slow filter = delta }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [],
+              "filters": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                }
+              ],
+              "configs": [
+                {
+                  "object": 5,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "fast"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "slow"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "delta",
+              "definition": {
+                "object": 4,
+                "class": "https://openhab.org/model/Persistence#//ThresholdFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//ThresholdFilter",
+            "values": {
+              "relative": false,
+              "value": {
+                "kind": "decimal",
+                "coefficient": "25",
+                "scale": 2
+              },
+              "unit": "W"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 6,
+                  "class": "https://openhab.org/model/Persistence#//AllConfig"
+                },
+                {
+                  "object": 7,
+                  "class": "https://openhab.org/model/Persistence#//ItemConfig"
+                },
+                {
+                  "object": 8,
+                  "class": "https://openhab.org/model/Persistence#//GroupConfig"
+                },
+                {
+                  "object": 9,
+                  "class": "https://openhab.org/model/Persistence#//ItemExcludeConfig"
+                },
+                {
+                  "object": 10,
+                  "class": "https://openhab.org/model/Persistence#//GroupExcludeConfig"
+                }
+              ],
+              "alias": "all",
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//AllConfig",
+            "values": {}
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//ItemConfig",
+            "values": {
+              "item": "Meter"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//GroupConfig",
+            "values": {
+              "group": "Sensor"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//ItemExcludeConfig",
+            "values": {
+              "itemExclude": "Temp"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//GroupExcludeConfig",
+            "values": {
+              "groupExclude": "Switches"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { fast } Items { * ; Meter; Sensor*; !Ignore; !Private*; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [],
+              "filters": [],
+              "configs": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                },
+                {
+                  "object": 4,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                },
+                {
+                  "object": 6,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                },
+                {
+                  "object": 8,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                },
+                {
+                  "object": 10,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "fast"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Persistence#//AllConfig"
+                }
+              ],
+              "alias": null,
+              "strategies": [],
+              "filters": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//AllConfig",
+            "values": {}
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 5,
+                  "class": "https://openhab.org/model/Persistence#//ItemConfig"
+                }
+              ],
+              "alias": null,
+              "strategies": [],
+              "filters": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//ItemConfig",
+            "values": {
+              "item": "Meter"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 7,
+                  "class": "https://openhab.org/model/Persistence#//GroupConfig"
+                }
+              ],
+              "alias": null,
+              "strategies": [],
+              "filters": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//GroupConfig",
+            "values": {
+              "group": "Sensor"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 9,
+                  "class": "https://openhab.org/model/Persistence#//ItemExcludeConfig"
+                }
+              ],
+              "alias": null,
+              "strategies": [],
+              "filters": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//ItemExcludeConfig",
+            "values": {
+              "itemExclude": "Ignore"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 11,
+                  "class": "https://openhab.org/model/Persistence#//GroupExcludeConfig"
+                }
+              ],
+              "alias": null,
+              "strategies": [],
+              "filters": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//GroupExcludeConfig",
+            "values": {
+              "groupExclude": "Private"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { s default=s,s } Items { * : strategy=s,s }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [],
+              "defaults": [],
+              "filters": [],
+              "configs": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 's' expecting '}'",
+            "utf16_start": 13,
+            "utf16_end": 14
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { start default = missing }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [
+                {
+                  "external": "memory:/model.lexicaltest#|0",
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [],
+              "configs": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "start"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 29,
+            "utf16_end": 36
+          }
+        ]
+      },
+      {
+        "text": "Strategies { start } Filters { delta: > -0.5 } Items { * : strategy = missing filter = delta, absent }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [],
+              "filters": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                }
+              ],
+              "configs": [
+                {
+                  "object": 4,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "start"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "delta",
+              "definition": {
+                "object": 3,
+                "class": "https://openhab.org/model/Persistence#//ThresholdFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//ThresholdFilter",
+            "values": {
+              "relative": false,
+              "value": {
+                "kind": "decimal",
+                "coefficient": "-5",
+                "scale": 1
+              },
+              "unit": null
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 5,
+                  "class": "https://openhab.org/model/Persistence#//AllConfig"
+                }
+              ],
+              "alias": null,
+              "strategies": [
+                {
+                  "external": "memory:/model.lexicaltest#|0",
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                },
+                {
+                  "external": "memory:/model.lexicaltest#|2",
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//AllConfig",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": [
+          {
+            "utf16_start": 70,
+            "utf16_end": 77
+          },
+          {
+            "utf16_start": 94,
+            "utf16_end": 100
+          }
+        ]
+      },
+      {
+        "text": "Strategies { start start default = start }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [],
+              "configs": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "start"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "start"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies {} Filters { illegal: T 5 x good: > 2.0 }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [],
+              "defaults": [],
+              "filters": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                },
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                }
+              ],
+              "configs": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "illegal",
+              "definition": {
+                "object": 2,
+                "class": "https://openhab.org/model/Persistence#//TimeFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//TimeFilter",
+            "values": {
+              "value": 5,
+              "unit": null
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "x",
+              "definition": {
+                "object": 4,
+                "class": "https://openhab.org/model/Persistence#//ThresholdFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//ThresholdFilter",
+            "values": {
+              "relative": false,
+              "value": {
+                "kind": "decimal",
+                "coefficient": "20",
+                "scale": 1
+              },
+              "unit": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'x'",
+            "utf16_start": 37,
+            "utf16_end": 38
+          },
+          {
+            "message": "extraneous input 'good' expecting ':'",
+            "utf16_start": 39,
+            "utf16_end": 43
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { start default = start, }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [],
+              "configs": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "start"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at '}'",
+            "utf16_start": 36,
+            "utf16_end": 37
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { morning: \"0 0 7 * * ?\" } Items { Meter -> \"alias\"; }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//CronStrategy"
+                }
+              ],
+              "defaults": [],
+              "filters": [],
+              "configs": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//CronStrategy",
+            "values": {
+              "name": "morning",
+              "cronExpression": "0 0 7 * * ?"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Persistence#//ItemConfig"
+                }
+              ],
+              "alias": "alias",
+              "strategies": [],
+              "filters": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//ItemConfig",
+            "values": {
+              "item": "Meter"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [],
+              "defaults": [],
+              "filters": [],
+              "configs": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'Strategies'",
+            "utf16_start": 0,
+            "utf16_end": 0
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { fast default = fast, fast } Items { * : strategy = fast, fast }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                },
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [],
+              "configs": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "fast"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Persistence#//AllConfig"
+                }
+              ],
+              "alias": null,
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                },
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//AllConfig",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { ^s default = ^s } Items { !^s* -> \"escaped\" : strategy = ^s }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [],
+              "configs": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "s"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Persistence#//GroupExcludeConfig"
+                }
+              ],
+              "alias": "escaped",
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//GroupExcludeConfig",
+            "values": {
+              "groupExclude": "s"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      },
+      {
+        "text": "Strategies { fast } Filters { same: = \"ON\" } Items { Meter : strategy = fast filter = same, same }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceModel",
+            "values": {
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "defaults": [],
+              "filters": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                }
+              ],
+              "configs": [
+                {
+                  "object": 4,
+                  "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Strategy",
+            "values": {
+              "name": "fast"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//Filter",
+            "values": {
+              "name": "same",
+              "definition": {
+                "object": 3,
+                "class": "https://openhab.org/model/Persistence#//EqualsFilter"
+              }
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//EqualsFilter",
+            "values": {
+              "values": [
+                "ON"
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//PersistenceConfiguration",
+            "values": {
+              "items": [
+                {
+                  "object": 5,
+                  "class": "https://openhab.org/model/Persistence#//ItemConfig"
+                }
+              ],
+              "alias": null,
+              "strategies": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Persistence#//Strategy"
+                }
+              ],
+              "filters": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Persistence#//Filter"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Persistence#//ItemConfig",
+            "values": {
+              "item": "Meter"
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "link_diagnostics": []
+      }
+    ]
+  }
+]
