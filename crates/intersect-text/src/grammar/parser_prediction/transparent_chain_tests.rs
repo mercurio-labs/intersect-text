@@ -21,6 +21,7 @@ fn graph(states: Vec<State>) -> ParserPrediction {
     ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states,
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),
@@ -104,7 +105,11 @@ fn chain_summary_stops_at_actual_guards_calls_returns_tokens_fanouts_and_accepti
             path: "actual/guard".into(),
             target: 0,
         }]),
-        node(vec![Edge::Full { target: 0, stop: 1 }]),
+        node(vec![Edge::Full {
+            target: 0,
+            stop: 1,
+            scope: None,
+        }]),
         node(vec![Edge::Epsilon(0), Edge::Action(1)]),
     ];
     for boundary in boundaries {

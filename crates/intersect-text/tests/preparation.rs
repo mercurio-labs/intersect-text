@@ -396,6 +396,149 @@ fn prepare<'a>(
 }
 
 #[test]
+fn native_v82_inspection_checks_imported_getters_in_the_selected_source_world() -> Result<(), String>
+{
+    use intersect_model::definitions::bundle::{
+        DefinitionBundle, DefinitionSource, NamespaceBinding, SourceKind,
+    };
+    let library = DefinitionSource::new(
+        "memory:/inspection/library.ecore",
+        SourceKind::Ecore,
+        r##"<e:EPackage xmlns:e="http://www.eclipse.org/emf/2002/Ecore"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="library" nsURI="urn:library">
+              <eClassifiers xsi:type="e:EClass" name="Base">
+                <eStructuralFeatures xsi:type="e:EAttribute" name="label" derived="true"
+                  changeable="false" lowerBound="1"
+                  eType="e:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+              </eClassifiers>
+            </e:EPackage>"##,
+    );
+    let mut root = DefinitionSource::new(
+        "memory:/inspection/root.ecore",
+        SourceKind::Ecore,
+        r##"<e:EPackage xmlns:e="http://www.eclipse.org/emf/2002/Ecore"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="root" nsURI="urn:root">
+              <eClassifiers xsi:type="e:EClass" name="Root" eSuperTypes="urn:library#//Base"/>
+            </e:EPackage>"##,
+    );
+    root.dependencies.push(library.id.clone());
+    let mut grammar = DefinitionSource::new(
+        "memory:/inspection/Root.xtext",
+        SourceKind::Xtext,
+        "grammar example.Root\nimport \"urn:root\" as host\nRoot returns host::Root: {host::Root} 'root';",
+    );
+    grammar.dependencies.push(root.id.clone());
+    let mut behavior = DefinitionSource::new(
+        "memory:/inspection/behavior.rcore",
+        SourceKind::RcoreBehavior,
+        r#"rcore 1; package behavior version "1";
+           import model "urn:library" as lib;
+           extern fn label(self: lib.Base) -> String;
+           derive lib.Base.label(self) -> String = label(self);"#,
+    );
+    behavior
+        .dependencies
+        .extend([root.id.clone(), library.id.clone()]);
+    let mut unrelated = DefinitionSource::new(
+        "memory:/inspection/unrelated.rcore",
+        SourceKind::RcoreBehavior,
+        &behavior.text,
+    );
+    unrelated.dependencies.push(library.id.clone());
+    let original = BundleCompilation {
+        bundle: DefinitionBundle {
+            version: 1,
+            namespaces: vec![NamespaceBinding {
+                namespace: "urn:library".into(),
+                source: library.id.clone(),
+            }],
+            sources: vec![
+                root.clone(),
+                library.clone(),
+                grammar.clone(),
+                behavior.clone(),
+                unrelated.clone(),
+            ],
+        },
+        ecore: root.id.clone(),
+        materialized_types: vec![],
+        namespace: "urn:root".into(),
+        xtext: Some(grammar.id),
+        rcore_behavior: behavior.id,
+    };
+    let origin = intersect_model::migration::migrate_ecore_bundle(
+        original.bundle.clone(),
+        &[
+            (root.id, "memory:/inspection/root.rcore".into()),
+            (library.id, "memory:/inspection/library.rcore".into()),
+        ]
+        .into(),
+    )
+    .map_err(|error| error.to_string())?;
+    let input = intersect_text::migration::remap_compilation(&origin, &original)?;
+    let mut unrelated_input = input.clone();
+    unrelated_input.rcore_behavior = input
+        .bundle
+        .sources
+        .iter()
+        .find(|source| source.id.uri == unrelated.id.uri)
+        .ok_or("Missing unrelated behavior")?
+        .id
+        .clone();
+    let policy = CompilationSourcePolicy::default();
+    let prepare = |input, profile| {
+        ordinary::prepare_with_context(input, &origin, profile, &[], None, policy, policy)
+    };
+    let prepared = prepare(&input, Profile::NativeV82).map_err(|errors| format!("{errors:?}"))?;
+    let receiver = prepared.schema().language_class_key("Root")?;
+    let mut labels = 0;
+    for requirement in prepared.requirements() {
+        if let SemanticRequirement::MemberBehaviorUnverified {
+            receiver: actual,
+            owner,
+            feature,
+            rule_coverage,
+            ..
+        } = requirement?
+            && actual == receiver
+            && feature.name == "label"
+        {
+            assert_eq!(
+                prepared.schema().declarations[owner].namespace,
+                "urn:library"
+            );
+            assert_eq!(
+                rule_coverage,
+                BuiltinRuleCoverage::ExternalDeclarationUninstalled
+            );
+            labels += 1;
+        }
+    }
+    assert_eq!(labels, 1);
+    let require_failure = |input, profile, message: &str| {
+        let Err(errors) = prepare(input, profile) else {
+            return Err(format!("Expected preparation failure for {message}"));
+        };
+        assert!(
+            errors.iter().any(|error| error.message.contains(message)),
+            "{errors:?}"
+        );
+        Ok(())
+    };
+    require_failure(
+        &input,
+        Profile::NativeV81,
+        "Typed rule activation requires the selected model namespace",
+    )?;
+    require_failure(
+        &unrelated_input,
+        Profile::NativeV82,
+        "Selected language source must declare its exact Rcore dependency",
+    )?;
+    Ok(())
+}
+
+#[test]
 fn strict_packages_and_diagnostic_streams_equal_original_executable_witness() -> Result<(), String>
 {
     let expected: serde_json::Value = serde_json::from_str(include_str!(

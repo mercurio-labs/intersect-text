@@ -23,6 +23,7 @@ fn graph(states: Vec<State>) -> ParserPrediction {
     ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states,
         rules: BTreeMap::new(),
         decisions: BTreeMap::new(),
@@ -92,7 +93,11 @@ fn port_policy_fixed_portable_slots_and_all_root_effects_stay_literal() {
             path: "actual".into(),
             target: 1,
         }]),
-        node(vec![Edge::Full { target: 1, stop: 1 }]),
+        node(vec![Edge::Full {
+            target: 1,
+            stop: 1,
+            scope: None,
+        }]),
         node(vec![Edge::Epsilon(1), token("mixed", 1)]),
     ];
     for root in roots {
@@ -130,7 +135,11 @@ fn port_diamond_join_preserves_action_transfer_and_actual_boundary_identities() 
             path: "guard".into(),
             target: 0,
         }]),
-        node(vec![Edge::Full { target: 0, stop: 1 }]),
+        node(vec![Edge::Full {
+            target: 0,
+            stop: 1,
+            scope: None,
+        }]),
         node(vec![Edge::Epsilon(0), token("mixed", 1)]),
     ];
     for boundary in boundaries {
@@ -572,7 +581,14 @@ fn port_trivial_effect_roots_repeatedly_pay_eligibility_without_any_cache_or_scr
             }]),
             2,
         ),
-        (node(vec![Edge::Full { target: 1, stop: 1 }]), 2),
+        (
+            node(vec![Edge::Full {
+                target: 1,
+                stop: 1,
+                scope: None,
+            }]),
+            2,
+        ),
         (node(vec![Edge::Epsilon(1), token("mixed", 1)]), 3),
     ];
     for (root, one_call) in roots {
@@ -1019,6 +1035,7 @@ fn cursor_source_order_gray_cycles_action_variants_and_opaque_ports_match_histor
         node(vec![Edge::Full {
             target: usize::MAX,
             stop: usize::MAX,
+            scope: None,
         }]),
         node(vec![Edge::Epsilon(usize::MAX), token("mixed", usize::MAX)]),
     ];

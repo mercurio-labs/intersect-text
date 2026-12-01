@@ -1,0 +1,710 @@
+[
+  {
+    "grammar": "audit.IndexExplicit.xtext",
+    "metamodel": "index.ecore",
+    "source": "grammar audit.IndexExplicit with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'pkg' name=ID? '{' (members+=Element)* '}';\nElement returns k::Element: Public | Special | Private;\n@Exported Public returns k::Type: 'pub' name=STRING;\nSpecial returns k::Special: 'special' name=STRING;\nPrivate returns k::Feature: 'private' name=STRING? '{' (children+=Element)* '}';\n",
+    "cases": [
+      {
+        "text": "pkg P { pub \"a\" special \"b\" private \"x\" { pub \"c.d\" } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "P",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "a",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special",
+            "values": {
+              "children": [],
+              "name": "b",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "children": [
+                {
+                  "object": 4,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "name": "x",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "c.d",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "P",
+              "a"
+            ],
+            "class": "Type"
+          },
+          {
+            "name": [
+              "P",
+              "b"
+            ],
+            "class": "Special"
+          },
+          {
+            "name": [
+              "P",
+              "x",
+              "c",
+              "d"
+            ],
+            "class": "Type"
+          }
+        ]
+      },
+      {
+        "text": "pkg { private { pub \"loose\" } pub \"\" }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "name": null,
+              "target": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "loose",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "loose"
+            ],
+            "class": "Type"
+          }
+        ]
+      },
+      {
+        "text": "pkg Z { pub \".x.\" pub \"a..b\" pub \"a\" pub \"a\" }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "Z",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": ".x.",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "a..b",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "a",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "a",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "Z",
+              "",
+              "x"
+            ],
+            "class": "Type"
+          },
+          {
+            "name": [
+              "Z",
+              "a",
+              "",
+              "b"
+            ],
+            "class": "Type"
+          },
+          {
+            "name": [
+              "Z",
+              "a"
+            ],
+            "class": "Type"
+          },
+          {
+            "name": [
+              "Z",
+              "a"
+            ],
+            "class": "Type"
+          }
+        ]
+      },
+      {
+        "text": "pkg P { }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "P",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": []
+      },
+      {
+        "text": "pkg P { pub \".\" private \".\" { pub \"b\" } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "P",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": ".",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "name": ".",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "P"
+            ],
+            "class": "Type"
+          },
+          {
+            "name": [
+              "P",
+              "b"
+            ],
+            "class": "Type"
+          }
+        ]
+      }
+    ],
+    "antlr_errors": []
+  },
+  {
+    "grammar": "audit.IndexDefault.xtext",
+    "metamodel": "index.ecore",
+    "source": "grammar audit.IndexDefault with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'pkg' name=ID? '{' (members+=Element)* '}';\nElement returns k::Element: Public | Special | Private;\nPublic returns k::Type: 'pub' name=STRING;\nSpecial returns k::Special: 'special' name=STRING;\nPrivate returns k::Feature: 'private' name=STRING? '{' (children+=Element)* '}';\n",
+    "cases": [
+      {
+        "text": "pkg P { pub \"a\" special \"b\" private \"x\" { pub \"c.d\" } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "P",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "a",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Special",
+            "values": {
+              "children": [],
+              "name": "b",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "children": [
+                {
+                  "object": 4,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "name": "x",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "c.d",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "P"
+            ],
+            "class": "Model"
+          },
+          {
+            "name": [
+              "P",
+              "a"
+            ],
+            "class": "Type"
+          },
+          {
+            "name": [
+              "P",
+              "b"
+            ],
+            "class": "Special"
+          },
+          {
+            "name": [
+              "P",
+              "x"
+            ],
+            "class": "Feature"
+          },
+          {
+            "name": [
+              "P",
+              "x",
+              "c",
+              "d"
+            ],
+            "class": "Type"
+          }
+        ]
+      },
+      {
+        "text": "pkg { private { pub \"loose\" } pub \"\" }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "name": null,
+              "target": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "loose",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "loose"
+            ],
+            "class": "Type"
+          }
+        ]
+      },
+      {
+        "text": "pkg Z { pub \".x.\" pub \"a..b\" pub \"a\" pub \"a\" }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "Z",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 4,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": ".x.",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "a..b",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "a",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "a",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "Z"
+            ],
+            "class": "Model"
+          },
+          {
+            "name": [
+              "Z",
+              "",
+              "x"
+            ],
+            "class": "Type"
+          },
+          {
+            "name": [
+              "Z",
+              "a",
+              "",
+              "b"
+            ],
+            "class": "Type"
+          },
+          {
+            "name": [
+              "Z",
+              "a"
+            ],
+            "class": "Type"
+          },
+          {
+            "name": [
+              "Z",
+              "a"
+            ],
+            "class": "Type"
+          }
+        ]
+      },
+      {
+        "text": "pkg P { }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "P",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "P"
+            ],
+            "class": "Model"
+          }
+        ]
+      },
+      {
+        "text": "pkg P { pub \".\" private \".\" { pub \"b\" } }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "P",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": ".",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "name": ".",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "children": [],
+              "name": "b",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [],
+        "resource_index": [
+          {
+            "name": [
+              "P"
+            ],
+            "class": "Model"
+          },
+          {
+            "name": [
+              "P"
+            ],
+            "class": "Type"
+          },
+          {
+            "name": [
+              "P"
+            ],
+            "class": "Feature"
+          },
+          {
+            "name": [
+              "P",
+              "b"
+            ],
+            "class": "Type"
+          }
+        ]
+      }
+    ],
+    "antlr_errors": []
+  }
+]

@@ -237,6 +237,7 @@ fn full_probe_depth_is_cumulative_with_outer_logical_calls_at_original_ceiling()
                 decision,
                 recursive_first: false,
                 boundary: None,
+                scoped_predicate: None,
             },
             &mut input,
             &mut Some(100_000),
@@ -451,4 +452,25 @@ fn bounded_acceptance_reads_on_to_the_longer_match_inside_a_full_probe() {
             "{text}"
         );
     }
+}
+
+#[test]
+fn fragment_repeat_hidden_projection_excludes_matchable_or_newly_hidden_tokens() {
+    let mut grammar = grammar(call("Scoped"), vec![("Scoped", call("ID"))]);
+    let whitespace = vec!["WS".to_owned()];
+    grammar.hidden = Some(whitespace.clone());
+    grammar.rules.get_mut("Scoped").unwrap().hidden = Some(vec![]);
+    let prediction = ParserPrediction::compile(&grammar).unwrap();
+    assert!(prediction.can_project_active_hidden(&grammar, &whitespace));
+
+    // An enclosing caller could restore WS after the fragment returns.
+    assert!(!prediction.can_project_active_hidden(&grammar, &[]));
+
+    let hidden_id = vec!["WS".to_owned(), "ID".to_owned()];
+    // The narrower policy makes ID visible, and the operand can match it.
+    assert!(!prediction.can_project_active_hidden(&grammar, &hidden_id));
+
+    // A call can also discard tokens that were visible to the fragment.
+    grammar.rules.get_mut("Scoped").unwrap().hidden = Some(hidden_id);
+    assert!(!prediction.can_project_active_hidden(&grammar, &whitespace));
 }

@@ -1,0 +1,466 @@
+--- a/crates/intersect-model/src/core/frozen/builder.rs
++++ b/crates/intersect-model/src/core/frozen/builder.rs
+@@ -747,6 +747,7 @@
+     Pending,
+     Active,
+     Resolved(ObjId),
++    Unresolved,
+     Failed,
+ }
+ 
+@@ -898,6 +899,37 @@
+     }
+     pub fn is_empty(&self) -> bool {
+         self.data.headers.is_empty()
++    }
++    /// Constructed object identities in storage order.
++    pub fn objects(&self) -> impl ExactSizeIterator<Item = ObjId> + '_ {
++        (0..self.data.headers.len()).map(|index| ObjId(index as u32))
++    }
++    pub(crate) fn unresolved_occurrences(
++        &self,
++    ) -> Result<impl Iterator<Item = LinkOccurrence<'_, 'a>> + '_, FrozenError> {
++        if self
++            .states
++            .borrow()
++            .iter()
++            .any(|state| matches!(state, ProxyState::Pending | ProxyState::Active))
++        {
++            return Err(FrozenError::Scope(
++                "Validation requires the finished reference resolution pass".into(),
++            ));
++        }
++        Ok(self
++            .data
++            .proxies
++            .iter()
++            .enumerate()
++            .filter(|(index, _)| matches!(self.states.borrow()[*index], ProxyState::Unresolved))
++            .map(|(index, record)| LinkOccurrence {
++                view: self,
++                proxy: index as u32,
++                owner: record.owner,
++                feature: record.feature,
++                spelling: self.data.strings.resolve(record.spelling),
++            }))
+     }
+     pub fn lookup(&self, identity: &str) -> Option<ObjId> {
+         let sym = self.data.strings.get(identity)?;
+@@ -1097,7 +1129,7 @@
+         let feature = || self.metamodel.feature_name(record.feature).to_owned();
+         match state {
+             ProxyState::Resolved(target) => return Ok(target),
+-            ProxyState::Failed => return Err(LinkError::Unresolved),
++            ProxyState::Unresolved | ProxyState::Failed => return Err(LinkError::Unresolved),
+             ProxyState::Active => {
+                 self.problems.borrow_mut().push(Violation::ReferenceCycle {
+                     object: object(),
+@@ -1121,13 +1153,17 @@
+             Ok(Some(target)) if target.index() < self.data.headers.len() => {
+                 ProxyState::Resolved(target)
+             }
+-            Ok(_) => {
++            Ok(target) => {
+                 self.problems.borrow_mut().push(Violation::Unresolved {
+                     object: object(),
+                     feature: feature(),
+                     spelling: spelling.to_owned(),
+                 });
+-                ProxyState::Failed
++                if target.is_none() {
++                    ProxyState::Unresolved
++                } else {
++                    ProxyState::Failed
++                }
+             }
+             Err(error) => {
+                 self.problems.borrow_mut().push(Violation::Resolver(format!(
+--- a/crates/intersect-model/src/core/frozen/model.rs
++++ b/crates/intersect-model/src/core/frozen/model.rs
+@@ -17,6 +17,13 @@
+         Ok(Self(
+             u32::try_from(index).map_err(|_| "Mounted object index exceeds u32")?,
+         ))
++    }
++    pub(crate) fn from_validation_index(index: usize) -> Result<Self, FrozenError> {
++        u32::try_from(index)
++            .ok()
++            .filter(|index| *index != NONE)
++            .map(Self)
++            .ok_or(FrozenError::Capacity("validation proxy objects"))
+     }
+     pub fn index(self) -> usize {
+         self.0 as usize
+--- a/crates/intersect-model/src/frozen_scopes.rs
++++ b/crates/intersect-model/src/frozen_scopes.rs
+@@ -10,8 +10,8 @@
+     core::{
+         frozen::{
+             ClassId, DefaultItem, Defaults, FeatureId, FrozenError, ImplicitObject, ImplicitValue,
+-            Implicits, Issue, LinkError, LinkValue, LinkView, Metamodel, ObjId, Resolver, Severity,
+-            Validators,
++            Implicits, Issue, LinkError, LinkValue, LinkView, Metamodel, ObjId, ObjectIssue,
++            Resolver, Severity, Validators,
+         },
+         query::QueryBudget,
+     },
+@@ -26,7 +26,7 @@
+         schema::MemberIdentity,
+     },
+     rcore_behavior_functions::{ExecutionContext, ExecutionLimits},
+-    rcore_fast::{FastClasses, FastError, FastLimits, FastProgram, V},
++    rcore_fast::{FastClasses, FastError, FastLimits, FastMemo, FastProgram, V},
+     scope_runtime::{self, ScopePage, ScopeRead, ScopeSchema, ScopeValue},
+     semantic_bindings::BorrowedBindingWork,
+ };
+@@ -39,6 +39,7 @@
+ 
+ #[cfg(feature = "components")]
+ mod mounted;
++mod validation_proxies;
+ 
+ /// Work allowance for one scope invocation. Budgets apply per resolution,
+ /// not per evaluator step across the whole link phase.
+@@ -568,6 +569,42 @@
+         self.validators.is_empty()
+     }
+     fn issues(&self, view: &LinkView<'_>, obj: ObjId) -> Result<Vec<Issue>, FrozenError> {
++        self.issues_on_read(view, obj, &view.phase_value::<FastMemo>())
++    }
++}
++
++impl RcoreScopes<'_> {
++    /// Validate selected constructed objects after reference resolution.
++    /// Missing targets retain their declared reference type for model
++    /// type tests. Access to properties of a missing target is unresolved.
++    /// The view and its temporary target handles never leave this call.
++    pub fn check_with_declared_proxy_types(
++        &self,
++        view: &LinkView<'_>,
++        objects: impl IntoIterator<Item = ObjId>,
++    ) -> Result<Vec<ObjectIssue>, FrozenError> {
++        let read = validation_proxies::ValidationProxyRead::new(view)?;
++        let memo = FastMemo::default();
++        let mut issues = Vec::new();
++        for object in objects {
++            if view.class(object).is_none() {
++                return Err(FrozenError::UnknownObject);
++            }
++            issues.extend(
++                self.issues_on_read(&read, object, &memo)?
++                    .into_iter()
++                    .map(|issue| ObjectIssue { object, issue }),
++            );
++        }
++        Ok(issues)
++    }
++
++    fn issues_on_read(
++        &self,
++        view: &impl IndexedScopeRead,
++        obj: ObjId,
++        memo: &FastMemo,
++    ) -> Result<Vec<Issue>, FrozenError> {
+         let class = view.class(obj).ok_or(FrozenError::UnknownObject)?;
+         let mut issues = Vec::new();
+         for (receiver, route) in &self.validators {
+@@ -575,14 +612,11 @@
+                 continue;
+             }
+             let fast = match (self.execution, &route.fast) {
+-                (Execution::Fast | Execution::Shadow, Some(program)) => {
+-                    let memo = view.phase_value::<crate::rcore_fast::FastMemo>();
+-                    Some(
+-                        program
+-                            .run_memo(view, vec![V::Obj(obj)], self.fast_limits(), &memo)
+-                            .and_then(|value| fast_issues(&value)),
+-                    )
+-                }
++                (Execution::Fast | Execution::Shadow, Some(program)) => Some(
++                    program
++                        .run_memo(view, vec![V::Obj(obj)], self.fast_limits(), memo)
++                        .and_then(|value| fast_issues(&value)),
++                ),
+                 _ => None,
+             };
+             let found = match fast {
+@@ -623,12 +657,12 @@
+     fn run_vm_validate(
+         &self,
+         scope: &VerifiedScope,
+-        view: &LinkView<'_>,
++        view: &impl IndexedScopeRead,
+         owner: ObjId,
+     ) -> Result<Vec<Issue>, FrozenError> {
+         self.vm.set(self.vm.get() + 1);
+         let owner_id = view.identity(owner).ok_or(FrozenError::UnknownObject)?;
+-        let read = FrozenScopeRead { view };
++        let read = StoredScopeRead::new(view);
+         let mut caller = QueryBudget::new(self.budget);
+         let work = BorrowedBindingWork::bind(&mut caller);
+         let value = scope_runtime::evaluate_read_function(
+--- /dev/null
++++ b/crates/intersect-model/src/frozen_scopes/validation_proxies.rs
+@@ -0,0 +1,130 @@
++use super::IndexedScopeRead;
++use crate::{
++    core::frozen::{
++        ClassId, FeatureId, FrozenError, LinkError, LinkValue, LinkView, Metamodel, ObjId,
++    },
++    rcore_fast::FastRead,
++};
++use std::collections::BTreeMap;
++
++/// View-local handles for unresolved references, with the declared target
++/// class and no stored payload. They are reached only through their slots.
++pub(super) struct ValidationProxyRead<'v, 'model> {
++    view: &'v LinkView<'model>,
++    by_slot: BTreeMap<(ObjId, FeatureId, Option<usize>), ObjId>,
++    by_identity: BTreeMap<String, ObjId>,
++    proxies: Vec<ValidationProxy>,
++}
++struct ValidationProxy {
++    class: ClassId,
++    identity: String,
++}
++
++impl<'v, 'model> ValidationProxyRead<'v, 'model> {
++    pub(super) fn new(view: &'v LinkView<'model>) -> Result<Self, FrozenError> {
++        let mut read = Self {
++            view,
++            by_slot: BTreeMap::new(),
++            by_identity: BTreeMap::new(),
++            proxies: Vec::new(),
++        };
++        for occurrence in view.unresolved_occurrences()? {
++            let Some(class) = view
++                .metamodel()
++                .definition(occurrence.feature)
++                .and_then(|feature| view.metamodel().class(&feature.target))
++            else {
++                continue;
++            };
++            // A builder can replace a proxy before linking. Only project
++            // failures that still correspond to a live storage position.
++            let Ok(index) = occurrence.index() else {
++                continue;
++            };
++            let index_in_view = view
++                .len()
++                .checked_add(read.proxies.len())
++                .ok_or(FrozenError::Capacity("validation proxy objects"))?;
++            let id = ObjId::from_validation_index(index_in_view)?;
++            let mut identity = format!("#unresolved/{index_in_view}");
++            while view.lookup(&identity).is_some() {
++                identity.push('/');
++            }
++            read.by_slot
++                .insert((occurrence.owner, occurrence.feature, index), id);
++            read.by_identity.insert(identity.clone(), id);
++            read.proxies.push(ValidationProxy { class, identity });
++        }
++        Ok(read)
++    }
++
++    fn proxy(&self, obj: ObjId) -> Option<&ValidationProxy> {
++        self.proxies.get(obj.index().checked_sub(self.view.len())?)
++    }
++}
++
++impl FastRead for ValidationProxyRead<'_, '_> {
++    fn metamodel(&self) -> &Metamodel {
++        self.view.metamodel()
++    }
++    fn class(&self, obj: ObjId) -> Option<ClassId> {
++        self.proxy(obj)
++            .map(|proxy| proxy.class)
++            .or_else(|| self.view.class(obj))
++    }
++    fn value(&self, obj: ObjId, feature: FeatureId) -> Result<Option<LinkValue<'_>>, LinkError> {
++        if self.proxy(obj).is_some() {
++            return Err(LinkError::Unresolved);
++        }
++        match self.by_slot.get(&(obj, feature, None)) {
++            Some(target) => Ok(Some(LinkValue::Ref(*target))),
++            None => self.view.value(obj, feature),
++        }
++    }
++    fn item(
++        &self,
++        obj: ObjId,
++        feature: FeatureId,
++        index: usize,
++    ) -> Result<Option<LinkValue<'_>>, LinkError> {
++        if self.proxy(obj).is_some() {
++            return Err(LinkError::Unresolved);
++        }
++        match self.by_slot.get(&(obj, feature, Some(index))) {
++            Some(target) => Ok(Some(LinkValue::Ref(*target))),
++            None => self.view.item(obj, feature, index),
++        }
++    }
++    fn container(&self, obj: ObjId) -> Option<ObjId> {
++        self.view.container(obj).map(|(parent, _)| parent)
++    }
++    fn children(&self, obj: ObjId) -> &[ObjId] {
++        if self.proxy(obj).is_some() {
++            return &[];
++        }
++        self.view.children(obj)
++    }
++    fn roots(&self) -> &[ObjId] {
++        self.view.roots()
++    }
++    fn object_count(&self) -> usize {
++        self.view.len()
++    }
++    fn identity(&self, obj: ObjId) -> Option<&str> {
++        self.proxy(obj)
++            .map(|proxy| proxy.identity.as_str())
++            .or_else(|| self.view.identity(obj))
++    }
++    fn resource(&self, obj: ObjId) -> Option<&str> {
++        self.view.resource(obj)
++    }
++}
++
++impl IndexedScopeRead for ValidationProxyRead<'_, '_> {
++    fn lookup(&self, identity: &str) -> Option<ObjId> {
++        self.by_identity
++            .get(identity)
++            .copied()
++            .or_else(|| self.view.lookup(identity))
++    }
++}
+--- a/crates/intersect-model/tests/frozen_validate.rs
++++ b/crates/intersect-model/tests/frozen_validate.rs
+@@ -487,3 +487,129 @@
+     assert_eq!(results[0], results[2], "direct and VM issues agree");
+     Ok(())
+ }
++
++#[test]
++fn validation_can_discriminate_the_declared_class_of_missing_targets() -> Result<(), String> {
++    use intersect_model::core::frozen::{FrozenError, LinkError, ModelBuilder, Validators};
++    let source = r#"rcore 1;
++package example.validationProxies version "1";
++metamodel "urn:validation-proxies" prefix m {
++  abstract class Base { attr label: String [0,1]; }
++  class Specific extends Base {}
++  class Owner { ref targets: Base [0,*]; ref target: Base [0,1]; }
++  class PayloadReader { ref target: Base [1,1]; }
++}
++behavior {
++  import model "urn:validation-proxies" as m;
++  bind validate m.Owner = check_targets;
++  bind validate m.PayloadReader = read_payload;
++  fn check_targets(o:m.Owner)->Sequence<Issue> =
++    o.targets.flatMap(|t| specific(t)).concat(optional_target(o));
++  fn optional_target(o:m.Owner)->Sequence<Issue> = match o.target {
++    Some(t) => specific(t),
++    None => []
++  };
++  fn specific(t:m.Base)->Sequence<Issue> = match t {
++    _: m.Specific => [],
++    _ => [issue("error", "test.nonSpecific", "Requires a specific target")]
++  };
++  fn read_payload(o:m.PayloadReader)->Sequence<Issue> = match o.target.label {
++    Some(_) => [issue("info", "test.label", "Has a label")],
++    None => []
++  };
++}
++"#;
++    let bundle = bundle("memory:validation-proxies.rcore", source);
++    let entry = &bundle.sources[0].id;
++    let schema = compile_structure_bundle(&bundle, entry, "urn:validation-proxies").map_err(err)?;
++    let declarations: Vec<_> = source_validate_bindings(&bundle.sources[0], ParseLimits::default())
++        .map_err(err)?
++        .iter()
++        .map(|b| (b.declaration, BindingKind::Validate))
++        .collect();
++    let validations = compile_binding_kinds_with_source_limits(
++        &bundle,
++        entry,
++        &declarations,
++        &Limits::default(),
++        ParseLimits::default(),
++    )
++    .map_err(err)?;
++    let mm = Arc::new(Metamodel::freeze(&schema).map_err(err)?);
++    let class = |name| {
++        mm.class(&class_key(&schema, name)?)
++            .ok_or_else(|| format!("Missing {name}"))
++    };
++    let owner = class("Owner")?;
++    let specific = class("Specific")?;
++    let payload = class("PayloadReader")?;
++    let targets = mm.feature(owner, "targets").ok_or("missing targets")?;
++    let target = mm.feature(owner, "target").ok_or("missing target")?;
++    let payload_target = mm
++        .feature(payload, "target")
++        .ok_or("missing payload target")?;
++    let mut b = ModelBuilder::new(mm.clone());
++    let checked = b.create("checked", owner, "memory:r").map_err(err)?;
++    let missing = b.create("missing", payload, "memory:r").map_err(err)?;
++    let errored = b.create("errored", owner, "memory:r").map_err(err)?;
++    let empty = b.create("empty", owner, "memory:r").map_err(err)?;
++    b.create("#unresolved/5", specific, "memory:r")
++        .map_err(err)?;
++    b.add_proxy(checked, targets, "unresolved").map_err(err)?;
++    b.add_proxy(checked, targets, "#unresolved/5")
++        .map_err(err)?;
++    b.add_proxy(checked, target, "unresolved").map_err(err)?;
++    b.add_proxy(missing, payload_target, "unresolved")
++        .map_err(err)?;
++    b.add_proxy(errored, target, "resolver-failed")
++        .map_err(err)?;
++    let mut policies = Vec::new();
++    for mode in [Execution::Fast, Execution::Vm, Execution::Shadow] {
++        policies.push((
++            mode,
++            RcoreScopes::new(&mm, &bundle, &validations)
++                .map_err(err)?
++                .with_execution(mode),
++        ));
++    }
++    let linked =
++        b.link_with_failure_view(
++            &|view: &intersect_model::core::frozen::LinkView<'_>, _, _, name: &str| {
++                if name == "resolver-failed" {
++                    Err(FrozenError::Scope("resolver failed".into()))
++                } else {
++                    Ok(view.lookup(name))
++                }
++            },
++            |view, diagnostics| {
++                assert_eq!(diagnostics.len(), 4);
++                assert_eq!(view.item(checked, targets, 0), Err(LinkError::Unresolved));
++                for (mode, scopes) in &policies {
++                    assert!(scopes.issues(view, checked).is_err(), "{mode:?}");
++                    let issues = scopes
++                        .check_with_declared_proxy_types(view, [checked, empty])
++                        .unwrap_or_else(|error| panic!("{mode:?}: {error}"));
++                    assert_eq!(issues.len(), 2, "{mode:?}: {issues:?}");
++                    assert!(
++                        issues.iter().all(|issue| issue.object == checked
++                            && issue.issue.code == "test.nonSpecific")
++                    );
++                    assert!(
++                        scopes
++                            .check_with_declared_proxy_types(view, [missing])
++                            .is_err(),
++                        "{mode:?}"
++                    );
++                    assert!(
++                        scopes
++                            .check_with_declared_proxy_types(view, [errored])
++                            .is_err(),
++                        "{mode:?}"
++                    );
++                }
++                assert_eq!(view.value(checked, target), Err(LinkError::Unresolved));
++            },
++        );
++    assert!(linked.is_err());
++    Ok(())
++}

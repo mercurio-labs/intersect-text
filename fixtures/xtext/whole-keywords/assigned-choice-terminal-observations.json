@@ -1,0 +1,450 @@
+[
+  {
+    "grammar": "audit.AssignedTerminal.xtext",
+    "source": "grammar audit.AssignedTerminal with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' (members+=Definition | members+=Usage) 'finish';\nDefinition returns k::Feature: {k::Feature} LeftPrefix 'enum' name=ID;\nUsage returns k::Feature: {k::Feature} RightPrefix 'part' name=STRING;\nLeftPrefix returns ecore::EString: 'variation' ':' ('mode'|'style') ':' 'unit';\nRightPrefix returns ecore::EString: 'variation' ':' ('mode'|'scale') ':' 'unit';\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root variation : style : unit enum Name finish",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "Name",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root variation : style : unit enum finish",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at 'finish'",
+            "utf16_start": 35,
+            "utf16_end": 41
+          }
+        ]
+      },
+      {
+        "text": "root variation : style : unit enum /*hidden*/ finish",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at 'finish'",
+            "utf16_start": 46,
+            "utf16_end": 52
+          }
+        ]
+      },
+      {
+        "text": "root variation : style : unit enum",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 30,
+            "utf16_end": 34
+          }
+        ]
+      },
+      {
+        "text": "root variation : style : unit enum 77 Name finish",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "Name",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '77' expecting RULE_ID",
+            "utf16_start": 35,
+            "utf16_end": 37
+          }
+        ]
+      },
+      {
+        "text": "root variation : style : unit enum \"wrong\" finish",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '\"wrong\"' expecting RULE_ID",
+            "utf16_start": 35,
+            "utf16_end": 42
+          }
+        ]
+      },
+      {
+        "text": "root variation : scale : unit part \"Name\" finish",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "Name",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root variation : scale : unit part finish",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_STRING at 'finish'",
+            "utf16_start": 35,
+            "utf16_end": 41
+          }
+        ]
+      },
+      {
+        "text": "root variation : scale : unit part Wrong /*hidden*/ \"Name\" finish",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "Name",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'Wrong' expecting RULE_STRING",
+            "utf16_start": 35,
+            "utf16_end": 40
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true
+  },
+  {
+    "grammar": "audit.AssignedCustomTerminal.xtext",
+    "source": "grammar audit.AssignedCustomTerminal with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' (members+=Definition | members+=Usage) 'finish';\nDefinition returns k::Feature: {k::Feature} LeftPrefix 'enum' name=CODE;\nUsage returns k::Feature: {k::Feature} RightPrefix 'part' name=CODE;\nLeftPrefix returns ecore::EString: 'variation' ':' ('mode'|'style') ':' 'unit';\nRightPrefix returns ecore::EString: 'variation' ':' ('mode'|'scale') ':' 'unit';\nterminal CODE: '@' ('A'..'Z')+;\n",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root variation : style : unit enum @ABC finish",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "@ABC",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root variation : style : unit enum finish",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_CODE at 'finish'",
+            "utf16_start": 35,
+            "utf16_end": 41
+          }
+        ]
+      },
+      {
+        "text": "root variation : style : unit enum",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_CODE",
+            "utf16_start": 30,
+            "utf16_end": 34
+          }
+        ]
+      },
+      {
+        "text": "root variation : style : unit enum unexpected @ABC finish",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": "@ABC",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'unexpected' expecting RULE_CODE",
+            "utf16_start": 35,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "root variation : style : unit enum 20 finish",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '20' expecting RULE_CODE",
+            "utf16_start": 35,
+            "utf16_end": 37
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "compare_compact_syntax_messages": true
+  }
+]

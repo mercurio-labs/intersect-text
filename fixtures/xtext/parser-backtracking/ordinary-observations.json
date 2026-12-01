@@ -1,0 +1,447 @@
+[
+  {
+    "grammar": "audit.OrdinaryBacktrackCase.xtext",
+    "source": "grammar audit.OrdinaryBacktrackCase with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:ordinary-backtrack\" as m\nModel returns m::Model: (flag='go' name=ID | 'GO' other=ID);\n",
+    "parser_backtracking": true,
+    "namespace": "urn:audit:ordinary-backtrack",
+    "metamodel": "ordinary-backtrack.ecore",
+    "cases": [
+      {
+        "text": "gO name",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": "gO",
+              "name": "name",
+              "other": null,
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "GO name",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": "GO",
+              "name": "name",
+              "other": null,
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'go'",
+            "utf16_start": 0,
+            "utf16_end": 2
+          }
+        ]
+      },
+      {
+        "text": "goWord name",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'goWord'",
+            "utf16_start": 0,
+            "utf16_end": 6
+          }
+        ]
+      }
+    ],
+    "case_insensitive_keywords": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.OrdinaryBacktrackDerived.xtext",
+    "source": "grammar audit.OrdinaryBacktrackDerived with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:ordinary-backtrack\" as m\nModel returns m::Model: Entry<true>;\nEntry<P> returns m::Model: (<P> 'go' name=ID | 'go' other=ID);\n",
+    "parser_backtracking": true,
+    "namespace": "urn:audit:ordinary-backtrack",
+    "metamodel": "ordinary-backtrack.ecore",
+    "cases": [
+      {
+        "text": "go first",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": "first",
+              "other": null,
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go second",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": "second",
+              "other": null,
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "go",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'go'",
+            "utf16_start": 0,
+            "utf16_end": 2
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.OrdinaryBacktrackInherited.xtext",
+    "source": "grammar audit.OrdinaryBacktrackInherited with audit.OrdinaryBacktrackParent\nimport \"urn:audit:ordinary-backtrack\" as m\nModel returns m::Model: 'use' Base;\n",
+    "parser_backtracking": true,
+    "namespace": "urn:audit:ordinary-backtrack",
+    "metamodel": "ordinary-backtrack.ecore",
+    "cases": [
+      {
+        "text": "use go first",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": "first",
+              "other": null,
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "use go",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'go'",
+            "utf16_start": 4,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "use go first other",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": "first",
+              "other": null,
+              "left": null,
+              "right": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'other' expecting EOF",
+            "utf16_start": 13,
+            "utf16_end": 18
+          }
+        ]
+      }
+    ],
+    "parents": [
+      {
+        "grammar": "audit.OrdinaryBacktrackParent.xtext",
+        "source": "grammar audit.OrdinaryBacktrackParent with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:ordinary-backtrack\" as m\nBase returns m::Model: ('go' name=ID | 'go' other=ID);\n"
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.OrdinaryBacktrackRecursive.xtext",
+    "source": "grammar audit.OrdinaryBacktrackRecursive with org.eclipse.xtext.common.Terminals\nimport \"urn:audit:ordinary-backtrack\" as m\nModel returns m::Model: (left=Plain | right=Marked);\nPlain returns m::Node: '(' child=Plain ')' | name=ID;\nMarked returns m::Node: '(' child=Marked ')' | name=ID '!';\n",
+    "parser_backtracking": true,
+    "namespace": "urn:audit:ordinary-backtrack",
+    "metamodel": "ordinary-backtrack.ecore",
+    "cases": [
+      {
+        "text": "value",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": null,
+              "other": null,
+              "left": {
+                "object": 1,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": "value",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "value!",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": null,
+              "other": null,
+              "left": {
+                "object": 1,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": "value",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '!' expecting EOF",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "(value)",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": null,
+              "other": null,
+              "left": {
+                "object": 1,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              },
+              "right": null
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": null,
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": "value",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "((value!))",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": null,
+              "other": null,
+              "left": null,
+              "right": {
+                "object": 1,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": null,
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": null,
+              "child": {
+                "object": 3,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": "value",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "((value",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": null,
+              "other": null,
+              "left": null,
+              "right": {
+                "object": 1,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": null,
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": null,
+              "child": {
+                "object": 3,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": "value",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting '!'",
+            "utf16_start": 2,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "(",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ordinary-backtrack#//Model",
+            "values": {
+              "flag": null,
+              "name": null,
+              "other": null,
+              "left": null,
+              "right": {
+                "object": 1,
+                "class": "urn:audit:ordinary-backtrack#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ordinary-backtrack#//Node",
+            "values": {
+              "name": null,
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      },
+      {
+        "text": ")",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ')'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  }
+]

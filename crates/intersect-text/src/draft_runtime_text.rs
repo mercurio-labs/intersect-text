@@ -24,7 +24,22 @@ pub(super) struct RuntimeDraftContext<'a, 'l, 'd, 'i, C: DraftCapability, const 
     pub(super) features: intersect_model::definitions::schema::FeatureIndex<'d>,
     /// Computed-setting providers for the grammar's computed assignments.
     pub(super) settings: Option<&'a setting::CheckedDraftTextSettings<'a>>,
+    /// The caller will link every returned occurrence, including computed writes.
+    defer_computed_references: bool,
+    range_features: &'a [&'a str],
 }
+/// A construction-only parse and the selected authored assignment ranges.
+pub type ParsedRuntimeWithRanges = (
+    (StoredEvaluation, usize, usize),
+    Vec<crate::AuthoredAssignmentRange>,
+);
+
+type ParsedRuntime = (
+    StoredEvaluation,
+    Vec<crate::Pending>,
+    usize,
+    Vec<crate::AuthoredAssignmentRange>,
+);
 impl<C: DraftCapability, const LIVE: bool> RuntimeDraftContext<'_, '_, '_, '_, C, LIVE> {
     /// A computed assignment the settings select, checked against the
     /// capability; false when the settings do not select it.
@@ -121,6 +136,9 @@ impl<S: ModelStore, C: DraftCapability, const LIVE: bool> ParseContext<S>
         self.settings
             .map(|_| self as &dyn ParserComputedSettings<S>)
     }
+    fn defer_computed_references(&self) -> bool {
+        self.defer_computed_references
+    }
     fn parse_tables(&self) -> Option<&crate::ParseTables> {
         <PreparedDraftContext<'_, '_, '_, C> as ParseContext<S>>::parse_tables(&self.inner)
     }
@@ -128,6 +146,9 @@ impl<S: ModelStore, C: DraftCapability, const LIVE: bool> ParseContext<S>
         &self,
     ) -> Option<&intersect_model::definitions::preparation::PreparedPhysicalMetadata<'_>> {
         self.metadata
+    }
+    fn observes_assignment(&self, feature: &str) -> bool {
+        self.range_features.contains(&feature)
     }
     const AUDIT_PREDICTION: bool = C::AUDIT_PREDICTION;
     const AUDIT_RUNTIME_WORK: bool = C::AUDIT_RUNTIME_WORK;
@@ -137,6 +158,12 @@ impl<S: ModelStore, C: DraftCapability, const LIVE: bool> ParseContext<S>
     // default; draft construction still rejects (see `convert_boolean_rule`).
     const HAS_BOOLEAN_RULE_CONVERSIONS: bool = true;
     const HAS_STRING_RULE_CONVERSIONS: bool = C::HAS_STRING_RULE_CONVERSIONS;
+    fn has_string_rule_converter(&self, rule: &str) -> bool {
+        <PreparedDraftContext<'_, '_, '_, C> as ParseContext<S>>::has_string_rule_converter(
+            &self.inner,
+            rule,
+        )
+    }
     const RECONCILE_PARSED_CONTAINMENT: bool = C::RECONCILE_PARSED_CONTAINMENT;
     const LIVE_CALLERS: bool = LIVE;
     fn audit_prediction(&self, event: PredictionAudit<'_>) {
@@ -335,7 +362,8 @@ impl<S: ModelStore, C: DraftCapability, const LIVE: bool> ParseContext<S>
 impl<C: DraftCapability> DraftLanguage<'_, '_, C> {
     /// Parse and construct one source into the caller's store with this draft
     /// language's capability and the definition's runtime-guarded live callers.
-    /// Construction only: no linker, opposite reconciliation or validation runs.
+    /// Construction only. A capability can reconcile containment during
+    /// assignment. Linking and whole-model validation belong to later stages.
     /// Each cross reference stays in the store's unresolved-reference state
     /// (`?spelling` in JSON-backed stores) for a later linker, such as the
     /// frozen engine's Rcore scopes. Objects are created plainly, with no
@@ -361,8 +389,79 @@ impl<C: DraftCapability> DraftLanguage<'_, '_, C> {
         store: &mut S,
         caller: &mut QueryBudget,
     ) -> Result<(StoredEvaluation, usize, usize), String> {
-        self.parse_runtime_pending_with_settings(source, limits, settings, store, caller)
-            .map(|(evaluation, pending, consumed)| (evaluation, pending.len(), consumed))
+        self.parse_runtime_into_with_context(source, limits, settings, None, store, caller)
+    }
+
+    /// Parse with computed settings and the host's installed datatype
+    /// converters. The registry is borrowed for this invocation.
+    pub fn parse_runtime_into_with_context<S: ModelStore>(
+        &self,
+        source: &Source,
+        limits: EvaluationLimits,
+        settings: Option<&setting::CheckedDraftTextSettings<'_>>,
+        conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+        store: &mut S,
+        caller: &mut QueryBudget,
+    ) -> Result<(StoredEvaluation, usize, usize), String> {
+        self.parse_runtime_pending_with_context(
+            source,
+            limits,
+            settings,
+            conversions,
+            store,
+            caller,
+            false,
+            &[],
+        )
+        .map(|(evaluation, pending, consumed, _)| (evaluation, pending.len(), consumed))
+    }
+
+    /// Parse and retain the byte ranges of successful stored scalar assignments
+    /// for the selected features. Direct terminals and keywords are supported,
+    /// as are datatype rules in the retained-token profile. Computed writes
+    /// and deferred cross references are represented by their own metadata.
+    #[allow(clippy::too_many_arguments)]
+    pub fn parse_runtime_into_with_assignment_ranges<S: ModelStore>(
+        &self,
+        source: &Source,
+        limits: EvaluationLimits,
+        settings: Option<&setting::CheckedDraftTextSettings<'_>>,
+        features: &[&str],
+        store: &mut S,
+        caller: &mut QueryBudget,
+    ) -> Result<ParsedRuntimeWithRanges, String> {
+        self.parse_runtime_pending_with_context(
+            source, limits, settings, None, store, caller, false, features,
+        )
+        .map(|(evaluation, pending, consumed, ranges)| {
+            ((evaluation, pending.len(), consumed), ranges)
+        })
+    }
+
+    /// Construct a source for a linker that can apply checked computed settings.
+    /// The result retains all active occurrences in authored order. Computed
+    /// occurrences are carried only in the metadata. A linker should check
+    /// target conformance and apply computed writes through the selected provider.
+    pub fn parse_runtime_into_with_deferred_settings<S: ModelStore>(
+        &self,
+        source: &Source,
+        limits: EvaluationLimits,
+        settings: &setting::CheckedDraftTextSettings<'_>,
+        conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
+        store: &mut S,
+        caller: &mut QueryBudget,
+    ) -> Result<StoredEvaluation, String> {
+        self.parse_runtime_pending_with_context(
+            source,
+            limits,
+            Some(settings),
+            conversions,
+            store,
+            caller,
+            true,
+            &[],
+        )
+        .map(|(evaluation, _, _, _)| evaluation)
     }
 
     /// Construction with exact pending reference locations retained for a
@@ -376,8 +475,16 @@ impl<C: DraftCapability> DraftLanguage<'_, '_, C> {
         store: &mut S,
         caller: &mut QueryBudget,
     ) -> Result<crate::components::ParsedComponentSource, String> {
-        let (evaluation, pending, consumed) =
-            self.parse_runtime_pending_with_settings(source, limits, settings, store, caller)?;
+        let (evaluation, pending, consumed, _) = self.parse_runtime_pending_with_context(
+            source,
+            limits,
+            settings,
+            None,
+            store,
+            caller,
+            false,
+            &[],
+        )?;
         Ok(crate::components::ParsedComponentSource {
             evaluation,
             pending: pending
@@ -397,14 +504,18 @@ impl<C: DraftCapability> DraftLanguage<'_, '_, C> {
         })
     }
 
-    fn parse_runtime_pending_with_settings<S: ModelStore>(
+    #[allow(clippy::too_many_arguments)]
+    fn parse_runtime_pending_with_context<S: ModelStore>(
         &self,
         source: &Source,
         limits: EvaluationLimits,
         settings: Option<&setting::CheckedDraftTextSettings<'_>>,
+        conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
         store: &mut S,
         caller: &mut QueryBudget,
-    ) -> Result<(StoredEvaluation, Vec<crate::Pending>, usize), String> {
+        defer_computed_references: bool,
+        range_features: &[&str],
+    ) -> Result<ParsedRuntime, String> {
         if let Some(settings) = settings
             && !settings.belongs_to(self.definition)
         {
@@ -439,8 +550,10 @@ impl<C: DraftCapability> DraftLanguage<'_, '_, C> {
                     metadata: Some(&metadata),
                     features,
                     settings,
+                    defer_computed_references,
+                    range_features,
                 };
-                self.parse_plain(context, source, limits, store, caller)
+                self.parse_plain(context, source, limits, conversions, store, caller)
             }
             // Any other grammar uses its ordinary prediction; the parser
             // refuses a program that needs the runtime capability.
@@ -454,8 +567,10 @@ impl<C: DraftCapability> DraftLanguage<'_, '_, C> {
                     metadata: Some(&metadata),
                     features,
                     settings,
+                    defer_computed_references,
+                    range_features,
                 };
-                self.parse_plain(context, source, limits, store, caller)
+                self.parse_plain(context, source, limits, conversions, store, caller)
             }
         }
     }
@@ -464,9 +579,10 @@ impl<C: DraftCapability> DraftLanguage<'_, '_, C> {
         context: RuntimeDraftContext<'_, '_, '_, '_, C, LIVE>,
         source: &Source,
         limits: EvaluationLimits,
+        conversions: Option<&intersect_model::definitions::conversion::ConversionRegistry<'_>>,
         store: &mut S,
         caller: &mut QueryBudget,
-    ) -> Result<(StoredEvaluation, Vec<crate::Pending>, usize), String> {
+    ) -> Result<ParsedRuntime, String> {
         let grammar = self
             .definition
             .grammar()
@@ -477,32 +593,40 @@ impl<C: DraftCapability> DraftLanguage<'_, '_, C> {
             storage::bind_schema(store, self.definition.schema())?;
             store.configure_schema(self.definition.schema())?;
             let mut invocation = Invocation::resource(limits);
-            let (pending, _) = crate::parse_resources_accounted(
+            let parsed = crate::parse_resources_accounted(
                 &context,
                 sources,
                 store,
                 limits,
                 &mut invocation,
                 None,
-                None,
+                conversions,
                 None,
                 &grammar.entry,
                 &mut output,
                 None,
                 &mut crate::resource_accounting::SharedResourceAccounting::new(caller),
             )?;
-            output.unresolved_references = pending
+            let mut ordinals = crate::linking::ComputedReferenceOrdinals::default();
+            output.unresolved_references = parsed
+                .pending
                 .iter()
                 .filter(|reference| reference.active)
-                .map(crate::UnresolvedReference::from)
+                .map(|reference| {
+                    let mut occurrence = crate::UnresolvedReference::from(reference);
+                    occurrence.index = ordinals.index(reference);
+                    occurrence
+                })
                 .collect();
-            Ok(pending
+            let references = parsed
+                .pending
                 .into_iter()
                 .filter(|reference| reference.active)
-                .collect())
+                .collect();
+            Ok((references, parsed.assignment_ranges))
         });
         match result {
-            Ok(proxies) => Ok((output, proxies, context.consumed.get())),
+            Ok((proxies, ranges)) => Ok((output, proxies, context.consumed.get(), ranges)),
             Err(error) => Err(match context.inner.rejection.into_inner() {
                 Some(rejection) => format!("{error} ({})", rejection.message),
                 None => error,

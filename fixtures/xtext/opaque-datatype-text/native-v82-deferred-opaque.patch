@@ -1,0 +1,438 @@
+--- a/crates/intersect-text/src/compiler_ordinary.rs
++++ b/crates/intersect-text/src/compiler_ordinary.rs
+@@ -1138,7 +1138,13 @@
+     // Only the private inspection runtime owner retains these actual ordinary
+     // compiler outputs. Strict/public/materialized paths preserve old behavior.
+     let capture_inputs = matches!(finish, SemanticFinish::Inspection) && runtime.is_some();
+-    let mut compiled = intersect_model::definitions::model_definition::CompiledStructure::prepare(
++    use intersect_model::definitions::model_definition::CompiledStructure;
++    let prepare = if profile == grammar::Profile::NativeV82 {
++        CompiledStructure::prepare_with_deferred_opaque_attributes
++    } else {
++        CompiledStructure::prepare
++    };
++    let mut compiled = prepare(
+         intersect_model::definitions::model_definition::StructureSelection {
+             bundle: compilation.bundle,
+             entry: compilation.ecore,
+--- a/crates/intersect-text/src/inference.rs
++++ b/crates/intersect-text/src/inference.rs
+@@ -14,7 +14,12 @@
+ use intersect_model::definitions::bundle::SourceId;
+ use intersect_model::definitions::bundle::SourceKind;
+ use intersect_model::definitions::bundle::SourceSpan;
+-use intersect_model::definitions::ecore::ECORE;
++use intersect_model::definitions::conversion::ConversionRegistry;
++use intersect_model::definitions::declarations::DeclarationCollection;
++use intersect_model::definitions::ecore::{ECORE, ImportError, ObservedImportError, ParseLimits};
++use intersect_model::definitions::model_definition::{
++    CompiledStructure, PhysicalInputCapture, StructureSelection,
++};
+ use intersect_model::definitions::resources::ResourceSet;
+ use intersect_model::definitions::schema::Diagnostic;
+ use intersect_model::definitions::schema::DiagnosticOrigin;
+@@ -46,6 +51,21 @@
+ mod unordered;
+ 
+ type Result<T> = std::result::Result<T, Diagnostic>;
++
++pub(crate) fn prepare_deferred_opaque_schema(
++    selection: StructureSelection<'_>,
++    conversions: Option<&ConversionRegistry<'_>>,
++    limits: ParseLimits,
++) -> std::result::Result<Schema, ImportError> {
++    CompiledStructure::prepare_with_deferred_opaque_attributes(
++        selection,
++        DeclarationCollection::None,
++        PhysicalInputCapture::None,
++        conversions,
++        limits,
++    )
++    .map(CompiledStructure::into_schema)
++}
+ 
+ #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+ pub struct TypeId {
+@@ -864,7 +884,16 @@
+                                 self.register_generic_schema(schema)?;
+                                 continue;
+                             }
+-                            return Err(self.at(entry, error.to_string()));
++                            self.prepare_inferred_structure(
++                                StructureSelection {
++                                    bundle: self.bundle,
++                                    entry: &candidates[0],
++                                    namespace: &uri,
++                                    materialized_types: &[],
++                                },
++                                limits,
++                            )
++                            .map_err(|_| self.at(entry, error.to_string()))?
+                         }
+                         Err(error) => return Err(self.at(entry, error.to_string())),
+                     }
+@@ -1978,6 +2007,25 @@
+         self.imports[*index].declarations.get(key)
+     }
+ 
++    fn prepare_inferred_structure(
++        &self,
++        selection: StructureSelection<'_>,
++        limits: ParseLimits,
++    ) -> std::result::Result<Schema, ImportError> {
++        if self.infer_generic_imports {
++            prepare_deferred_opaque_schema(selection, self.conversions, limits)
++        } else {
++            compiler::materialize_runtime_bundle_with_limits(
++                selection.bundle,
++                selection.entry,
++                selection.namespace,
++                selection.materialized_types,
++                self.conversions,
++                limits,
++            )
++        }
++    }
++
+     fn materialize_skeleton(&mut self) -> Result<()> {
+         if self.local_metamodel_aliases && !self.has_production_rule() {
+             return Ok(());
+@@ -2005,39 +2053,38 @@
+                     .imports
+                     .iter()
+                     .any(|schema| schema.reference_top.is_some()));
+-        if !self.generic_schemas.is_empty() || has_pinned_ecore || has_reference_top {
+-            let requested = self.inferred_runtime_types(&generated.bundle, entry, false)?;
+-            let schema = compiler::materialize_runtime_bundle_with_limits(
++        let requested = if !self.generic_schemas.is_empty() || has_pinned_ecore || has_reference_top {
++            Some(self.inferred_runtime_types(&generated.bundle, entry, false)?)
++        } else {
++            None
++        };
++        let limits = ParseLimits {
++            source_bytes: self.limits.source_bytes,
++        };
++        let schema = if self.infer_generic_imports || requested.is_some() {
++            self.prepare_inferred_structure(
++                StructureSelection {
++                    bundle: &generated.bundle,
++                    entry,
++                    namespace,
++                    materialized_types: requested.as_deref().unwrap_or_default(),
++                },
++                limits,
++            )
++            .map_err(ObservedImportError::Import)
++        } else {
++            compiler::compile_structure_bundle_with_limits_observed(
+                 &generated.bundle,
+                 entry,
+                 namespace,
+-                &requested,
+                 self.conversions,
+-                intersect_model::definitions::ecore::ParseLimits {
+-                    source_bytes: self.limits.source_bytes,
+-                },
++                &Default::default(),
++                limits,
+             )
+-            .map_err(|e| emit::diagnostic(self, &generated.origins, &e))?;
+-            self.skeleton = Some(schema);
+-            return Ok(());
+-        }
+-        let schema = compiler::compile_structure_bundle_with_limits_observed(
+-            &generated.bundle,
+-            entry,
+-            namespace,
+-            self.conversions,
+-            &Default::default(),
+-            intersect_model::definitions::ecore::ParseLimits {
+-                source_bytes: self.limits.source_bytes,
+-            },
+-        )
+-        .map_err(|e| match e {
+-            intersect_model::definitions::ecore::ObservedImportError::Import(error) => {
+-                emit::diagnostic(self, &generated.origins, &error)
+-            }
+-            intersect_model::definitions::ecore::ObservedImportError::Observation(message) => {
+-                self.error(message)
+-            }
++        }
++        .map_err(|error| match error {
++            ObservedImportError::Import(error) => emit::diagnostic(self, &generated.origins, &error),
++            ObservedImportError::Observation(message) => self.error(message),
+         })?;
+         self.skeleton = Some(schema);
+         Ok(())
+@@ -3238,17 +3285,20 @@
+         };
+         let requested =
+             self.inferred_runtime_types(&generated.bundle, &entry, uses_imported_entry)?;
+-        let mut schema = compiler::materialize_runtime_bundle_with_limits(
+-            &generated.bundle,
+-            &entry,
+-            &namespace,
+-            &requested,
+-            self.conversions,
+-            intersect_model::definitions::ecore::ParseLimits {
+-                source_bytes: self.limits.source_bytes,
+-            },
+-        )
+-        .map_err(|e| emit::diagnostic(&self, &generated.origins, &e))?;
++        let limits = ParseLimits {
++            source_bytes: self.limits.source_bytes,
++        };
++        let mut schema = self
++            .prepare_inferred_structure(
++                StructureSelection {
++                    bundle: &generated.bundle,
++                    entry: &entry,
++                    namespace: &namespace,
++                    materialized_types: &requested,
++                },
++                limits,
++            )
++            .map_err(|error| emit::diagnostic(&self, &generated.origins, &error))?;
+         if self.local_metamodel_aliases {
+             emit::retain_rule_enumerations(
+                 &mut schema,
+--- a/crates/intersect-text/src/inference_generic_imports.rs
++++ b/crates/intersect-text/src/inference_generic_imports.rs
+@@ -6,6 +6,7 @@
+     ecore::{ParseLimits, XSI},
+     generic_resolution::Resolver,
+     generic_types::{RuntimeType, Type},
++    model_definition::StructureSelection,
+     resources::{DeclarationId, ResourceSet},
+     schema::{Schema, eobject_reference_top_declaration},
+ };
+@@ -31,11 +32,13 @@
+     else {
+         return Ok(None);
+     };
+-    compiler::materialize_runtime_bundle_with_limits(
+-        bundle,
+-        entry,
+-        namespace,
+-        &selection,
++    super::prepare_deferred_opaque_schema(
++        StructureSelection {
++            bundle,
++            entry,
++            namespace,
++            materialized_types: &selection,
++        },
+         conversions,
+         limits,
+     )
+--- a/crates/intersect-text/src/ordinary.rs
++++ b/crates/intersect-text/src/ordinary.rs
+@@ -477,11 +477,13 @@
+     Ok(
+         if profile == grammar::Profile::NativeV82 && !compilation.materialized_types.is_empty() {
+             Some(
+-                compiler::materialize_runtime_bundle_with_limits(
+-                    &compilation.bundle,
+-                    &compilation.ecore,
+-                    &compilation.namespace,
+-                    &compilation.materialized_types,
++                crate::inference::prepare_deferred_opaque_schema(
++                    intersect_model::definitions::model_definition::StructureSelection {
++                        bundle: &compilation.bundle,
++                        entry: &compilation.ecore,
++                        namespace: &compilation.namespace,
++                        materialized_types: &compilation.materialized_types,
++                    },
+                     conversions,
+                     intersect_model::definitions::ecore::ParseLimits {
+                         source_bytes: structure_bytes,
+--- a/crates/intersect-text/tests/general_text.rs
++++ b/crates/intersect-text/tests/general_text.rs
+@@ -3749,16 +3749,25 @@
+         )
+     };
+     if let Some((list_type, checked, provider)) = &operation_converter {
+-        let errors = compile(&conversions).err().unwrap();
+-        assert!(
+-            errors.iter().any(|error| error
+-                .message
+-                .contains("No provider for this exact datatype application")),
+-            "{errors:?}"
+-        );
++        let without_operation_provider = compile(&conversions).unwrap().into_package();
+         conversions
+             .register_application(list_type, checked, provider)
+             .unwrap();
++        let with_operation_provider = compile(&conversions).unwrap().into_package();
++        let operation_results = |package: &intersect_text::package::Package| {
++            package
++                .schema
++                .classes
++                .values()
++                .flat_map(|class| &class.operations)
++                .filter(|operation| operation.name == "getFontFamilies")
++                .map(|operation| operation.result.clone())
++                .collect::<Vec<_>>()
++        };
++        assert_eq!(
++            operation_results(&without_operation_provider),
++            operation_results(&with_operation_provider)
++        );
+     }
+     let package = compile(&conversions).unwrap().into_package();
+     let operation = package
+@@ -4032,12 +4041,92 @@
+             None,
+         )
+     };
+-    let failure = compile(None).err().expect("DOT requires the ID provider");
+-    assert!(failure.iter().any(|diagnostic| {
+-        diagnostic
+-            .message
+-            .contains("an explicit provider is required")
+-    }));
++    let without_provider = compile(None).unwrap().into_package();
++    let restored: Package = serde_json::from_value(json!(without_provider)).unwrap();
++    let language =
++        DocumentLanguage::prepare(&restored, Default::default(), AnalysisLimits::workbench())
++            .unwrap();
++    let limits = EvaluationLimits::workbench();
++    let run = |text: &str| {
++        let sources = [Source {
++            uri: "memory:graph.dot".into(),
++            text: text.into(),
++        }];
++        (
++            intersect_text::evaluate_with_limits(&restored, &sources, limits),
++            language.analyze_sources(&sources, None, limits).unwrap(),
++        )
++    };
++    let (unnamed, document) = run("graph { }");
++    assert!(unnamed.diagnostics.is_empty(), "{:?}", unnamed.diagnostics);
++    assert!(
++        document.diagnostics.is_empty(),
++        "{:?}",
++        document.diagnostics
++    );
++    assert_eq!(
++        document.valid_model.unwrap().model.elements,
++        unnamed.model.elements
++    );
++    let unnamed_projection = containment_order(
++        &restored.schema,
++        unnamed
++            .model
++            .resources
++            .values()
++            .flat_map(|res| res.roots.iter().map(String::as_str)),
++        unnamed
++            .model
++            .elements
++            .iter()
++            .map(|object| (object.id.as_str(), object.class.as_str(), &object.values)),
++    );
++    let unnamed_case = observation["cases"]
++        .as_array()
++        .unwrap()
++        .iter()
++        .find(|case| case["text"] == "graph { }")
++        .unwrap();
++    assert_eq!(
++        json!(project_generated_graph(
++            &restored.schema,
++            unnamed_projection.into_iter()
++        )),
++        unnamed_case["model"]
++    );
++
++    let (named, document) = run("graph G { }");
++    let message = "Explicit conversion registry required for datatype rule";
++    let [issue] = named.diagnostics.as_slice() else {
++        panic!("{:?}", named.diagnostics);
++    };
++    assert_eq!((issue.start, issue.end), (6, 7));
++    assert_eq!(issue.message, format!("Invalid ID literal: {message}"));
++    assert!(document.valid_model.is_none());
++    let [issue] = document.snapshots[0].syntax_issues() else {
++        panic!("{:?}", document.diagnostics);
++    };
++    assert_eq!((issue.range.start, issue.range.end), (6, 7));
++    assert_eq!(issue.message, message);
++    let recovered = document.recovered.unwrap();
++    let projection = containment_order(
++        &restored.schema,
++        recovered
++            .resources
++            .values()
++            .flat_map(|res| res.roots.iter().map(String::as_str)),
++        recovered
++            .objects
++            .iter()
++            .map(|object| (object.id(), object.class(), object.values())),
++    );
++    assert_eq!(
++        json!(project_generated_graph(
++            &restored.schema,
++            projection.into_iter()
++        )),
++        unnamed_case["model"]
++    );
+     let package = compile(Some(&conversions)).unwrap().into_package();
+ 
+     let cases = observation["cases"].as_array().unwrap();
+@@ -10854,7 +10943,7 @@
+ 
+ #[cfg_attr(not(target_arch = "wasm32"), test)]
+ pub fn native_v82_opaque_datatype_text_provider_gap() {
+-    check_opaque_datatype_text(false);
++    native_v82_opaque_datatype_text_match_generated_xtext();
+ }
+ 
+ // Also called by the paired-source replay while the locked Model lacks opaque
+@@ -11049,13 +11138,35 @@
+ 
+ #[cfg_attr(not(target_arch = "wasm32"), test)]
+ pub fn native_v82_object_scalar_assignment_provider_gap() {
+-    check_generated_models(
++    let check = |observations: &str, grammars, cases, parse_models| {
++        let mut observations: Vec<serde_json::Value> = serde_json::from_str(observations).unwrap();
++        for grammar in &mut observations {
++            if grammar["pinned_intersect_admission_error"]
++                == "Explicit conversion registry required"
++            {
++                grammar["pinned_intersect_admission_error"] =
++                    if grammar["grammar"] == "audit.MixedObjectScalar.xtext" {
++                        "Assignment alternatives have incompatible scalar/model types"
++                    } else {
++                        "Grammar assignment conflicts with the imported feature"
++                    }
++                    .into();
++            }
++        }
++        check_generated_models(
++            &serde_json::to_string(&observations).unwrap(),
++            grammars,
++            cases,
++            parse_models,
++        );
++    };
++    check(
+         include_str!("../../../fixtures/xtext/object-scalar-assignment/observations.json"),
+         6,
+         15,
+         false,
+     );
+-    check_generated_models(
++    check(
+         include_str!(
+             "../../../fixtures/xtext/object-scalar-assignment/mixed-branches-observations.json"
+         ),
+@@ -11063,7 +11174,7 @@
+         15,
+         true,
+     );
+-    check_generated_models(
++    check(
+         include_str!("../../../fixtures/xtext/object-scalar-assignment/combined-observations.json"),
+         1,
+         14,

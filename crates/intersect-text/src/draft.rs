@@ -6,6 +6,8 @@ use std::{cell::RefCell, sync::Arc};
 use {
     crate::preparation::PreparedLanguageDefinition, intersect_model::core::query::QueryBudget,
     intersect_model::definitions::bundle::SourceId,
+    intersect_model::definitions::datatypes::Datatype as ModelDatatype,
+    intersect_model::definitions::resources::DeclarationId,
     intersect_model::definitions::schema::MemberIdentity,
     intersect_model::definitions::schema::Schema,
     intersect_model::storage::DraftConstructionContext,
@@ -152,6 +154,10 @@ pub trait DraftCapability: DraftPhysicalDefaults {
     const HAS_BOOLEAN_RULE_CONVERSIONS: bool = false;
     /// Explicit language-owned EString conversion; default contexts retain raw values.
     const HAS_STRING_RULE_CONVERSIONS: bool = false;
+    /// Whether an installed converter can claim this declaration's spelling.
+    fn has_string_rule_converter(&self, _grammar: &grammar::Grammar, _rule: &str) -> bool {
+        Self::HAS_STRING_RULE_CONVERSIONS
+    }
     /// Explicit source-bound continuation on the SAME fresh atomic object.
     /// Default contexts perform no lookup or callback.
     const HAS_NATIVE_INITIALIZERS: bool = false;
@@ -226,6 +232,28 @@ pub trait DraftCapability: DraftPhysicalDefaults {
     fn convert_terminal(&self, _terminal: &str, _text: &str) -> StorageResult<Option<String>> {
         Ok(None)
     }
+    /// Map a committed opaque rule spelling into the datatype provider's lexical format.
+    fn nominal_rule_spelling(
+        &self,
+        _grammar: &grammar::Grammar,
+        _rule: &str,
+        _datatype: &DeclarationId,
+        _spelling: &str,
+        _budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        Ok(None)
+    }
+    /// Convert using the selected runtime datatype, including its application.
+    fn nominal_spelling_for_type(
+        &self,
+        grammar: &grammar::Grammar,
+        rule: &str,
+        datatype: &ModelDatatype,
+        spelling: &str,
+        budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        self.nominal_rule_spelling(grammar, rule, datatype.declaration(), spelling, budget)
+    }
     fn original_sources(&self) -> &[SourceId];
     fn converted_sources(&self) -> &[SourceId];
     fn permits_assignment(&self, receiver: &str, member: &MemberIdentity, append: bool) -> bool;
@@ -282,6 +310,12 @@ impl<S: ModelStore> ParserComputedSettings<S> for setting::TextSettings<'_> {
 }
 /// Concrete default instantiation stays a single &Package pointer in Machine.
 pub(crate) trait ParseContext<S: ModelStore> {
+    fn observes_assignment(&self, _feature: &str) -> bool {
+        false
+    }
+    fn lowercase_lexer_input(&self, _grammar: &grammar::Grammar) -> bool {
+        false
+    }
     /// Language-wide parser tables when the context keeps them; otherwise the
     /// parser builds them for each call.
     fn parse_tables(&self) -> Option<&crate::ParseTables> {
@@ -300,6 +334,16 @@ pub(crate) trait ParseContext<S: ModelStore> {
     }
     /// A language's conversion of a terminal's text; `None` keeps the text.
     fn convert_terminal(&self, _terminal: &str, _text: &str) -> StorageResult<Option<String>> {
+        Ok(None)
+    }
+    fn nominal_rule_spelling(
+        &self,
+        _grammar: &grammar::Grammar,
+        _rule: &str,
+        _datatype: &ModelDatatype,
+        _spelling: &str,
+        _budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
         Ok(None)
     }
     const LIVE_CALLERS: bool = false;
@@ -353,6 +397,12 @@ pub(crate) trait ParseContext<S: ModelStore> {
     const HAS_BOOLEAN_RULE_CONVERSIONS: bool = false;
     /// Explicit language-owned EString conversion; default contexts retain raw values.
     const HAS_STRING_RULE_CONVERSIONS: bool = false;
+    fn supports_string_rule_conversion(&self, _rule: &str) -> bool {
+        Self::HAS_STRING_RULE_CONVERSIONS
+    }
+    fn has_string_rule_converter(&self, rule: &str) -> bool {
+        self.supports_string_rule_conversion(rule)
+    }
     const RECONCILE_PARSED_CONTAINMENT: bool = false;
     const CONTEXT_SETTINGS: bool = false;
     fn has_delegated_assignments(&self) -> bool {
@@ -379,9 +429,18 @@ pub(crate) trait ParseContext<S: ModelStore> {
     fn computed_settings(&self) -> Option<&dyn ParserComputedSettings<S>> {
         None
     }
+    fn defer_computed_references(&self) -> bool {
+        false
+    }
     fn schema(&self) -> &Schema;
     fn grammar(&self) -> Option<&grammar::Grammar>;
     fn legacy_package(&self) -> Option<&Package>;
+    fn generator_options(&self, grammar: &grammar::Grammar) -> grammar::GeneratorOptions {
+        self.legacy_package().map_or_else(
+            || grammar.generator_options(),
+            Package::runtime_generator_options,
+        )
+    }
     fn execution_definition(&self) -> Option<crate::package::TextPackageView<'_>> {
         self.legacy_package()
             .map(crate::package::TextPackageView::from_package)
@@ -404,6 +463,17 @@ pub(crate) trait ParseContext<S: ModelStore> {
         _budget: &mut QueryBudget,
     ) -> StorageResult<Option<String>> {
         Err("Unsupported draft EString rule conversion".into())
+    }
+    fn supports_enum_literal(&self, _rule: &str) -> bool {
+        false
+    }
+    fn enum_literal(
+        &self,
+        _rule: &str,
+        _spelling: &str,
+        _budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        Ok(None)
     }
     fn create(
         &self,
@@ -450,6 +520,89 @@ impl<S: ModelStore> ParseContext<S> for Package {
         create_for_definition(self.model_definition(), store, request)
     }
 }
+
+/// A host-selected string converter on the ordinary parser path.
+pub(crate) struct OrdinaryStringRules<'a> {
+    pub package: &'a Package,
+    pub provider: &'a dyn StringRuleConversion,
+}
+
+impl<S: ModelStore> ParseContext<S> for OrdinaryStringRules<'_> {
+    fn lowercase_lexer_input(&self, grammar: &grammar::Grammar) -> bool {
+        self.provider.lowercase_lexer_input(grammar)
+    }
+
+    fn schema(&self) -> &Schema {
+        &self.package.schema
+    }
+    fn grammar(&self) -> Option<&grammar::Grammar> {
+        self.package.grammar.as_ref()
+    }
+    fn legacy_package(&self) -> Option<&Package> {
+        Some(self.package)
+    }
+    fn convert_terminal(&self, terminal: &str, text: &str) -> StorageResult<Option<String>> {
+        self.provider.convert_terminal(terminal, text)
+    }
+    fn nominal_rule_spelling(
+        &self,
+        grammar: &grammar::Grammar,
+        rule: &str,
+        datatype: &ModelDatatype,
+        spelling: &str,
+        budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        self.provider
+            .nominal_spelling_for_type(grammar, rule, datatype, spelling, budget)
+    }
+    fn supports_string_rule_conversion(&self, rule: &str) -> bool {
+        self.package
+            .grammar
+            .as_ref()
+            .is_some_and(|grammar| self.provider.supports(grammar, rule))
+    }
+    fn convert_string_rule(
+        &self,
+        rule: &str,
+        spelling: &str,
+        _: ParseLocation<'_>,
+        budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        let grammar = self
+            .package
+            .grammar
+            .as_ref()
+            .ok_or("Missing parser grammar")?;
+        self.provider.convert(grammar, rule, spelling, budget)
+    }
+    fn supports_enum_literal(&self, rule: &str) -> bool {
+        self.package
+            .grammar
+            .as_ref()
+            .is_some_and(|grammar| self.provider.supports_enum_literal(grammar, rule))
+    }
+    fn enum_literal(
+        &self,
+        rule: &str,
+        spelling: &str,
+        budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        let grammar = self
+            .package
+            .grammar
+            .as_ref()
+            .ok_or("Missing parser grammar")?;
+        self.provider.enum_literal(grammar, rule, spelling, budget)
+    }
+    fn create(
+        &self,
+        store: &mut S,
+        request: ParserCreation<'_>,
+    ) -> (StorageResult<()>, usize, bool) {
+        self.package.create(store, request)
+    }
+}
+
 pub(crate) fn create_for_definition<S: ModelStore>(
     model: intersect_model::definitions::model_definition::ModelDefinitionView<'_>,
     store: &mut S,
@@ -605,19 +758,9 @@ impl<'d, 'i, C: DraftCapability> DraftLanguage<'d, 'i, C> {
         )?;
         let origins = document::Origins::prepare_parts(
             grammar,
-            |id| {
-                definition
-                    .original_sources()
-                    .sources
-                    .iter()
-                    .chain(&definition.sources().sources)
-                    .find(|source| source.id == *id)
-                    .map(|source| source.text.as_str())
-                    .ok_or_else(|| {
-                        "Missing exact prepared grammar source for document origin".to_owned()
-                    })
-            },
+            |id| definition.grammar_source(id),
             limits,
+            grammar.generator_options(),
         )?;
         Ok(Self {
             tables: std::sync::OnceLock::new(),
@@ -725,6 +868,18 @@ impl<S: ModelStore, C: DraftCapability> ParseContext<S> for PreparedDraftContext
     fn convert_terminal(&self, terminal: &str, text: &str) -> StorageResult<Option<String>> {
         self.language.capability.convert_terminal(terminal, text)
     }
+    fn nominal_rule_spelling(
+        &self,
+        grammar: &grammar::Grammar,
+        rule: &str,
+        datatype: &ModelDatatype,
+        spelling: &str,
+        budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        self.language
+            .capability
+            .nominal_spelling_for_type(grammar, rule, datatype, spelling, budget)
+    }
     fn parse_tables(&self) -> Option<&crate::ParseTables> {
         self.language.parse_tables()
     }
@@ -746,6 +901,13 @@ impl<S: ModelStore, C: DraftCapability> ParseContext<S> for PreparedDraftContext
     const NEEDS_VALUE_ADMISSION: bool = C::NEEDS_VALUE_ADMISSION;
     const HAS_BOOLEAN_RULE_CONVERSIONS: bool = C::HAS_BOOLEAN_RULE_CONVERSIONS;
     const HAS_STRING_RULE_CONVERSIONS: bool = C::HAS_STRING_RULE_CONVERSIONS;
+    fn has_string_rule_converter(&self, rule: &str) -> bool {
+        self.language.definition.grammar().is_some_and(|grammar| {
+            self.language
+                .capability
+                .has_string_rule_converter(grammar, rule)
+        })
+    }
     const RECONCILE_PARSED_CONTAINMENT: bool = C::RECONCILE_PARSED_CONTAINMENT;
     fn schema(&self) -> &Schema {
         self.language.definition.schema()
@@ -945,3 +1107,4 @@ impl<C: DraftCapability> PreparedDraftContext<'_, '_, '_, C> {
 
 #[path = "draft_runtime_text.rs"]
 mod runtime_text;
+pub use runtime_text::ParsedRuntimeWithRanges;

@@ -493,8 +493,9 @@ impl Grammar {
             .map(QualifiedNullableDecision::KeywordOptional))
     }
     /// The runtime's existing `None` policy removes its step ceiling. It does
-    /// not fabricate another finite allowance. Actual new replay capabilities
-    /// still enforce their finite shared ledger before reading source tokens.
+    /// not fabricate an execution allowance. Ordinary NativeV82 replay uses
+    /// the grammar-analysis budget for a proof when the host has no step
+    /// ceiling. Typed bounded capabilities still require their shared ledger.
     pub fn qualified_nullable_decision_with_work<'g>(
         &'g self,
         path: &str,
@@ -576,9 +577,13 @@ mod tests {
         let rule = |class: &str, body| Rule {
             hidden: None,
             enum_literals: BTreeMap::new(),
+            enum_unit_literals: Vec::new(),
             inferred_return: false,
+            exported: false,
             override_declared: false,
             datatype: None,
+            specialized_entry: false,
+            specialized_converter: None,
             nominal_return: None,
             fragment: false,
             wildcard: false,
@@ -625,6 +630,10 @@ mod tests {
             ]
             .into(),
             terminal_order: vec![],
+            keyword_aliases: Default::default(),
+            case_insensitive_keywords: false,
+            parser_backtracking: false,
+            parser_lookahead: None,
             shadowed_declarations: BTreeMap::new(),
             parameterized_rules: Default::default(),
             final_rules: Default::default(),

@@ -1,0 +1,96 @@
+--- a/crates/intersect-kerml/semantics/kerml-validation.rcore
++++ b/crates/intersect-kerml/semantics/kerml-validation.rcore
+@@ -48,6 +48,7 @@
+ bind validate k.Unioning = unioning_rules;
+ bind validate k.Membership = type_owned_multiplicity;
+ bind validate k.Feature = feature_and_type_rules;
++bind validate k.MetadataFeature = metadata_feature_types;
+ bind validate k.FeatureChaining = feature_chaining_rules;
+ bind validate k.ReferenceSubsetting = feature_owned_reference_subsetting;
+ bind validate k.CrossSubsetting = cross_subsetting_rules;
+@@ -1717,7 +1718,6 @@
+       error("validateFeatureHasType_", "Features must have at least one type", "type",
+         "KerML.checkFeature.INVALID_FEATURE_HAS_TYPE")))
+     .concat(association_end_types(f))
+-    .concat(metadata_feature_types(f))
+     .concat(b4_feature_rules(f));
+ 
+ // Whether FeatureUtil.getAllTypesOf is not empty: an owned typing, or, for a
+@@ -1749,19 +1749,16 @@
+     }
+   };
+ 
+-fn metadata_feature_types(f:k.Feature)->Sequence<Issue> =
+-  match f {
+-    m: k.MetadataFeature => {
+-      let types = feature_types(m);
+-      when(types.filter(|t| oclIsKindOf::<k.Metaclass>(t)).size() != 1,
+-          error("validateMetadataFeatureMetadata", "Must have exactly one metaclass", "",
+-            "KerML.checkMetadataFeature.INVALID_METADATA_FEATURE_METACLASS"))
+-        .concat(when(types.exists(|t| t.isAbstract),
+-          error("validateMetadataFeatureMetadataNotAbstract", "Must have a concrete type", "",
+-            "KerML.checkMetadataFeature.INVALID_METADATA_FEATURE_METACLASS_NOT_ABSTRACT")))
+-    },
+-    _ => no_issues()
+-  };
++fn metadata_feature_types(m:k.MetadataFeature)->Sequence<Issue> {
++  // Only admitted types can supply an abstract flag or a metaclass here.
++  let types = feature_types_from(m, true);
++  when(types.filter(|t| oclIsKindOf::<k.Metaclass>(t)).size() != 1,
++      error("validateMetadataFeatureMetadata", "Must have exactly one metaclass", "",
++        "KerML.checkMetadataFeature.INVALID_METADATA_FEATURE_METACLASS"))
++    .concat(when(types.exists(|t| t.isAbstract),
++      error("validateMetadataFeatureMetadataNotAbstract", "Must have a concrete type", "",
++        "KerML.checkMetadataFeature.INVALID_METADATA_FEATURE_METACLASS_NOT_ABSTRACT")))
++}
+ 
+ // Feature::type (FeatureAdapter.getAllTypes): the types of the owned
+ // typings, then the types of the typing features (the original feature of a
+@@ -1771,30 +1768,39 @@
+ // feature visited once along a path; then each type that another type
+ // specializes is removed, from the last (removeRedundantTypes). Implicit
+ // typings (expression results, variants) are not added.
+-fn feature_types(f:k.Feature)->Sequence<k.Type> {
+-  let types = Sequence(raw_types(f, no_feature_list()).distinct());
++fn feature_types(f:k.Feature)->Sequence<k.Type> =
++  feature_types_from(f, false);
++
++fn feature_types_from(f:k.Feature, known_only:Bool)->Sequence<k.Type> {
++  let types = Sequence(raw_types(f, no_feature_list(), known_only).distinct());
+   without_redundant(types, types.size() - 1)
+ }
+ 
+-fn raw_types(f:k.Feature, visited:Sequence<k.Feature>)->Sequence<k.Type> {
++fn raw_types(f:k.Feature, visited:Sequence<k.Feature>, known_only:Bool)->Sequence<k.Type> {
+   let seen = visited.concat(Sequence([f]));
+-  let owned = Sequence(contents::<k.FeatureTyping>(f).filter(|x| specific_is(x, f)).map(|x| general_of(x)));
++  let owned = Sequence(contents::<k.FeatureTyping>(f).filter(|x| specific_is(x, f))
++    .map(|x| general_of(x)).reject(|t| known_only && isUnresolved(t)));
+   if conjugated(f) {
+     owned.concat(Sequence(contents::<k.Conjugation>(f).flatMap(|c| match asType::<k.Feature>(c.originalType) {
+-      Some(g) => if seen.contains(g) { no_types_list() } else { raw_types(g, seen) },
++      Some(g) => if seen.contains(g) { no_types_list() } else { raw_types(g, seen, known_only) },
+       None => no_types_list()
+     })))
+   } else {
+-    owned.concat(Sequence(typing_features(f).reject(|g| seen.contains(g)).flatMap(|g| raw_types(g, seen))))
++    let explicit = explicit_generals(f).reject(|t| known_only && isUnresolved(t));
++    let inherited = typing_features_from(f, explicit).reject(|g| seen.contains(g));
++    owned.concat(Sequence(inherited.flatMap(|g| raw_types(g, seen, known_only))))
+   }
+ }
+ 
+-fn typing_features(f:k.Feature)->Sequence<k.Feature> {
++fn typing_features(f:k.Feature)->Sequence<k.Feature> =
++  typing_features_from(f, explicit_generals(f));
++
++fn typing_features_from(f:k.Feature, explicit:Sequence<k.Type>)->Sequence<k.Feature> {
+   let subsetted = Sequence(contents::<k.Subsetting>(f)
+     .filter(|s| specific_is(s, f) && !oclIsKindOf::<k.CrossSubsetting>(s))
+     .map(|s| subsetted_of(s)));
+   let computed = computed_redefined(f);
+-  let fallback = library_general(f, explicit_generals(f).concat(computed.selectByKind::<k.Type>()))
++  let fallback = library_general(f, explicit.concat(computed.selectByKind::<k.Type>()))
+     .selectByKind::<k.Feature>();
+   let features = subsetted.concat(computed).concat(fallback);
+   features.concat(last_chained(f).selectByKind::<k.Feature>().reject(|g| features.contains(g)))

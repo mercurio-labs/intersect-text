@@ -257,6 +257,9 @@ fn inherited_terminal_failure_retains_the_exact_producer_revision_and_owned_span
 fn legacy_archive_failure_does_not_serialize_native_metadata_through_debug_messages() {
     let source = source("memory:archive-invalid.xtext", "grammar broken ???");
     let input = request(vec![source.clone()], &source);
+    let authored =
+        intersect_text::grammar::syntax::parse(&source, SourceLimits::default()).unwrap_err();
+    assert_eq!((authored.start, authored.end), (15, 16));
     let request = json!({"method":"package/export","inference":input,"metadata":{"package_id":"diag.origin","release":"1","display_name":"Diagnostic","description":""}});
     let error = intersect_web::dispatch(&request.to_string()).unwrap_err();
     assert_eq!(

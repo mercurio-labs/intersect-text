@@ -1,0 +1,804 @@
+[
+  {
+    "grammar": "audit.LeadingCalledKeyword.xtext",
+    "source": "grammar audit.LeadingCalledKeyword with org.eclipse.xtext.common.Terminals\ngenerate sample \"urn:audit:LeadingCalledKeyword\"\nModel: 'root' item=Choice 'end';\nChoice: Default | Native | Custom;\nDefault: =>'key' '=' value=ID;\nNative: name=Path '=' value=ID;\nPath: (ID | 'key') ('.' ID)*;\nCustom: '(' value=ID ')';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root key = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledKeyword#//Default"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Default",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key.foo = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledKeyword#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Native",
+            "values": {
+              "value": "a",
+              "name": "key.foo"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a = b end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledKeyword#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Native",
+            "values": {
+              "value": "b",
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (a) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledKeyword#//Custom"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Custom",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root key /* comment */ = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledKeyword#//Default"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Default",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root key = end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root key : a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledKeyword#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.LeadingCalledFirst.xtext",
+    "source": "grammar audit.LeadingCalledFirst with org.eclipse.xtext.common.Terminals\ngenerate sample \"urn:audit:LeadingCalledFirst\"\nModel: 'root' item=Choice 'end';\nChoice: Default | Native | Custom;\nDefault: ->'key' '=' value=ID;\nNative: name=Path '=' value=ID;\nPath: (ID | 'key') ('.' ID)*;\nCustom: '(' value=ID ')';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root key = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledFirst#//Default"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Default",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key.foo = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledFirst#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Native",
+            "values": {
+              "value": "a",
+              "name": "key.foo"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a = b end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledFirst#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Native",
+            "values": {
+              "value": "b",
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (a) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledFirst#//Custom"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Custom",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root key /* comment */ = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledFirst#//Default"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Default",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root key = end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root key : a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledFirst#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.LeadingCalledAlias.xtext",
+    "source": "grammar audit.LeadingCalledAlias with org.eclipse.xtext.common.Terminals\ngenerate sample \"urn:audit:LeadingCalledAlias\"\nModel: 'root' item=Choice 'end';\nChoice: Alias | Native | Custom;\nAlias: Default;\nDefault: =>'key' '=' value=ID;\nNative: name=Path '=' value=ID;\nPath: (ID | 'key') ('.' ID)*;\nCustom: '(' value=ID ')';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root key = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledAlias#//Default"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Default",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key.foo = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledAlias#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Native",
+            "values": {
+              "name": "key.foo",
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a = b end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledAlias#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Native",
+            "values": {
+              "name": "a",
+              "value": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (a) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledAlias#//Custom"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Custom",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root key /* comment */ = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledAlias#//Default"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Default",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root key = end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root key : a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledAlias#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.LeadingCalledDistinctTails.xtext",
+    "source": "grammar audit.LeadingCalledDistinctTails with org.eclipse.xtext.common.Terminals\ngenerate sample \"urn:audit:LeadingCalledDistinctTails\"\nModel: 'root' item=Choice 'end';\nChoice: Default | Native | Custom;\nDefault: =>'key' ':' value=ID;\nNative: name=Path '=' value=ID;\nPath: (ID | 'key') ('.' ID)*;\nCustom: '(' value=ID ')';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root key = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledDistinctTails#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Native",
+            "values": {
+              "value": "a",
+              "name": "key"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key.foo = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledDistinctTails#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Native",
+            "values": {
+              "value": "a",
+              "name": "key.foo"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root a = b end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledDistinctTails#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Native",
+            "values": {
+              "value": "b",
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (a) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledDistinctTails#//Custom"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Custom",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root key /* comment */ = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledDistinctTails#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Native",
+            "values": {
+              "value": "a",
+              "name": "key"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root key = end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledDistinctTails#//Native"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Native",
+            "values": {
+              "value": null,
+              "name": "key"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at 'end'",
+            "utf16_start": 11,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root key : a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:LeadingCalledDistinctTails#//Default"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:LeadingCalledDistinctTails#//Default",
+            "values": {
+              "value": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

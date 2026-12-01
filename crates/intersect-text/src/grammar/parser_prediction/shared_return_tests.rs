@@ -546,9 +546,13 @@ fn persistent_shared_returns_node_push_materialization_and_ceiling_bound_are_pre
     assert_eq!(work, checkpoint);
     let mut cache = None;
     assert!(
-        SharedReturns::seed(&[0; crate::grammar::MAX_CALL_DEPTH + 1], &mut cache, &mut work)
-            .unwrap_err()
-            .contains("depth")
+        SharedReturns::seed(
+            &[0; crate::grammar::MAX_CALL_DEPTH + 1],
+            &mut cache,
+            &mut work
+        )
+        .unwrap_err()
+        .contains("depth")
     );
     assert!(cache.is_none());
 }
@@ -686,6 +690,7 @@ fn persistent_shared_worker<R: super::shared_returns::Returns>(
                 decision,
                 recursive_first: program.recursive_decisions.contains("rule/Entry/choice"),
                 boundary: None,
+                scoped_predicate: None,
             },
             &mut input,
             &mut work,
@@ -818,7 +823,9 @@ fn persistent_shared_returns_actual_caller_exact_short_preconsumed_and_cancellat
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct CloneSingletonShared(super::shared_returns::SharedReturns);
 impl super::shared_returns::Returns for CloneSingletonShared {
-    type Visited = std::collections::BTreeSet<crate::grammar::parser_prediction::PredictionConfiguration<Self>>;
+    type Visited = std::collections::BTreeSet<
+        crate::grammar::parser_prediction::PredictionConfiguration<Self>,
+    >;
     const SHARED: bool = true;
     fn empty() -> Self {
         Self(super::shared_returns::SharedReturns::empty())
@@ -993,7 +1000,9 @@ fn shared_returns_singleton_move_exact_short_preconsumed_and_cancel_keep_origina
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct SingletonOnlyShared(CloneSingletonShared);
 impl super::shared_returns::Returns for SingletonOnlyShared {
-    type Visited = std::collections::BTreeSet<crate::grammar::parser_prediction::PredictionConfiguration<Self>>;
+    type Visited = std::collections::BTreeSet<
+        crate::grammar::parser_prediction::PredictionConfiguration<Self>,
+    >;
     const SHARED: bool = true;
     const MOVE_SINGLE_EDGE: bool = true;
     fn empty() -> Self {
@@ -1373,6 +1382,7 @@ fn borrowed_arena_worker(
                 decision,
                 recursive_first: program.recursive_decisions.contains("rule/Entry/choice"),
                 boundary: None,
+                scoped_predicate: None,
             },
             &mut input,
             &mut work,
@@ -1622,10 +1632,11 @@ fn shared_returns_borrowed_arena_actual_neutral_tail_exact_short_ambiguity_and_c
     for state in &mut program.states {
         for edge in &mut state.edges {
             if let Edge::Token(PredictionSymbol::Keyword(text), _) = edge
-                && text == "right" {
-                    *text = "left".into();
-                    changed += 1;
-                }
+                && text == "right"
+            {
+                *text = "left".into();
+                changed += 1;
+            }
         }
     }
     assert!(changed > 0);
@@ -1692,8 +1703,10 @@ fn shared_returns_borrowed_arena_source_hidden_verification_poison_and_deep_live
         let mut input = RuntimeSourceInput::new(&tokens);
         let mut setup = Some(100000);
         let mut scope = LiveCallerPrediction::new(active, &source, &mut setup)?;
-        let wrong_source =
-            intersect_model::definitions::bundle::SourceId::for_text("memory:foreign-borrowed-input", "x");
+        let wrong_source = intersect_model::definitions::bundle::SourceId::for_text(
+            "memory:foreign-borrowed-input",
+            "x",
+        );
         let mut work = if case == 5 {
             Some(super::shared_returns::arena::WORK_LIMIT + 1)
         } else if case == 6 {

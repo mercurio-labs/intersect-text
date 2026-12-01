@@ -117,7 +117,11 @@ fn borrowed_completed_entries_root_effects_mixed_flags_cycles_and_dangling_are_l
             path: "original".into(),
             target: 0,
         }]),
-        node(vec![Edge::Full { target: 0, stop: 0 }]),
+        node(vec![Edge::Full {
+            target: 0,
+            stop: 0,
+            scope: None,
+        }]),
         node(vec![Edge::Epsilon(0), token("x", 0)]),
         State {
             accepting: true,
@@ -264,6 +268,7 @@ fn borrowed_completed_entries_real_calls_follow_full_keys_and_witness_outcomes_m
         let p = ParserPrediction {
             call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
             allow_empty_choices: false,
+            ordered_guard_choices: false,
             states: graph,
             rules: BTreeMap::new(),
             decisions: BTreeMap::new(),
@@ -297,6 +302,7 @@ fn borrowed_completed_entries_real_calls_follow_full_keys_and_witness_outcomes_m
         let p = ParserPrediction {
             call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
             allow_empty_choices: false,
+            ordered_guard_choices: false,
             states: graph,
             rules: BTreeMap::new(),
             decisions: BTreeMap::new(),

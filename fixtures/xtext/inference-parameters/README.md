@@ -25,6 +25,21 @@ used name resolved to the first declaration. Resource entry uses false parameter
 values; named parameterized parser entry throws a missing-entry-method exception.
 Those observations must not be guessed from AST import or inferred structure.
 
+The [empty formal declaration observations](empty-formal-declarations-observations.json)
+compare 20 cases across inferred and imported metamodels, an inherited
+override, and rules that mix empty and Boolean formals. Xtext 2.38.0
+admits a declaration such as `Item<>` and emits a no-argument entry for the
+referenced rule. Intersect lowers the empty delimiters from the executable
+program, preserves them in the authored source, and keeps the rule callable
+without arguments. The shared native and WASM replay compares models and
+recovery against Xtext.
+
+The [qualified empty formal observations](qualified-empty-formals-observations.json)
+add 24 cases for an empty formal list on either side of an override. The ordinary
+and inference paths keep effective calls, `super`, and short and fully qualified
+ancestor calls distinct. The replay compares constructed and recovered models
+and exact diagnostics.
+
 Java is an independent verification oracle only. The verifier reuses the pinned
 fragment runtime pipeline, validates its immutable files/dependencies and JARs,
 and additionally pins parameter validation/evaluation source members. It neither

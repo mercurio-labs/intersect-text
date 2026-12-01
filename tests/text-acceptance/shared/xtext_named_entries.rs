@@ -69,6 +69,10 @@ pub(crate) fn check(language: &EntryLanguage, run: &Value) {
     }
 }
 pub fn original_named_matrix() {
+    original_named_matrix_with_profile(Profile::NativeV57);
+}
+
+pub fn original_named_matrix_with_profile(profile: Profile) {
     let cases: Value = serde_json::from_str(include_str!(
         "../../../fixtures/xtext/imported-parameters/cases.json"
     ))
@@ -78,6 +82,7 @@ pub fn original_named_matrix() {
     ))
     .unwrap();
     let mut counts = [0, 0];
+    let mut inventory_differences = Vec::new();
     for case in cases["cases"].as_array().unwrap() {
         let runs = observed["runs"]
             .as_array()
@@ -85,16 +90,34 @@ pub fn original_named_matrix() {
             .iter()
             .filter(|run| run["case"] == case["id"] && run["entry"] != "resource")
             .collect::<Vec<_>>();
-        if runs.is_empty() {
+        let generation = observed["generation"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["id"] == case["id"])
+            .unwrap();
+        if runs.is_empty() && (profile != Profile::NativeV82 || generation["stage"] != "compiled") {
             continue;
         }
-        let package = intersect_text::ordinary::compile(
-            super::imported_parameters::input(case),
-            Profile::NativeV57,
-        )
-        .unwrap();
+        let package =
+            intersect_text::ordinary::compile(super::imported_parameters::input(case), profile)
+                .unwrap();
         let language =
             EntryLanguage::prepare(&package, CompilationSourcePolicy::default()).unwrap();
+        if profile == Profile::NativeV82 {
+            let source = case["sources"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|source| source["id"] == case["entry"])
+                .unwrap();
+            let grammar = source["grammar"].as_str().unwrap();
+            let expected = entry_names(&generation["parser_entries"][grammar]);
+            let actual = ordinary_entry_names(&language);
+            if actual != expected {
+                inventory_differences.push(format!("{grammar}: {actual:?} != {expected:?}"));
+            }
+        }
         assert_eq!(
             serde_json::to_value(language.package()).unwrap(),
             serde_json::to_value(&package).unwrap()
@@ -105,7 +128,85 @@ pub fn original_named_matrix() {
         }
     }
     assert_eq!(counts, [6, 8]);
+    assert!(
+        inventory_differences.is_empty(),
+        "{}",
+        inventory_differences.join("\n")
+    );
 }
+
+fn entry_names(entries: &Value) -> Vec<&str> {
+    entries
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry.as_str().unwrap())
+        .collect()
+}
+
+fn ordinary_entry_names(language: &EntryLanguage) -> Vec<&str> {
+    language
+        .entries()
+        .keys()
+        .map(String::as_str)
+        .filter(|name| !name.contains("::"))
+        .collect()
+}
+
+pub fn entries_outside_the_default_call_graph() {
+    let cases: Value = serde_json::from_str(include_str!(
+        "../../../fixtures/xtext/imported-parameters/cases.json"
+    ))
+    .unwrap();
+    let observations: Vec<Value> = serde_json::from_str(include_str!(
+        "../../../fixtures/xtext/imported-parameters/entry-selection-observations.json"
+    ))
+    .unwrap();
+    assert_eq!(observations.len(), 8);
+    for observation in observations {
+        let mut case = cases["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|case| case["id"] == observation["base_case"])
+            .unwrap()
+            .clone();
+        if !observation["source"].is_null() {
+            case["sources"][0] = observation["source"].clone();
+        }
+        let package = intersect_text::ordinary::compile(
+            super::imported_parameters::input(&case),
+            Profile::NativeV82,
+        )
+        .unwrap();
+        let language =
+            EntryLanguage::prepare(&package, CompilationSourcePolicy::default()).unwrap();
+        assert_eq!(
+            ordinary_entry_names(&language),
+            entry_names(&observation["entries"]),
+            "{}",
+            case["sources"][0]["grammar"]
+        );
+        for run in observation["runs"].as_array().unwrap() {
+            if run["entry"] == "resource" {
+                let input = sources(run["text"].as_str().unwrap());
+                let evaluated = intersect_text::evaluate(&package, &input);
+                assert!(
+                    evaluated.diagnostics.is_empty(),
+                    "{:?}",
+                    evaluated.diagnostics
+                );
+                assert_eq!(
+                    super::fragment_runtime::model_projection(&package.schema, &evaluated),
+                    run["model"]
+                );
+            } else {
+                check(&language, run);
+            }
+        }
+    }
+}
+
 pub fn entry_contexts_and_returns() {
     let cases: Value = serde_json::from_str(include_str!(
         "../../../fixtures/xtext/parameter-entry-contexts/cases.json"

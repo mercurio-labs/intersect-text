@@ -1,0 +1,317 @@
+[
+  {
+    "grammar": "audit.AppliedOpaqueFragment.xtext",
+    "source": "grammar audit.AppliedOpaqueFragment hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' (Fields<true> | Fields<false> | text=Outer)*;\nfragment Fields<AsText> returns k::Model: <AsText> 'id' label+=ID | <!AsText> 'number' count+=INT;\nOuter returns ecore::EString: '[' ID ':' INT ']';\nID returns k::Opaque: DIGITS?;\nINT returns k::Opaque: DIGITS?;\nterminal DIGITS returns ecore::EString: ('+' | '-')? ('0'..'9' | '٠'..'٩' | '０'..'９' | '²' | 'Ⅳ' | '\\uD835' '\\uDFD9' | '\"' | '\\\\' | '\\t')+;\nterminal WS returns ecore::EString: ' '+;\n",
+    "metamodel": "applied-list.ecore",
+    "standard_ecore_genmodel": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id 7 number 7 id 7",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "7",
+                "7"
+              ],
+              "count": [
+                7
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number ١٢ id ０１ [7:9]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "０１"
+              ],
+              "count": [
+                12
+              ],
+              "text": "[7:9]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id number 3",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null
+              ],
+              "count": [
+                3
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number id 4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "4"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "root id",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "root number 2147483648 id 6",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "6"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 12,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "root id ² number ² id 9",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "²",
+                "9"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"²\"",
+            "utf16_start": 17,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "root number -2147483649 id number 3",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null
+              ],
+              "count": [
+                3
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"-2147483649\"",
+            "utf16_start": 12,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "root id @ number 2",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                null
+              ],
+              "count": [
+                2
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '@'",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root number \" id 8",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "8"
+              ],
+              "count": [],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"\"\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root [ : ] id 2",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "2"
+              ],
+              "count": [],
+              "text": "[ : ]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number 3 id 7 tail",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": [
+                "7"
+              ],
+              "count": [
+                3
+              ],
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character 't'",
+            "utf16_start": 19,
+            "utf16_end": 20
+          },
+          {
+            "message": "no viable alternative at character 'a'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          },
+          {
+            "message": "mismatched character 'l' expecting 'd'",
+            "utf16_start": 21,
+            "utf16_end": 23
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  }
+]

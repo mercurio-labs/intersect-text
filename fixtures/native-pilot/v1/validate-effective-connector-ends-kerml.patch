@@ -1,0 +1,28 @@
+--- a/crates/intersect-kerml/semantics/kerml-validation.rcore
++++ b/crates/intersect-kerml/semantics/kerml-validation.rcore
+@@ -2705,20 +2705,15 @@
+       "KerML.checkConnector.INVALID_CONNECTOR_BINARY_SPECIALIZATION")
+   };
+ 
+-// checkConnector, validateConnectorRelatedFeatures, and checkBindingConnector,
+-// validateBindingConnectorIsBinary. The related features are the ends'
+-// referenced features (owned reference subsettings); they are only counted
+-// for a connector without explicit generals whose end features are its owned
+-// ends: two owned ends (redefining a binary default's), or another number
+-// for a connector whose default has no ends (not a flow or binding
+-// connector). Successions are skipped (a succession usage's ends take their
+-// references implicitly).
++// Related features are the reference subsettings of effective connector ends.
++// An explicit connector type can supply ends, but a typed connector without
++// related features still needs the same cardinality check.
+ fn connector_rules(t:k.Type)->Sequence<Issue> =
+   match t {
+     _: k.Succession => no_issues(),
+     _: k.SuccessionAsUsage => no_issues(),
+-    c: k.Connector => if explicit_generals(c).notEmpty() { no_issues() } else {
+-      let ends = Sequence(owned_features(c).filter(|x| x.isEnd));
++    c: k.Connector => {
++      let ends = all_ends(c, 0);
+       let related = ends.filter(|e| contents::<k.ReferenceSubsetting>(e).notEmpty()).size();
+       let known = ends.size() == 2 || !binary_default_connector(c);
+       when(known && !c.isAbstract && related < 2,

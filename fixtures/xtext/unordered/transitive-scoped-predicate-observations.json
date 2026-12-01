@@ -1,0 +1,772 @@
+[
+  {
+    "grammar": "audit.ScopedRequiredUnorderedOperand.xtext",
+    "source": "grammar audit.ScopedRequiredUnorderedOperand with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedRequiredUnorderedOperand\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'c' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | =>('a' {Long} =>Prefix? Tail);\nPrefix: 'p';\nTail hidden(WS): ('b' & 'd') 'c'?;\n\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [],
+    "generation_error": "Cannot use unordered groups in syntactic predicates.",
+    "pinned_intersect_admission_error": "Unordered groups cannot occur within syntax predicates"
+  },
+  {
+    "grammar": "audit.ScopedOptionalUnorderedOperand.xtext",
+    "source": "grammar audit.ScopedOptionalUnorderedOperand with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedOptionalUnorderedOperand\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'c' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | =>('a' {Long} =>Prefix? Tail);\nPrefix: 'p';\nTail hidden(WS): ('b' & 'd'?) 'c'?;\n\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [],
+    "generation_error": "Cannot use unordered groups in syntactic predicates.",
+    "pinned_intersect_admission_error": "Unordered groups cannot occur within syntax predicates"
+  },
+  {
+    "grammar": "audit.ScopedRequiredUnorderedOperandFirst.xtext",
+    "source": "grammar audit.ScopedRequiredUnorderedOperandFirst with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedRequiredUnorderedOperand\"\nModel: 'root' element=Element 'end';\nElement: ->Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'c' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | ->('a' {Long} ->Prefix? Tail);\nPrefix: 'p';\nTail hidden(WS): ('b' & 'd') 'c'?;\n\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root take a c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b d c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a d b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "rule ruleTail failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getTailAccess().getUnorderedGroup_0())}?",
+            "utf16_start": 14,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "root take a b d c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a d b c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a p d b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a d b c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b /* visible */d c k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "rule ruleTail failed predicate: {getUnorderedGroupHelper().canLeave(grammarAccess.getTailAccess().getUnorderedGroup_0())}?",
+            "utf16_start": 15,
+            "utf16_end": 28
+          }
+        ]
+      },
+      {
+        "text": "root take a b d /* gap */ c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b d /* gap */ c c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'c' expecting 'ok'",
+            "utf16_start": 28,
+            "utf16_end": 29
+          }
+        ]
+      },
+      {
+        "text": "root right z other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedRequiredUnorderedOperand#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedRequiredUnorderedOperand#//Right",
+            "values": {
+              "name": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ScopedOptionalUnorderedOperandFirst.xtext",
+    "source": "grammar audit.ScopedOptionalUnorderedOperandFirst with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedOptionalUnorderedOperand\"\nModel: 'root' element=Element 'end';\nElement: ->Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'c' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | ->('a' {Long} ->Prefix? Tail);\nPrefix: 'p';\nTail hidden(WS): ('b' & 'd'?) 'c'?;\n\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root take a c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b d c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a d b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b d c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a d b c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a p d b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a d b c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b /* visible */d c k ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'd' expecting 'k'",
+            "utf16_start": 28,
+            "utf16_end": 29
+          }
+        ]
+      },
+      {
+        "text": "root take a b d /* gap */ c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b d /* gap */ c c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'c' expecting 'ok'",
+            "utf16_start": 28,
+            "utf16_end": 29
+          }
+        ]
+      },
+      {
+        "text": "root right z other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedOptionalUnorderedOperand#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedOptionalUnorderedOperand#//Right",
+            "values": {
+              "name": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

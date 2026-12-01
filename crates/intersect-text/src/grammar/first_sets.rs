@@ -16,6 +16,7 @@ mod resolved_call;
 enum Frame<'a, S: Symbols = BTreeSet<String>> {
     Visit(&'a Expr, usize, usize),
     Cardinality(char),
+    PredicateBoundary,
     CompletedCallReturn {
         rule: &'a super::Rule,
     },
@@ -37,9 +38,9 @@ pub(super) fn analyze(
     expr: &Expr,
     grammar: &Grammar,
     depth: usize,
-    remaining: usize,
+    mut remaining: usize,
 ) -> Result<Summary, String> {
-    analyze_impl(expr, grammar, depth, remaining, None)
+    analyze_with_remaining(expr, grammar, depth, &mut remaining)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -52,10 +53,19 @@ pub(super) fn analyze_occurrence(
     expr: &Expr,
     grammar: &Grammar,
     depth: usize,
-    remaining: usize,
+    mut remaining: usize,
+) -> Result<(Summary, OccurrenceFacts), String> {
+    analyze_occurrence_with_remaining(expr, grammar, depth, &mut remaining)
+}
+
+pub(super) fn analyze_occurrence_with_remaining(
+    expr: &Expr,
+    grammar: &Grammar,
+    depth: usize,
+    remaining: &mut usize,
 ) -> Result<(Summary, OccurrenceFacts), String> {
     let mut facts = OccurrenceFacts::default();
-    let result = analyze_impl(expr, grammar, depth, remaining, Some(&mut facts))?;
+    let result = analyze_shared(expr, grammar, depth, remaining, Some(&mut facts), None)?;
     Ok((result, facts))
 }
 
@@ -66,6 +76,22 @@ pub(super) fn analyze_with_remaining(
     remaining: &mut usize,
 ) -> Result<Summary, String> {
     analyze_shared(expr, grammar, depth, remaining, None, None)
+}
+
+pub(super) fn analyze_predicate(
+    expr: &Expr,
+    grammar: &Grammar,
+    remaining: &mut usize,
+) -> Result<Summary, String> {
+    analyze_shared_with_completed::<BTreeSet<String>>(
+        expr,
+        grammar,
+        0,
+        remaining,
+        None,
+        None,
+        (None, None, true),
+    )
 }
 
 #[cfg(test)]
@@ -83,7 +109,7 @@ pub(super) fn analyze_with_remaining_observed(
         remaining,
         None,
         None,
-        (None, Some(observation)),
+        (None, Some(observation), false),
     )
 }
 
@@ -149,7 +175,7 @@ pub(in crate::grammar) fn analyze_with_storage_observed<'g, S: Symbols>(
         remaining,
         None,
         None,
-        (Some(&mut *completed), observation),
+        (Some(&mut *completed), observation, false),
     );
     if result.is_err() {
         completed.fail();
@@ -171,18 +197,8 @@ pub(in crate::grammar) fn analyze_remaining_storage<S: Symbols>(
         remaining,
         None,
         None,
-        (None, observation),
+        (None, observation, false),
     )
-}
-
-fn analyze_impl(
-    expr: &Expr,
-    grammar: &Grammar,
-    depth: usize,
-    mut remaining: usize,
-    facts: Option<&mut OccurrenceFacts>,
-) -> Result<Summary, String> {
-    analyze_shared(expr, grammar, depth, &mut remaining, facts, None)
 }
 
 fn analyze_shared<'g>(
@@ -200,7 +216,7 @@ fn analyze_shared<'g>(
         remaining,
         facts,
         capture,
-        (None, None),
+        (None, None, false),
     )
 }
 
@@ -211,9 +227,10 @@ fn analyze_shared_with_completed<'a, 'g: 'a, S: Symbols>(
     remaining: &mut usize,
     mut facts: Option<&mut OccurrenceFacts>,
     mut capture: Option<&mut prefix_capture::Capture<'a>>,
-    (mut completed, observation): (
+    (mut completed, observation, predicate): (
         Option<&mut completed_reuse::Storage<'g, S>>,
         Option<&PredictionObservation>,
+        bool,
     ),
 ) -> Result<Summary<S>, String> {
     let mut frames = vec![Frame::Visit(expr, depth, 0)];
@@ -246,17 +263,45 @@ fn analyze_shared_with_completed<'a, 'g: 'a, S: Symbols>(
                     capture.visit(calls);
                 }
                 frames.push(Frame::Cardinality(expr.cardinality));
+                if predicate
+                    && match &expr.kind {
+                        Kind::Assign { .. }
+                        | Kind::BooleanAssign { .. }
+                        | Kind::SyntacticPredicate(_) => true,
+                        Kind::Sequence(items) => items.len() != 1,
+                        _ => false,
+                    }
+                {
+                    frames.push(Frame::PredicateBoundary);
+                }
                 match &expr.kind {
                     Kind::Action(_) | Kind::Capture { .. } => result = Some((S::default(), true)),
-                    Kind::Literal(text) => {
-                        result = Some((S::terminal(|| format!("literal:{text}")), false))
+                    Kind::Literal(text) | Kind::KeywordReference { text, .. } => {
+                        result = Some((S::terminal(|| grammar.keyword_first(text)), false))
+                    }
+                    Kind::UnitLiteral(units) | Kind::UnitKeywordReference { units, .. } => {
+                        result = Some((
+                            S::terminal(|| {
+                                super::unit_keyword_first(grammar.unit_keyword_spelling(units))
+                            }),
+                            false,
+                        ))
                     }
                     Kind::Reference(_) => {
                         result = Some((S::terminal(|| "terminal:ID".into()), false))
                     }
-                    Kind::Call(name) => {
+                    Kind::Call(name) | Kind::ScalarReference { rule: name, .. } => {
                         if let Some(resolved) = resolved_call::lookup(grammar, name) {
                             let rule = resolved.rule();
+                            if predicate
+                                && grammar.profile == super::Profile::NativeV82
+                                && matches!(&rule.body.kind, Kind::Alternative(arms) if arms.is_empty())
+                            {
+                                return Err(
+                                    "A called parser rule has an empty body after guard specialization"
+                                        .into(),
+                                );
+                            }
                             if let Some(facts) = facts.as_deref_mut() {
                                 facts.explicit_prefix_hidden_policy |= rule.hidden.is_some();
                             }
@@ -303,60 +348,13 @@ fn analyze_shared_with_completed<'a, 'g: 'a, S: Symbols>(
                             }
                             frames.push(Frame::Visit(&rule.body, 0, calls + 1));
                         } else {
+                            if matches!(&expr.kind, Kind::ScalarReference { .. })
+                                && !grammar.has_terminal_reference_spelling(name)
+                            {
+                                return Err("Unknown datatype reference rule".into());
+                            }
                             result = Some((S::terminal(|| format!("terminal:{name}")), false));
                         }
-                    }
-                    Kind::ScalarReference { rule, .. } => {
-                        let name = rule.as_str();
-                        let resolved = resolved_call::lookup(grammar, rule)
-                            .ok_or("Unknown datatype reference rule")?;
-                        let rule = resolved.rule();
-                        if let Some(facts) = facts.as_deref_mut() {
-                            facts.explicit_prefix_hidden_policy |= rule.hidden.is_some();
-                        }
-                        if let Some(completed) = completed.as_deref_mut() {
-                            match match observation {
-                                Some(observer) => {
-                                    completed.enter_observed(resolved, calls, remaining, observer)
-                                }
-                                None => completed.enter(resolved, calls, remaining),
-                            }? {
-                                completed_reuse::Call::Hit(summary) => {
-                                    result = Some(summary);
-                                    continue;
-                                }
-                                completed_reuse::Call::Entered => {
-                                    match observation {
-                                        Some(observer) => completed.return_frame_observed(
-                                            &mut frames,
-                                            &mut completed_frame_capacity,
-                                            remaining,
-                                            observer,
-                                        )?,
-                                        None => completed.return_frame(
-                                            &mut frames,
-                                            &mut completed_frame_capacity,
-                                            remaining,
-                                        )?,
-                                    }
-                                    frames.push(Frame::CompletedCallReturn { rule });
-                                }
-                                completed_reuse::Call::Uncached => {
-                                    completed.uncached_frame(
-                                        &mut frames,
-                                        &mut completed_frame_capacity,
-                                        remaining,
-                                        observation,
-                                    )?;
-                                }
-                                completed_reuse::Call::Fallback => {}
-                            }
-                        }
-                        if capture.is_some() {
-                            prefix_capture::retain_source_frame(&mut frames, remaining)?;
-                            frames.push(Frame::SourceCallReturn { name, rule });
-                        }
-                        frames.push(Frame::Visit(&rule.body, 0, calls + 1));
                     }
                     Kind::Assign { value, .. }
                     | Kind::BooleanAssign { value, .. }
@@ -410,6 +408,12 @@ fn analyze_shared_with_completed<'a, 'g: 'a, S: Symbols>(
                         .ok_or("Nullability projection cannot capture full FIRST symbols")?,
                     remaining,
                 )?;
+            }
+            Frame::PredicateBoundary => {
+                // A required assignment, group or full predicate contributes its own tokens.
+                // Only its authored cardinality can expose the next member
+                // to an enclosing first-token predicate.
+                result.as_mut().ok_or("Missing predicate FIRST result")?.1 = false;
             }
             Frame::Cardinality(cardinality) => {
                 let (tokens, nullable) = result.take().ok_or("Missing FIRST result")?;

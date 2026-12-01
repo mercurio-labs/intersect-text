@@ -1,0 +1,1187 @@
+[
+  {
+    "grammar": "audit.RecursiveParameterValues.xtext",
+    "source": "grammar audit.RecursiveParameterValues with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.RecursiveParameterValues\"\nModel: 'root' node=Node<true> 'end';\nNode<P>: '(' (<P> word=ID | <!P> quoted=STRING) child=Node<!P>? ')';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root (word) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Model",
+            "values": {
+              "node": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": "word",
+              "quoted": null,
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (word (\"quoted\")) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Model",
+            "values": {
+              "node": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": "word",
+              "quoted": null,
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": null,
+              "quoted": "quoted",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (name (\"s\" (word))) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Model",
+            "values": {
+              "node": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": "name",
+              "quoted": null,
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": null,
+              "quoted": "s",
+              "child": {
+                "object": 3,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": "word",
+              "quoted": null,
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (word (bad)) end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Model",
+            "values": {
+              "node": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": "word",
+              "quoted": null,
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'bad' expecting RULE_STRING",
+            "utf16_start": 12,
+            "utf16_end": 15
+          },
+          {
+            "message": "extraneous input ')' expecting 'end'",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "root (\"str\") end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Model",
+            "values": {
+              "node": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '\"str\"' expecting RULE_ID",
+            "utf16_start": 6,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "root (word end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Model",
+            "values": {
+              "node": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": "word",
+              "quoted": null,
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ')' at 'end'",
+            "utf16_start": 11,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root (word) next",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Model",
+            "values": {
+              "node": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": "word",
+              "quoted": null,
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'next' expecting 'end'",
+            "utf16_start": 12,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "root (word ((\"str\"))) end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Model",
+            "values": {
+              "node": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": "word",
+              "quoted": null,
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterValues#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterValues#//Node",
+            "values": {
+              "word": null,
+              "quoted": "str",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '(' expecting RULE_STRING",
+            "utf16_start": 12,
+            "utf16_end": 13
+          },
+          {
+            "message": "extraneous input ')' expecting 'end'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.RecursiveParameterChoice.xtext",
+    "source": "grammar audit.RecursiveParameterChoice with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.RecursiveParameterChoice\"\nModel: ('pick' selected=Node<true> 'done' | 'pick' selected=Node<false> 'stop');\nNode<P>: {Node} 'open' (<P> 'a' | <!P> 'b') child=Node<!P>? 'close';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "pick open a close done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open b close stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open a open b close close done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open b open a close close stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open a close stop",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'stop' expecting 'done'",
+            "utf16_start": 18,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "pick open b close done",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'done' expecting 'stop'",
+            "utf16_start": 18,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "pick open a open a close close done",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'a' expecting 'b'",
+            "utf16_start": 17,
+            "utf16_end": 18
+          },
+          {
+            "message": "extraneous input 'close' expecting 'done'",
+            "utf16_start": 25,
+            "utf16_end": 30
+          }
+        ]
+      },
+      {
+        "text": "pick open a begin close done",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'begin' expecting 'close'",
+            "utf16_start": 12,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "pick open a",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'close'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "pick open b open a open b close close close stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": {
+                "object": 3,
+                "class": "urn:audit.RecursiveParameterChoice#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoice#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.RecursiveParameterChoiceK2.xtext",
+    "source": "grammar audit.RecursiveParameterChoiceK2 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.RecursiveParameterChoiceK2\"\nModel: ('pick' selected=Node<true> 'done' | 'pick' selected=Node<false> 'stop');\nNode<P>: {Node} 'open' (<P> 'a' | <!P> 'b') child=Node<!P>? 'close';\n",
+    "inference": true,
+    "compare_syntax_messages": false,
+    "replay_retained_sources": true,
+    "cases": [],
+    "parser_lookahead": 2,
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    },
+    "pinned_intersect_admission_error": "unreachable with parser lookahead"
+  },
+  {
+    "grammar": "audit.RecursiveParameterChoiceGuarded.xtext",
+    "source": "grammar audit.RecursiveParameterChoiceGuarded with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.RecursiveParameterChoiceGuarded\"\nModel: (=>('pick' selected=Node<true>) 'done' | 'pick' selected=Node<false> 'stop');\nNode<P>: {Node} 'open' (<P> 'a' | <!P> 'b') child=Node<!P>? 'close';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "pick open a close done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open b close stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open a open b close close done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open b open a close close stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open a close stop",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'stop' expecting 'done'",
+            "utf16_start": 18,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "pick open b close done",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'done' expecting 'stop'",
+            "utf16_start": 18,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "pick open a open a close close done",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'pick'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "pick open a begin close done",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'pick'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "pick open a",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'pick'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "pick open b open a open b close close close stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": {
+                "object": 3,
+                "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterChoiceGuarded#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.RecursiveParameterNullable.xtext",
+    "source": "grammar audit.RecursiveParameterNullable with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.RecursiveParameterNullable\"\nModel: {Model} 'root' node=Node<true> 'end';\nNode<P>: {Node} (<P> ('a' child=Node<!P>?)? | <!P> ('b' child=Node<!P>?)?);\n",
+    "inference": true,
+    "compare_syntax_messages": false,
+    "replay_retained_sources": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    },
+    "pinned_intersect_admission_error": "An optional parser body has an unguarded empty prediction path"
+  },
+  {
+    "grammar": "audit.RecursiveParameterNullableChoice.xtext",
+    "source": "grammar audit.RecursiveParameterNullableChoice with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.RecursiveParameterNullableChoice\"\nModel: {Model} 'root' (node=Node<true> 'end' | other=Node<false> 'tail');\nNode<P>: {Node} (<P> ('a' child=Node<!P>?)? | <!P> ('b' child=Node<!P>?)?);\n",
+    "inference": true,
+    "compare_syntax_messages": false,
+    "replay_retained_sources": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 201,
+      "message": "The following alternatives can never be matched: 2"
+    },
+    "pinned_intersect_admission_error": "An optional parser body has an unguarded empty prediction path"
+  },
+  {
+    "grammar": "audit.RecursiveParameterScoped.xtext",
+    "source": "grammar audit.RecursiveParameterScoped with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.RecursiveParameterScoped\"\nModel: (=>('pick' selected=Node<true>) 'done' | 'pick' selected=Node<false> 'stop');\nNode<P> hidden(WS): {Node} 'open' (<P> 'a' | <!P> 'b') child=Node<!P>? 'close';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "pick open a close done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open b close stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open a open b close close done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open b open a close close stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open a close stop",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'stop' expecting 'done'",
+            "utf16_start": 18,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "pick open b close done",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'done' expecting 'stop'",
+            "utf16_start": 18,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "pick open a open a close close done",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'pick'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "pick open a begin close done",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'pick'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "pick open a",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'pick'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "pick open b open a open b close close close stop",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": {
+                "object": 2,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": {
+                "object": 3,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open /* x */ a close done",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'pick'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "pick open a /* x */ open b close close done",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'pick'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "pick /* x */ open a close done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "pick open a close /* x */ done",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Model",
+            "values": {
+              "selected": {
+                "object": 1,
+                "class": "urn:audit.RecursiveParameterScoped#//Node"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveParameterScoped#//Node",
+            "values": {
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

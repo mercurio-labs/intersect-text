@@ -1,0 +1,444 @@
+[
+  {
+    "grammar": "audit.ScanRightRecursive.xtext",
+    "source": "grammar audit.ScanRightRecursive with org.eclipse.xtext.common.Terminals hidden()\ngenerate model \"urn:audit.ScanRightRecursive\"\nModel: value=VALUE;\nterminal VALUE: '@' ->STOP;\nterminal fragment STOP: 'z' | 'a' STOP;\n",
+    "inference": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 211,
+      "message": "[fatal] rule RULE_VALUE has non-LL(*) decision due to recursive rule invocations reachable from alts 1,2.  Resolve by left-factoring or using syntactic predicates or using backtrack=true option."
+    },
+    "pinned_intersect_admission_error": "Unsupported Terminal Until delimiter expression"
+  },
+  {
+    "grammar": "audit.ScanRightLoop.xtext",
+    "source": "grammar audit.ScanRightLoop with org.eclipse.xtext.common.Terminals hidden()\ngenerate model \"urn:audit.ScanRightLoop\"\nModel: value=VALUE;\nterminal VALUE: '@' ->STOP;\nterminal fragment STOP: 'a'* 'z';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "@z",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanRightLoop#//Model",
+            "values": {
+              "value": "@z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "@aaaz",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanRightLoop#//Model",
+            "values": {
+              "value": "@aaaz"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "@testza",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.ScanRightLoop#//Model",
+            "values": {
+              "value": "@testz"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'a' expecting EOF",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "@",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@' expecting RULE_VALUE",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      },
+      {
+        "text": "@aa",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting 'z'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.ScanRecursiveAfter.xtext",
+    "source": "grammar audit.ScanRecursiveAfter with org.eclipse.xtext.common.Terminals hidden()\ngenerate model \"urn:audit.ScanRecursiveAfter\"\nModel: value=VALUE;\nterminal VALUE: '@' ->'z' STOP?;\nterminal fragment STOP: 'a' STOP | 'b';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "@z",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanRecursiveAfter#//Model",
+            "values": {
+              "value": "@z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "@zaab",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanRecursiveAfter#//Model",
+            "values": {
+              "value": "@zaab"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "@zababa",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.ScanRecursiveAfter#//Model",
+            "values": {
+              "value": "@zab"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'aba' expecting EOF",
+            "utf16_start": 4,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "@za",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '<EOF>'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "@azaab",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanRecursiveAfter#//Model",
+            "values": {
+              "value": "@azaab"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.ScanSuffixRequired.xtext",
+    "source": "grammar audit.ScanSuffixRequired with org.eclipse.xtext.common.Terminals hidden()\ngenerate model \"urn:audit.ScanSuffixRequired\"\nModel: value=VALUE;\nterminal VALUE: '@' ->'z' STOP;\nterminal fragment STOP: 'a' STOP | 'b';\n",
+    "inference": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 206,
+      "message": "decision cannot predict what comes next due to recursion overflow to RULE_STOP from RULE_STOP"
+    },
+    "pinned_intersect_admission_error": "Lexical decision depends on a recursive terminal call"
+  },
+  {
+    "grammar": "audit.ScanSuffixRepeat.xtext",
+    "source": "grammar audit.ScanSuffixRepeat with org.eclipse.xtext.common.Terminals hidden()\ngenerate model \"urn:audit.ScanSuffixRepeat\"\nModel: value=VALUE;\nterminal VALUE: '@' ->'z' STOP*;\nterminal fragment STOP: 'a' STOP | 'b';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "@z",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixRepeat#//Model",
+            "values": {
+              "value": "@z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "@zaabbab",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixRepeat#//Model",
+            "values": {
+              "value": "@zaabbab"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "@zazaab",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character 'z'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          },
+          {
+            "message": "mismatched input 'aab' expecting RULE_VALUE",
+            "utf16_start": 4,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "@za",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '<EOF>'",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "@bz",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixRepeat#//Model",
+            "values": {
+              "value": "@bz"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.ScanSuffixRequiredEnd.xtext",
+    "source": "grammar audit.ScanSuffixRequiredEnd with org.eclipse.xtext.common.Terminals hidden()\ngenerate model \"urn:audit.ScanSuffixRequiredEnd\"\nModel: value=VALUE;\nterminal VALUE: '@' ->'z' STOP? '!';\nterminal fragment STOP: 'a' STOP | 'b';\n",
+    "inference": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 206,
+      "message": "decision cannot predict what comes next due to recursion overflow to RULE_STOP from RULE_STOP"
+    },
+    "pinned_intersect_admission_error": "Lexical decision depends on a recursive terminal call"
+  },
+  {
+    "grammar": "audit.ScanSuffixOverlapping.xtext",
+    "source": "grammar audit.ScanSuffixOverlapping with org.eclipse.xtext.common.Terminals hidden()\ngenerate model \"urn:audit.ScanSuffixOverlapping\"\nModel: value=VALUE;\nterminal VALUE: '@' ->'a' STOP?;\nterminal fragment STOP: 'a' STOP | 'b';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "@a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixOverlapping#//Model",
+            "values": {
+              "value": "@a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "@aaab",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixOverlapping#//Model",
+            "values": {
+              "value": "@aaab"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "@aababa",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixOverlapping#//Model",
+            "values": {
+              "value": "@aab"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'aba' expecting EOF",
+            "utf16_start": 4,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "@aaa",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '<EOF>'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "@zaab",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixOverlapping#//Model",
+            "values": {
+              "value": "@zaab"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.ScanSuffixBalanced.xtext",
+    "source": "grammar audit.ScanSuffixBalanced with org.eclipse.xtext.common.Terminals hidden()\ngenerate model \"urn:audit.ScanSuffixBalanced\"\nModel: value=VALUE;\nterminal VALUE: '@' ->'z' STOP?;\nterminal fragment STOP: '(' STOP ')' | 'b';\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "@z",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixBalanced#//Model",
+            "values": {
+              "value": "@z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "@z((b))",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixBalanced#//Model",
+            "values": {
+              "value": "@z((b))"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "@z(b",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting ')'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "@z(b))",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixBalanced#//Model",
+            "values": {
+              "value": "@z(b)"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input ')' expecting EOF",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "@zab",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.ScanSuffixBalanced#//Model",
+            "values": {
+              "value": "@z"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'ab' expecting EOF",
+            "utf16_start": 2,
+            "utf16_end": 4
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.ScanSuffixNested.xtext",
+    "source": "grammar audit.ScanSuffixNested with org.eclipse.xtext.common.Terminals hidden()\ngenerate model \"urn:audit.ScanSuffixNested\"\nModel: value=VALUE;\nterminal VALUE: '@' ->'z' (STOP? '!' | '!');\nterminal fragment STOP: 'a' STOP | 'b';\n",
+    "inference": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 206,
+      "message": "decision cannot predict what comes next due to recursion overflow to RULE_STOP from RULE_STOP"
+    },
+    "pinned_intersect_admission_error": "Lexical decision depends on a recursive terminal call"
+  }
+]

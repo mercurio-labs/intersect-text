@@ -1,0 +1,665 @@
+[
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.DotFontName.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2019 itemis AG and others.\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Zoey Gerrit Prigge (itemis AG) - initial API and implementation (bug #542663)\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotFontName hidden(OTHER_WS, SPACE)\n\nimport \"http://www.eclipse.org/gef/dot/internal/language/DotFontName\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\nFontName:\n\tPostScriptFontName | PangoFontName;\n\nPostScriptFontName:\n\talias=PostScriptAlias;\n\n/*\n * Due to a dangling NFA state, we cannot move the final family into a datatype rule.\n * This results in the case of multiple sequential spaces in the final family name to be unrecognized.\n * The grammar will still parse, however.\n */\nPangoFontName:\n\t=>(\n\t\t(families+=PangoFamily ',' )+\n\t\t\tfinalFamily+=(/* SPACE | */INT|NAME|PSALIAS|StyleOptionString)*\n\t\t\tfinalFamily+=(NAME|PSALIAS)\n\t\t| finalFamily+=(INT|NAME|PSALIAS|StyleOptionString)\n\t\t\tfinalFamily+=(/* SPACE | */INT|NAME|PSALIAS|StyleOptionString)*\n\t\t\tfinalFamily+=(NAME|PSALIAS)\n\t\t| finalFamily+=NAME\n\t)\n\t| =>(\n\t\t(families+=PangoFamily ',' )*\n\t\t\tfinalFamily+=(/* SPACE | */INT|NAME|PSALIAS|StyleOptionString)*\n\t\t\tfinalFamily+=(INT|NAME|PSALIAS)\n\t\t\tstyleOptionsList+=StyleOptionsElement*\n\t\t\t(styleOptionsList+=StyleOptionsElement|INT)\n\t)\n\t| {PangoFontName} =>(\n\t\t(families+=PangoFamily ',')*\n\t\t\tstyleOptionsList+=StyleOptionsElement*\n\t\t\tINT?\n\t);\n\nPangoFamily:\n\t(INT|NAME|PSALIAS|StyleOptionString|SPACE)*;\n\nStyleOptionsElement:\n\tStyleOption | VariantOption | WeightOption | StretchOption | GravityOption;\n\nStyleOption:\n\tstyle=Style;\n\nVariantOption:\n\tvariant=Variant;\n\nWeightOption:\n\tweight=Weight;\n\nStretchOption:\n\tstretch=Stretch;\n\nGravityOption:\n\tgravity=Gravity;\n\n/*\n * This grammar is case insensitive (including terminal symbols), hence lexing is done on a lowercase string!\n */\n\nStyle returns Style:\n\tSTYLE_KEY;\n\nterminal STYLE_KEY:\n\t\"roman\" | \"oblique\" | \"italic\";\n\nVariant returns Variant:\n\tVARIANT_KEY;\n\nterminal VARIANT_KEY:\n\t\"small-caps\";\n\nWeight returns Weight:\n\tWEIGHT_KEY;\n\nterminal WEIGHT_KEY:\n\t\"regular\" | \"thin\" | \"ultra-light\" | \"extra-light\" | \"light\" | \"semi-light\" | \"demi-light\"\n\t| \"book\" | \"medium\" | \"semi-bold\" | \"demi-bold\" | \"bold\" | \"ultra-bold\" | \"extra-bold\"\n\t| \"heavy\" | \"black\" | \"ultra-heavy\" | \"extra-heavy\" | \"ultra-black\" | \"extra-black\";\n\nStretch returns Stretch:\n\tSTRETCH_KEY;\n\nterminal STRETCH_KEY:\n\t\"ultra-condensed\" | \"extra-condensed\" | \"condensed\" | \"semi-condensed\"\n\t| \"semi-expanded\" | \"expanded\" | \"extra-expanded\" | \"ultra-expanded\";\n\nGravity returns Gravity:\n\tGRAVITY_KEY;\n\nterminal GRAVITY_KEY:\n\t\"not-rotated\" | \"south\" |\n\t\"upside-down\" | \"north\" |\n\t\"rotated-left\" | \"east\" |\n\t\"rotated-right\" | \"west\";\n\nPostScriptAlias returns PostScriptFontAlias:\n\tPSALIAS;\n\nterminal PSALIAS:\n\t\"avantgarde-book\" | \"avantgarde-bookoblique\" | \"avantgarde-demi\" | \"avantgarde-demioblique\" | \"bookman-demi\" | \"bookman-demiitalic\" |\n\t\"bookman-light\" | \"bookman-lightitalic\" | \"courier\" | \"courier-bold\" | \"courier-boldoblique\" | \"courier-oblique\" | \"helvetica\" |\n\t\"helvetica-bold\" | \"helvetica-boldoblique\" | \"helvetica-narrow\" | \"helvetica-narrow-bold\" | \"helvetica-narrow-boldoblique\" |\n\t\"helvetica-narrow-oblique\" | \"helvetica-oblique\" | \"newcenturyschlbk-bold\" | \"newcenturyschlbk-bolditalic\" | \"newcenturyschlbk-italic\" |\n\t\"newcenturyschlbk-roman\" | \"palatino-bold\" | \"palatino-bolditalic\" | \"palatino-italic\" | \"palatino-roman\" | \"symbol\" | \"times-bold\" |\n\t\"times-bolditalic\" | \"times-italic\" | \"times-roman\" | \"zapfchancery-mediumitalic\" | \"zapfdingbats\";\n\nStyleOptionString:\n\tSTYLE_KEY | VARIANT_KEY | WEIGHT_KEY | STRETCH_KEY | GRAVITY_KEY;\n\nterminal SPACE:\n\t(' ');\n\nterminal OTHER_WS:\n\t('\\t' | '\\r' | '\\n' | '\\f');\n\nterminal INT:\n\t(('0'..'9')+ ('.' ('0'..'9')*)? | '.' ('0'..'9')+) \"px\"?;\n\nterminal NAME:\n\t(!(SPACE | OTHER_WS | ','))+;\n",
+    "namespace": "http://www.eclipse.org/gef/dot/internal/language/DotFontName",
+    "metamodel": "DotFontName.ecore",
+    "inference": false,
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [],
+              "finalFamily": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "inter",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [],
+              "finalFamily": [
+                "inter"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "arial",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [],
+              "finalFamily": [
+                "arial"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Arial",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [],
+              "finalFamily": [
+                "Arial"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Helvetica",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [],
+              "finalFamily": [
+                "Helvetica"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "helvetica",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PostScriptFontName",
+            "values": {
+              "alias": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'helvetica' is invalid. java.lang.IllegalArgumentException: No enum constant org.eclipse.gef.dot.internal.language.fontname.PostScriptFontAlias.helvetica",
+            "utf16_start": 0,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "courier-bold",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PostScriptFontName",
+            "values": {
+              "alias": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'courier-bold' is invalid. java.lang.IllegalArgumentException: No enum constant org.eclipse.gef.dot.internal.language.fontname.PostScriptFontAlias.courier-bold",
+            "utf16_start": 0,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "arial 12",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [],
+              "finalFamily": [
+                "arial"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "arial bold",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption"
+                }
+              ],
+              "families": [],
+              "finalFamily": [
+                "arial"
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption",
+            "values": {
+              "weight": {
+                "name": "NORMAL",
+                "literal": "Regular",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'bold' is not a valid enumerator of 'Weight'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "arial bold 12",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption"
+                }
+              ],
+              "families": [],
+              "finalFamily": [
+                "arial"
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption",
+            "values": {
+              "weight": {
+                "name": "NORMAL",
+                "literal": "Regular",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'bold' is not a valid enumerator of 'Weight'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "arial small-caps north",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//VariantOption"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//GravityOption"
+                }
+              ],
+              "families": [],
+              "finalFamily": [
+                "arial"
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//VariantOption",
+            "values": {
+              "variant": {
+                "name": "NORMAL",
+                "literal": "",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//GravityOption",
+            "values": {
+              "gravity": {
+                "name": "SOUTH",
+                "literal": "Not-Rotated",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'small-caps' is not a valid enumerator of 'Variant'",
+            "utf16_start": 6,
+            "utf16_end": 16
+          },
+          {
+            "message": "The value 'north' is not a valid enumerator of 'Gravity'",
+            "utf16_start": 17,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "arial, serif",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [
+                "arial"
+              ],
+              "finalFamily": [
+                "serif"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "arial, serif bold 12",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption"
+                }
+              ],
+              "families": [
+                "arial"
+              ],
+              "finalFamily": [
+                "serif"
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption",
+            "values": {
+              "weight": {
+                "name": "NORMAL",
+                "literal": "Regular",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'bold' is not a valid enumerator of 'Weight'",
+            "utf16_start": 13,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "arial, times-roman",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [
+                "arial"
+              ],
+              "finalFamily": [
+                "times-roman"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "bold",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption"
+                }
+              ],
+              "families": [],
+              "finalFamily": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption",
+            "values": {
+              "weight": {
+                "name": "NORMAL",
+                "literal": "Regular",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'bold' is not a valid enumerator of 'Weight'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "italic",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//StyleOption"
+                }
+              ],
+              "families": [],
+              "finalFamily": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//StyleOption",
+            "values": {
+              "style": {
+                "name": "ITALIC",
+                "literal": "italic",
+                "value": 2
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "bold italic 15px",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//StyleOption"
+                }
+              ],
+              "families": [],
+              "finalFamily": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption",
+            "values": {
+              "weight": {
+                "name": "NORMAL",
+                "literal": "Regular",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//StyleOption",
+            "values": {
+              "style": {
+                "name": "ITALIC",
+                "literal": "italic",
+                "value": 2
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'bold' is not a valid enumerator of 'Weight'",
+            "utf16_start": 0,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "3.5px",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [],
+              "finalFamily": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "arial   sans 14px",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [],
+              "finalFamily": [
+                "arial",
+                "sans"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "monospace,,serif",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [
+                "monospace",
+                null
+              ],
+              "finalFamily": [
+                "serif"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "arial,",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [],
+              "families": [
+                "arial"
+              ],
+              "finalFamily": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "foo 12 bold",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption"
+                }
+              ],
+              "families": [],
+              "finalFamily": [
+                "foo"
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption",
+            "values": {
+              "weight": {
+                "name": "NORMAL",
+                "literal": "Regular",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "java.lang.Integer",
+            "utf16_start": 4,
+            "utf16_end": 6
+          },
+          {
+            "message": "The value 'bold' is not a valid enumerator of 'Weight'",
+            "utf16_start": 7,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "extra-bold condensed south",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//PangoFontName",
+            "values": {
+              "styleOptionsList": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//StretchOption"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//GravityOption"
+                }
+              ],
+              "families": [],
+              "finalFamily": []
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//WeightOption",
+            "values": {
+              "weight": {
+                "name": "NORMAL",
+                "literal": "Regular",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//StretchOption",
+            "values": {
+              "stretch": {
+                "name": "NORMAL",
+                "literal": "",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotFontName#//GravityOption",
+            "values": {
+              "gravity": {
+                "name": "SOUTH",
+                "literal": "Not-Rotated",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'extra-bold' is not a valid enumerator of 'Weight'",
+            "utf16_start": 0,
+            "utf16_end": 10
+          },
+          {
+            "message": "The value 'condensed' is not a valid enumerator of 'Stretch'",
+            "utf16_start": 11,
+            "utf16_end": 20
+          },
+          {
+            "message": "The value 'south' is not a valid enumerator of 'Gravity'",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      }
+    ],
+    "gef_font_name_mode": "default"
+  }
+]

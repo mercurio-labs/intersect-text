@@ -198,6 +198,7 @@ impl<'program> PreparedLiveRuntimePredictionContext<'program> {
                         decision,
                         recursive_first,
                         boundary: None,
+                        scoped_predicate: None,
                     },
                     &mut PreparationInput,
                     work,

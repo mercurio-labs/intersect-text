@@ -1,0 +1,35 @@
+--- a/tools/pilot-oracle/PilotReferenceOracle.java
++++ b/tools/pilot-oracle/PilotReferenceOracle.java
+@@ -36,7 +36,9 @@
+     record Observation(String file, boolean accepted, List<Reference> references,
+                        List<String> errors) {}
+ 
+-    record ValidationIssue(String severity, String code, String message) {}
++    record SyntaxIssue(String message, int utf16Start, int utf16End) {}
++
++    record ValidationIssue(String severity, String code, String message, Integer utf16Start, Integer utf16Length) {}
+ 
+     record TargetAddress(String resource, String path, String kind) {}
+ 
+@@ -231,7 +233,7 @@
+                     validationIssues = services.getResourceValidator()
+                         .validate(resource, CheckMode.ALL, CancelIndicator.NullImpl).stream()
+                         .map(issue -> new ValidationIssue(issue.getSeverity().toString(),
+-                            issue.getCode(), issue.getMessage())).toList();
++                            issue.getCode(), issue.getMessage(), issue.getOffset(), issue.getLength())).toList();
+                 }
+                 var paths = new IdentityHashMap<EObject, String>();
+                 var ordered = new ArrayList<EObject>();
+@@ -247,6 +249,12 @@
+                 String fileName = libraryContents ? libraryName(input, file) : file.getFileName().toString();
+                 var observation = gson.toJsonTree(
+                     new Observation(fileName, accepted, references, errors)).getAsJsonObject();
++                var syntax = new ArrayList<SyntaxIssue>();
++                for (var node : parse.getSyntaxErrors()) {
++                    syntax.add(new SyntaxIssue(node.getSyntaxErrorMessage().getMessage(),
++                        node.getOffset(), node.getEndOffset()));
++                }
++                observation.add("syntax", gson.toJsonTree(syntax));
+                 if (validate) observation.add("validationIssues", gson.toJsonTree(validationIssues));
+                 if (addresses != null) observation.add("referenceTargets", gson.toJsonTree(addresses.values));
+                 if (includeConstruction) {

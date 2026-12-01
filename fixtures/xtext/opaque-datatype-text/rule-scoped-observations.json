@@ -1,0 +1,646 @@
+[
+  {
+    "grammar": "audit.RuleScopedOpaqueParser.xtext",
+    "source": "grammar audit.RuleScopedOpaqueParser hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' ('id' label=ID)? ('number' count=INT)? (text=Outer)?;\nOuter returns ecore::EString: '[' ID ':' INT ']';\nID returns k::Opaque: DIGITS;\nINT returns k::Opaque: DIGITS;\nterminal DIGITS returns ecore::EString: ('+' | '-')? ('0'..'9' | '٠'..'٩' | '０'..'９' | '²' | 'Ⅳ' | '\\uD835' '\\uDFD9' | '\"' | '\\\\' | '\\t')+;\nterminal WS returns ecore::EString: ' '+;\n",
+    "metamodel": "rule-scoped-opaque.ecore",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "42",
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": 42,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id 42 number 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "42",
+              "count": 42,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root [42:42]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": "[42:42]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id 42 number 42 [42:42]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "42",
+              "count": 42,
+              "text": "[42:42]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id 42 number 2147483648 [42:2147483648]",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "42",
+              "count": null,
+              "text": "[42:2147483648]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 18,
+            "utf16_end": 28
+          }
+        ]
+      },
+      {
+        "text": "root id ٤２ number ٤２ [٤２:٤２]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "٤２",
+              "count": 42,
+              "text": "[٤２:٤２]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number -٢١٤٧٤٨٣٦٤٨",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": -2147483648,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number +２１４７４８３６４７",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": 2147483647,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number +٢١٤٧٤٨٣٦٤٨",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"+٢١٤٧٤٨٣٦٤٨\"",
+            "utf16_start": 12,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "root number 𝟙",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"𝟙\"",
+            "utf16_start": 12,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root number ²",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"²\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number Ⅳ",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"Ⅳ\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number \"",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"\"\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number \\",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"\\\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number \t",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"\t\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      }
+    ],
+    "canonical_outputs": {
+      "root": "root",
+      "root id 42": "root id 42",
+      "root number 42": "root number 42",
+      "root id 42 number 42": "root id 42 number 42",
+      "root [42:42]": "root [42:42]",
+      "root id 42 number 42 [42:42]": "root id 42 number 42 [42:42]",
+      "root id ٤２ number ٤２ [٤２:٤２]": "root id ٤２ number 42 [٤２:٤２]",
+      "root number -٢١٤٧٤٨٣٦٤٨": "root number -2147483648",
+      "root number +２１４７４８３６４７": "root number 2147483647"
+    }
+  },
+  {
+    "grammar": "audit.RuleScopedOpaqueTerminal.xtext",
+    "source": "grammar audit.RuleScopedOpaqueTerminal hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' ('id' label=ID)? ('number' count=INT)? (text=Outer)?;\nOuter returns ecore::EString: '[' ID ':' INT ']';\nterminal ID returns k::Opaque: '^'? ('a'..'z')+;\nterminal INT returns k::Opaque: ('+' | '-')? ('0'..'9' | '٠'..'٩' | '０'..'９' | '²' | 'Ⅳ' | '\\uD835' '\\uDFD9' | '\"' | '\\\\' | '\\t')+;\nterminal WS returns ecore::EString: ' '+;\n",
+    "metamodel": "rule-scoped-opaque.ecore",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id ^one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "one",
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": 42,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id ^one number 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "one",
+              "count": 42,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root [^one:42]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": "[^one:42]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id ^one number 42 [^one:42]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "one",
+              "count": 42,
+              "text": "[^one:42]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id ^one number 2147483648 [^one:2147483648]",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "one",
+              "count": null,
+              "text": "[^one:2147483648]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 20,
+            "utf16_end": 30
+          }
+        ]
+      },
+      {
+        "text": "root id ^one number ٤２ [^one:٤２]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "one",
+              "count": 42,
+              "text": "[^one:٤２]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number -٢١٤٧٤٨٣٦٤٨",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": -2147483648,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number +２１４７４８３６４７",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": 2147483647,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number +٢١٤٧٤٨٣٦٤٨",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"+٢١٤٧٤٨٣٦٤٨\"",
+            "utf16_start": 12,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "root number 𝟙",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"𝟙\"",
+            "utf16_start": 12,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root number ²",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"²\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number Ⅳ",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"Ⅳ\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number \"",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"\"\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number \\",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"\\\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "root number \t",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"\t\"",
+            "utf16_start": 12,
+            "utf16_end": 13
+          }
+        ]
+      }
+    ],
+    "canonical_outputs": {
+      "root": "root",
+      "root id ^one": "root id ^one",
+      "root number 42": "root number 42",
+      "root id ^one number 42": "root id ^one number 42",
+      "root [^one:42]": "root [^one:42]",
+      "root id ^one number 42 [^one:42]": "root id ^one number 42 [^one:42]",
+      "root id ^one number ٤２ [^one:٤２]": "root id ^one number 42 [^one:٤２]",
+      "root number -٢١٤٧٤٨٣٦٤٨": "root number -2147483648",
+      "root number +２１４７４８３６４７": "root number 2147483647"
+    }
+  }
+]

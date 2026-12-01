@@ -1,0 +1,5289 @@
+[
+  {
+    "grammar": "audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes.xtext",
+    "source": "grammar audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes with org.eclipse.xtext.common.Terminals hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, SEAL, SIGN)\ngenerate model \"urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes\"\nEntry: ('scope' ScopedModel | 'plain' PlainModel);\nPlainModel hidden(WS, ML_COMMENT, SL_COMMENT, SEAL): Model;\nScopedModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, SIGN): Model;\nModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, BRIDGE): {Model} 'send' (=>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingA=EndingA | =>(second=Second 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingB=EndingB) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nEndingA hidden(WS): {EndingA} marker=SealMarker 'done' 'tag';\nSealMarker hidden(WS, FINISH, SIGN): {SealMarker} (SEAL | SIGN);\nEndingB hidden(WS, ML_COMMENT, SL_COMMENT): {EndingB} marker=FinishMarker 'done' 'pause';\nFinishMarker hidden(WS, BRIDGE, SEAL): {FinishMarker} FINISH;\nterminal SEAL: '@seal';\nterminal FINISH: '@finish';\nterminal SIGN: '@sign';\nterminal NOISE: '@noise';\nterminal BRIDGE: '@bridge';\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "parser_backtracking": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "scope send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @bridge @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 40,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @bridge @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 48,
+            "utf16_end": 51
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'tag' expecting 'pause'",
+            "utf16_start": 46,
+            "utf16_end": 49
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 29,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @bridge @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 37,
+            "utf16_end": 41
+          }
+        ]
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ [ ] ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @sign @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '@sign' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish /* boundary */ done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @bridge @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 40,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @bridge @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 48,
+            "utf16_end": 51
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'tag' expecting 'pause'",
+            "utf16_start": 46,
+            "utf16_end": 49
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 29,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @bridge @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 37,
+            "utf16_end": 41
+          }
+        ]
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ [ ] ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @sign @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '@sign' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish /* boundary */ done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopes#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "first_parser_rule": true
+  },
+  {
+    "grammar": "audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1.xtext",
+    "source": "grammar audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1 with org.eclipse.xtext.common.Terminals hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, SEAL, SIGN)\ngenerate model \"urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1\"\nEntry: ('scope' ScopedModel | 'plain' PlainModel);\nPlainModel hidden(WS, ML_COMMENT, SL_COMMENT, SEAL): Model;\nScopedModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, SIGN): Model;\nModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, BRIDGE): {Model} 'send' (=>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingA=EndingA | =>(second=Second 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingB=EndingB) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nEndingA hidden(WS): {EndingA} marker=SealMarker 'done' 'tag';\nSealMarker hidden(WS, FINISH, SIGN): {SealMarker} (SEAL | SIGN);\nEndingB hidden(WS, ML_COMMENT, SL_COMMENT): {EndingB} marker=FinishMarker 'done' 'pause';\nFinishMarker hidden(WS, BRIDGE, SEAL): {FinishMarker} FINISH;\nterminal SEAL: '@seal';\nterminal FINISH: '@finish';\nterminal SIGN: '@sign';\nterminal NOISE: '@noise';\nterminal BRIDGE: '@bridge';\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "parser_backtracking": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "scope send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @bridge @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 40,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @bridge @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 48,
+            "utf16_end": 51
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'tag' expecting 'pause'",
+            "utf16_start": 46,
+            "utf16_end": 49
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 29,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @bridge @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 37,
+            "utf16_end": 41
+          }
+        ]
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ [ ] ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @sign @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '@sign' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish /* boundary */ done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @bridge @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 40,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @bridge @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 48,
+            "utf16_end": 51
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'tag' expecting 'pause'",
+            "utf16_start": 46,
+            "utf16_end": 49
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 29,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @bridge @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 37,
+            "utf16_end": 41
+          }
+        ]
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ [ ] ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @sign @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '@sign' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish /* boundary */ done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK1#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "first_parser_rule": true,
+    "parser_lookahead": 1
+  },
+  {
+    "grammar": "audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4.xtext",
+    "source": "grammar audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4 with org.eclipse.xtext.common.Terminals hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, SEAL, SIGN)\ngenerate model \"urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4\"\nEntry: ('scope' ScopedModel | 'plain' PlainModel);\nPlainModel hidden(WS, ML_COMMENT, SL_COMMENT, SEAL): Model;\nScopedModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, SIGN): Model;\nModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, BRIDGE): {Model} 'send' (=>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingA=EndingA | =>(second=Second 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingB=EndingB) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nEndingA hidden(WS): {EndingA} marker=SealMarker 'done' 'tag';\nSealMarker hidden(WS, FINISH, SIGN): {SealMarker} (SEAL | SIGN);\nEndingB hidden(WS, ML_COMMENT, SL_COMMENT): {EndingB} marker=FinishMarker 'done' 'pause';\nFinishMarker hidden(WS, BRIDGE, SEAL): {FinishMarker} FINISH;\nterminal SEAL: '@seal';\nterminal FINISH: '@finish';\nterminal SIGN: '@sign';\nterminal NOISE: '@noise';\nterminal BRIDGE: '@bridge';\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "parser_backtracking": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "scope send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @bridge @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 40,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @bridge @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 48,
+            "utf16_end": 51
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'tag' expecting 'pause'",
+            "utf16_start": 46,
+            "utf16_end": 49
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 29,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @bridge @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 37,
+            "utf16_end": 41
+          }
+        ]
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'tag' at 'end'",
+            "utf16_start": 39,
+            "utf16_end": 42
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ [ ] ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @sign @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '@sign' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish /* boundary */ done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @bridge @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 40,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @bridge @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 48,
+            "utf16_end": 51
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'tag' expecting 'pause'",
+            "utf16_start": 46,
+            "utf16_end": 49
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 29,
+            "utf16_end": 33
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @bridge @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_FINISH at 'done'",
+            "utf16_start": 37,
+            "utf16_end": 41
+          }
+        ]
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'tag' at 'end'",
+            "utf16_start": 39,
+            "utf16_end": 42
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ [ ] ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @sign @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '@sign' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish /* boundary */ done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//EndingB",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK4#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "first_parser_rule": true,
+    "parser_lookahead": 4
+  },
+  {
+    "grammar": "audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5.xtext",
+    "source": "grammar audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5 with org.eclipse.xtext.common.Terminals hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, SEAL, SIGN)\ngenerate model \"urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5\"\nEntry: ('scope' ScopedModel | 'plain' PlainModel);\nPlainModel hidden(WS, ML_COMMENT, SL_COMMENT, SEAL): Model;\nScopedModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, SIGN): Model;\nModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH, BRIDGE): {Model} 'send' (=>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingA=EndingA | =>(second=Second 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingB=EndingB) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nEndingA hidden(WS): {EndingA} marker=SealMarker 'done' 'tag';\nSealMarker hidden(WS, FINISH, SIGN): {SealMarker} (SEAL | SIGN);\nEndingB hidden(WS, ML_COMMENT, SL_COMMENT): {EndingB} marker=FinishMarker 'done' 'pause';\nFinishMarker hidden(WS, BRIDGE, SEAL): {FinishMarker} FINISH;\nterminal SEAL: '@seal';\nterminal FINISH: '@finish';\nterminal SIGN: '@sign';\nterminal NOISE: '@noise';\nterminal BRIDGE: '@bridge';\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "parser_backtracking": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "scope send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'pause' expecting 'tag'",
+            "utf16_start": 40,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @bridge @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@bridge' expecting 'done'",
+            "utf16_start": 27,
+            "utf16_end": 34
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'tag' at 'end'",
+            "utf16_start": 40,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @bridge @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@bridge' expecting 'done'",
+            "utf16_start": 27,
+            "utf16_end": 34
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '@seal' expecting 'done'",
+            "utf16_start": 35,
+            "utf16_end": 40
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'done'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @bridge @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'done'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'tag' at 'end'",
+            "utf16_start": 39,
+            "utf16_end": 42
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ [ ] ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @sign @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'done'",
+            "utf16_start": 35,
+            "utf16_end": 39
+          },
+          {
+            "message": "mismatched input 'pause' expecting 'tag'",
+            "utf16_start": 40,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @seal @finish /* boundary */ done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/* boundary */' expecting 'done'",
+            "utf16_start": 35,
+            "utf16_end": 49
+          },
+          {
+            "message": "mismatched input 'pause' expecting 'tag'",
+            "utf16_start": 55,
+            "utf16_end": 60
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'pause' expecting 'tag'",
+            "utf16_start": 40,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @bridge @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@bridge' expecting 'done'",
+            "utf16_start": 27,
+            "utf16_end": 34
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'tag' at 'end'",
+            "utf16_start": 40,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @bridge @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@bridge' expecting 'done'",
+            "utf16_start": 27,
+            "utf16_end": 34
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '@seal' expecting 'done'",
+            "utf16_start": 35,
+            "utf16_end": 40
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'done'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @bridge @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'done'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'tag' at 'end'",
+            "utf16_start": 39,
+            "utf16_end": 42
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ [ ] ] via ; @seal @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingB",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//FinishMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//FinishMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @sign @finish done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'done'",
+            "utf16_start": 35,
+            "utf16_end": 39
+          },
+          {
+            "message": "mismatched input 'pause' expecting 'tag'",
+            "utf16_start": 40,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @seal @finish /* boundary */ done pause end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedLaterOverlapInTwoScopesK5#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/* boundary */' expecting 'done'",
+            "utf16_start": 35,
+            "utf16_end": 49
+          },
+          {
+            "message": "mismatched input 'pause' expecting 'tag'",
+            "utf16_start": 55,
+            "utf16_end": 60
+          }
+        ]
+      }
+    ],
+    "first_parser_rule": true,
+    "parser_lookahead": 5
+  }
+]

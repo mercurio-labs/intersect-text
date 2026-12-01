@@ -30,6 +30,7 @@ pub(super) fn parse(
     profile: super::Profile,
     inferred_name: Option<&str>,
     bound: Option<&(String, String)>,
+    error_span: &mut Option<std::ops::Range<usize>>,
 ) -> Result<Rule, String> {
     let explicit = parser.eat("returns");
     let name = if explicit {
@@ -57,6 +58,7 @@ pub(super) fn parse(
     parser.require(":")?;
     let body_start = parser.pos;
     let mut enum_literals = BTreeMap::new();
+    let mut enum_unit_literals = BTreeMap::new();
     let mut items = Vec::new();
     loop {
         let literal_start = parser.pos;
@@ -64,24 +66,48 @@ pub(super) fn parse(
         let literal = enumeration
             .by_name(&name)
             .ok_or_else(|| format!("Unknown enum literal {key}.{name}"))?;
-        let spelling = if parser.eat("=") {
+        let mut spelling_start = literal_start;
+        let kind = if parser.eat("=") {
+            spelling_start = parser.pos;
             let token = parser.take()?;
             if !token.quoted {
                 return Err("Enum literal spelling requires a keyword".into());
             }
-            token.text
+            match parser.quoted_units.remove(&token.start) {
+                Some(units) => Kind::UnitLiteral(units),
+                None => Kind::Literal(token.text),
+            }
+        } else if profile == super::Profile::NativeV82 {
+            Kind::Literal(literal.spelling().to_owned())
         } else {
-            name
+            Kind::Literal(name)
         };
-        if spelling.is_empty() {
-            return Err("Empty enum keywords are unsupported".into());
-        }
         let value = enumeration.value_by_id(&literal.declaration)?;
-        if enum_literals.insert(spelling.clone(), value).is_some() {
-            return Err(format!("Duplicate enum keyword {spelling}"));
+        let duplicate = match &kind {
+            Kind::Literal(spelling) => {
+                if spelling.is_empty() {
+                    return Err("Empty enum keywords are unsupported".into());
+                }
+                enum_literals
+                    .insert(spelling.clone(), value)
+                    .is_some()
+                    .then(|| format!("Duplicate enum keyword {spelling}"))
+            }
+            Kind::UnitLiteral(units) => enum_unit_literals
+                .insert(units.clone(), value)
+                .is_some()
+                .then(|| "Duplicate enum keyword with isolated UTF-16 units".into()),
+            _ => return Err("Enum literal spelling requires a keyword".into()),
+        };
+        if let Some(error) = duplicate {
+            if profile == super::Profile::NativeV82 {
+                *error_span =
+                    Some(parser.tokens[spelling_start].start..parser.tokens[parser.pos - 1].end);
+            }
+            return Err(error);
         }
         items.push(Expr {
-            kind: Kind::Literal(spelling),
+            kind,
             cardinality: '1',
             first_set_predicated: false,
             original_range: parser.original_range(literal_start),
@@ -96,8 +122,12 @@ pub(super) fn parse(
     Ok(Rule {
         hidden: None,
         enum_literals,
+        enum_unit_literals: enum_unit_literals.into_iter().collect(),
+        specialized_entry: false,
+        specialized_converter: None,
         nominal_return: None,
         inferred_return: false,
+        exported: false,
         override_declared: false,
         datatype: Some(Datatype::Enum),
         fragment: false,
@@ -130,7 +160,7 @@ pub(super) fn check_assignment(
         .enumerations
         .get(&rule.class)
         .ok_or("Missing enum rule type")?;
-    for value in rule.enum_literals.values() {
+    for value in rule.enum_values() {
         enumeration.validate_value(value)?;
     }
     Ok(())

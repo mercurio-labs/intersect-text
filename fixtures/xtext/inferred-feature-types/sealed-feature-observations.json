@@ -1,0 +1,1476 @@
+[
+  {
+    "grammar": "audit.SealedNarrowReference.xtext",
+    "source": "grammar audit.SealedNarrowReference with audit.SealedNarrowReferenceBase\nimport \"urn:audit:SealedNarrowReference:base\" as b\ngenerate c \"urn:audit:SealedNarrowReference:child\"\nModel: owners+=Extended*;\nExtended returns b::Holder: {Derived} 'child' target=Leaf;\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedNarrowReferenceBase.xtext",
+        "source": "grammar audit.SealedNarrowReferenceBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedNarrowReference:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=Part;\nPart: Leaf | Other;\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child leaf one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedNarrowReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNarrowReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedNarrowReference:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowReference:base#//Leaf",
+            "values": {
+              "name": "one"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child leaf one child leaf two",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedNarrowReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNarrowReference:child#//Derived"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:SealedNarrowReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedNarrowReference:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowReference:base#//Leaf",
+            "values": {
+              "name": "one"
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 4,
+                "class": "urn:audit:SealedNarrowReference:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowReference:base#//Leaf",
+            "values": {
+              "name": "two"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child other two",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SealedNarrowReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNarrowReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowReference:child#//Derived",
+            "values": {
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'other' expecting 'leaf'",
+            "utf16_start": 6,
+            "utf16_end": 11
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "generated_namespace": "urn:audit:SealedNarrowReference:child",
+    "generated_feature_order": {
+      "Model": [],
+      "Derived": []
+    },
+    "generated_features": [
+      {
+        "owner": "Holder",
+        "name": "target",
+        "type": "urn:audit:SealedNarrowReference:base#//Part",
+        "reference": true,
+        "containment": true,
+        "lower": 0,
+        "upper": 1,
+        "unique": true,
+        "namespace": "urn:audit:SealedNarrowReference:base"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.SealedNewSubtypeReference.xtext",
+    "source": "grammar audit.SealedNewSubtypeReference with audit.SealedNewSubtypeReferenceBase\nimport \"urn:audit:SealedNewSubtypeReference:base\" as b\ngenerate c \"urn:audit:SealedNewSubtypeReference:child\"\nModel: owners+=Extended*;\nExtended returns b::Holder: {Derived} 'child' target=NewLeaf;\nNewLeaf returns b::Part: {NewLeaf} 'new' name=ID;\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedNewSubtypeReferenceBase.xtext",
+        "source": "grammar audit.SealedNewSubtypeReferenceBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedNewSubtypeReference:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=Part;\nPart: Leaf | Other;\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [
+      {
+        "text": "child new one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNewSubtypeReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedNewSubtypeReference:child#//NewLeaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//NewLeaf",
+            "values": {
+              "name": "one"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child new two child new three",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNewSubtypeReference:child#//Derived"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:SealedNewSubtypeReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedNewSubtypeReference:child#//NewLeaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//NewLeaf",
+            "values": {
+              "name": "two"
+            }
+          },
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 4,
+                "class": "urn:audit:SealedNewSubtypeReference:child#//NewLeaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//NewLeaf",
+            "values": {
+              "name": "three"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child new",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNewSubtypeReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedNewSubtypeReference:child#//NewLeaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedNewSubtypeReference:child#//NewLeaf",
+            "values": {
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "generated_namespace": "urn:audit:SealedNewSubtypeReference:child",
+    "generated_feature_order": {
+      "Model": [],
+      "Derived": [],
+      "NewLeaf": []
+    },
+    "generated_features": [
+      {
+        "owner": "Holder",
+        "name": "target",
+        "type": "urn:audit:SealedNewSubtypeReference:base#//Part",
+        "reference": true,
+        "containment": true,
+        "lower": 0,
+        "upper": 1,
+        "unique": true,
+        "namespace": "urn:audit:SealedNewSubtypeReference:base"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.SealedEObjectReference.xtext",
+    "source": "grammar audit.SealedEObjectReference with audit.SealedEObjectReferenceBase\nimport \"urn:audit:SealedEObjectReference:base\" as b\ngenerate c \"urn:audit:SealedEObjectReference:child\"\nModel: owners+=Extended*;\nExtended returns b::Holder: {Derived} 'child' target=Leaf;\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedEObjectReferenceBase.xtext",
+        "source": "grammar audit.SealedEObjectReferenceBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedEObjectReference:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=(Leaf | Other);\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [],
+    "generation_error": "Incompatible return type to existing feature",
+    "generation_error_span": [
+      251,
+      262
+    ]
+  },
+  {
+    "grammar": "audit.SealedExactReference.xtext",
+    "source": "grammar audit.SealedExactReference with audit.SealedExactReferenceBase\nimport \"urn:audit:SealedExactReference:base\" as b\ngenerate c \"urn:audit:SealedExactReference:child\"\nModel: owners+=Extended*;\nExtended returns b::Holder: {Derived} 'child' target=Part;\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedExactReferenceBase.xtext",
+        "source": "grammar audit.SealedExactReferenceBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedExactReference:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=Part;\nPart: Leaf | Other;\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [
+      {
+        "text": "child leaf one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedExactReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedExactReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedExactReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedExactReference:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedExactReference:base#//Leaf",
+            "values": {
+              "name": "one"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child other two",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedExactReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedExactReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedExactReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedExactReference:base#//Other"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedExactReference:base#//Other",
+            "values": {
+              "name": "two"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "generated_namespace": "urn:audit:SealedExactReference:child",
+    "generated_feature_order": {
+      "Model": [],
+      "Derived": []
+    },
+    "generated_features": [
+      {
+        "owner": "Holder",
+        "name": "target",
+        "type": "urn:audit:SealedExactReference:base#//Part",
+        "reference": true,
+        "containment": true,
+        "lower": 0,
+        "upper": 1,
+        "unique": true,
+        "namespace": "urn:audit:SealedExactReference:base"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.SealedUnrelatedReference.xtext",
+    "source": "grammar audit.SealedUnrelatedReference with audit.SealedUnrelatedReferenceBase\nimport \"urn:audit:SealedUnrelatedReference:base\" as b\ngenerate c \"urn:audit:SealedUnrelatedReference:child\"\nModel: owners+=Extended*;\nExtended returns b::Holder: {Derived} 'child' target=Outside;\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedUnrelatedReferenceBase.xtext",
+        "source": "grammar audit.SealedUnrelatedReferenceBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedUnrelatedReference:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=Part;\nPart: Leaf | Other;\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [],
+    "generation_error": "Incompatible return type to existing feature",
+    "generation_error_span": [
+      259,
+      273
+    ]
+  },
+  {
+    "grammar": "audit.SealedReferenceCardinality.xtext",
+    "source": "grammar audit.SealedReferenceCardinality with audit.SealedReferenceCardinalityBase\nimport \"urn:audit:SealedReferenceCardinality:base\" as b\ngenerate c \"urn:audit:SealedReferenceCardinality:child\"\nModel: owners+=Extended*;\nExtended returns b::Holder: {Derived} 'child' target+=Leaf;\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedReferenceCardinalityBase.xtext",
+        "source": "grammar audit.SealedReferenceCardinalityBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedReferenceCardinality:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=Part;\nPart: Leaf | Other;\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [],
+    "generation_error": "A feature 'target' with a different cardinality or containment configuration already exists in type 'Derived'.",
+    "generation_error_span": [
+      267,
+      279
+    ]
+  },
+  {
+    "grammar": "audit.SealedNarrowLink.xtext",
+    "source": "grammar audit.SealedNarrowLink with audit.SealedNarrowLinkBase\nimport \"urn:audit:SealedNarrowLink:base\" as b\ngenerate c \"urn:audit:SealedNarrowLink:child\"\nModel: definitions+=(Leaf | Other)* 'select' owner=Extended;\nExtended returns b::Holder: {Derived} 'child' targets+=[b::Leaf|ID] (',' targets+=[b::Leaf|ID])*;\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedNarrowLinkBase.xtext",
+        "source": "grammar audit.SealedNarrowLinkBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedNarrowLink:base\"\nModel: owners+=Holder*;\nHolder: 'base' targets+=[Part|ID] (',' targets+=[Part|ID])*;\nPart: Leaf | Other;\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [
+      {
+        "text": "leaf One other Two select child One,One",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedNarrowLink:child#//Model",
+            "values": {
+              "owners": [],
+              "definitions": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNarrowLink:base#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:SealedNarrowLink:base#//Other"
+                }
+              ],
+              "owner": {
+                "object": 3,
+                "class": "urn:audit:SealedNarrowLink:child#//Derived"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowLink:base#//Leaf",
+            "values": {
+              "name": "One"
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowLink:base#//Other",
+            "values": {
+              "name": "Two"
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowLink:child#//Derived",
+            "values": {
+              "targets": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNarrowLink:base#//Leaf"
+                },
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNarrowLink:base#//Leaf"
+                }
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf One other Two select child Two",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedNarrowLink:child#//Model",
+            "values": {
+              "owners": [],
+              "definitions": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNarrowLink:base#//Leaf"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:SealedNarrowLink:base#//Other"
+                }
+              ],
+              "owner": {
+                "object": 3,
+                "class": "urn:audit:SealedNarrowLink:child#//Derived"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowLink:base#//Leaf",
+            "values": {
+              "name": "One"
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowLink:base#//Other",
+            "values": {
+              "name": "Two"
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowLink:child#//Derived",
+            "values": {
+              "targets": [
+                {
+                  "object": 2,
+                  "class": "urn:audit:SealedNarrowLink:base#//Other"
+                }
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "leaf One select child Missing",
+        "link_diagnostics": [
+          {
+            "utf16_start": 22,
+            "utf16_end": 29
+          }
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedNarrowLink:child#//Model",
+            "values": {
+              "owners": [],
+              "definitions": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedNarrowLink:base#//Leaf"
+                }
+              ],
+              "owner": {
+                "object": 2,
+                "class": "urn:audit:SealedNarrowLink:child#//Derived"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowLink:base#//Leaf",
+            "values": {
+              "name": "One"
+            }
+          },
+          {
+            "class": "urn:audit:SealedNarrowLink:child#//Derived",
+            "values": {
+              "targets": [
+                {
+                  "external": "memory:/model.lexicaltest#|0",
+                  "class": "urn:audit:SealedNarrowLink:base#//Part"
+                }
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "generated_namespace": "urn:audit:SealedNarrowLink:child",
+    "generated_feature_order": {
+      "Model": [
+        "definitions",
+        "owner"
+      ],
+      "Derived": []
+    },
+    "generated_features": [
+      {
+        "owner": "Holder",
+        "name": "targets",
+        "type": "urn:audit:SealedNarrowLink:base#//Part",
+        "reference": true,
+        "containment": false,
+        "lower": 0,
+        "upper": -1,
+        "unique": false,
+        "namespace": "urn:audit:SealedNarrowLink:base"
+      }
+    ],
+    "xtext_resource_scope": true
+  },
+  {
+    "grammar": "audit.SealedReturnSubtypeReference.xtext",
+    "source": "grammar audit.SealedReturnSubtypeReference with audit.SealedReturnSubtypeReferenceBase\nimport \"urn:audit:SealedReturnSubtypeReference:base\" as b\ngenerate c \"urn:audit:SealedReturnSubtypeReference:child\"\nModel: owners+=Extended*;\nExtended returns b::Holder: {Derived} 'child' target=NewLeaf;\nLiftNew returns b::Part: NewLeaf;\nNewLeaf: 'new' name=ID;\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedReturnSubtypeReferenceBase.xtext",
+        "source": "grammar audit.SealedReturnSubtypeReferenceBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedReturnSubtypeReference:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=Part;\nPart: Leaf | Other;\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [
+      {
+        "text": "child new one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedReturnSubtypeReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedReturnSubtypeReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedReturnSubtypeReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedReturnSubtypeReference:child#//NewLeaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedReturnSubtypeReference:child#//NewLeaf",
+            "values": {
+              "name": "one"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child new two child new three",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedReturnSubtypeReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedReturnSubtypeReference:child#//Derived"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:SealedReturnSubtypeReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedReturnSubtypeReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedReturnSubtypeReference:child#//NewLeaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedReturnSubtypeReference:child#//NewLeaf",
+            "values": {
+              "name": "two"
+            }
+          },
+          {
+            "class": "urn:audit:SealedReturnSubtypeReference:child#//Derived",
+            "values": {
+              "target": {
+                "object": 4,
+                "class": "urn:audit:SealedReturnSubtypeReference:child#//NewLeaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedReturnSubtypeReference:child#//NewLeaf",
+            "values": {
+              "name": "three"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child new",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SealedReturnSubtypeReference:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedReturnSubtypeReference:child#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedReturnSubtypeReference:child#//Derived",
+            "values": {
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "generated_namespace": "urn:audit:SealedReturnSubtypeReference:child",
+    "generated_feature_order": {
+      "Model": [],
+      "NewLeaf": [],
+      "Derived": []
+    },
+    "generated_features": [
+      {
+        "owner": "Holder",
+        "name": "target",
+        "type": "urn:audit:SealedReturnSubtypeReference:base#//Part",
+        "reference": true,
+        "containment": true,
+        "lower": 0,
+        "upper": 1,
+        "unique": true,
+        "namespace": "urn:audit:SealedReturnSubtypeReference:base"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.SealedDirectNarrow.xtext",
+    "source": "grammar audit.SealedDirectNarrow with audit.SealedDirectNarrowBase\nimport \"urn:audit:SealedDirectNarrow:base\" as b\ngenerate c \"urn:audit:SealedDirectNarrow:child\"\nModel: owners+=Extended*;\nExtended returns b::Holder: 'child' target=Leaf;\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedDirectNarrowBase.xtext",
+        "source": "grammar audit.SealedDirectNarrowBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedDirectNarrow:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=Part;\nPart: Leaf | Other;\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child leaf one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedDirectNarrow:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedDirectNarrow:base#//Holder"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedDirectNarrow:base#//Holder",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedDirectNarrow:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedDirectNarrow:base#//Leaf",
+            "values": {
+              "name": "one"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child leaf one child leaf two",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedDirectNarrow:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedDirectNarrow:base#//Holder"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:SealedDirectNarrow:base#//Holder"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedDirectNarrow:base#//Holder",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedDirectNarrow:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedDirectNarrow:base#//Leaf",
+            "values": {
+              "name": "one"
+            }
+          },
+          {
+            "class": "urn:audit:SealedDirectNarrow:base#//Holder",
+            "values": {
+              "target": {
+                "object": 4,
+                "class": "urn:audit:SealedDirectNarrow:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedDirectNarrow:base#//Leaf",
+            "values": {
+              "name": "two"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child other two",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SealedDirectNarrow:child#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedDirectNarrow:base#//Holder"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedDirectNarrow:base#//Holder",
+            "values": {
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'other' expecting 'leaf'",
+            "utf16_start": 6,
+            "utf16_end": 11
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "generated_namespace": "urn:audit:SealedDirectNarrow:child",
+    "generated_feature_order": {
+      "Model": []
+    },
+    "generated_features": [
+      {
+        "owner": "Holder",
+        "name": "target",
+        "type": "urn:audit:SealedDirectNarrow:base#//Part",
+        "reference": true,
+        "containment": true,
+        "lower": 0,
+        "upper": 1,
+        "unique": true,
+        "namespace": "urn:audit:SealedDirectNarrow:base"
+      }
+    ]
+  },
+  {
+    "grammar": "audit.SealedEObjectReferenceBase.xtext",
+    "source": "grammar audit.SealedEObjectReferenceBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedEObjectReference:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=(Leaf | Other);\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n",
+    "inference": true,
+    "cases": [
+      {
+        "text": "base leaf l",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedEObjectReference:base#//Holder"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Holder",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedEObjectReference:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Leaf",
+            "values": {
+              "name": "l"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "base other o base leaf l",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedEObjectReference:base#//Holder"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:SealedEObjectReference:base#//Holder"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Holder",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedEObjectReference:base#//Other"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Other",
+            "values": {
+              "name": "o"
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Holder",
+            "values": {
+              "target": {
+                "object": 4,
+                "class": "urn:audit:SealedEObjectReference:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Leaf",
+            "values": {
+              "name": "l"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "base outside x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Model",
+            "values": {
+              "owners": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'outside'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ]
+      }
+    ],
+    "generated_namespace": "urn:audit:SealedEObjectReference:base",
+    "generated_feature_order": {
+      "Model": [
+        "owners"
+      ],
+      "Holder": [
+        "target"
+      ],
+      "Leaf": [
+        "name"
+      ],
+      "Other": [
+        "name"
+      ],
+      "Outside": [
+        "label"
+      ]
+    },
+    "generated_features": [
+      {
+        "owner": "Holder",
+        "name": "target",
+        "type": "http://www.eclipse.org/emf/2002/Ecore#//EObject",
+        "reference": true,
+        "containment": true,
+        "lower": 0,
+        "upper": 1,
+        "unique": true,
+        "namespace": "urn:audit:SealedEObjectReference:base"
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.TopExact.xtext",
+    "source": "grammar audit.TopExact with audit.SealedEObjectReferenceBase\nimport \"urn:audit:SealedEObjectReference:base\" as b\ngenerate c \"urn:audit:TopExact\"\nModel: owners+=Extended*;\nExtended returns b::Holder: {Derived} 'child' target=(Leaf | Other);\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedEObjectReferenceBase.xtext",
+        "source": "grammar audit.SealedEObjectReferenceBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedEObjectReference:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=(Leaf | Other);\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [
+      {
+        "text": "child leaf l",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:TopExact#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:TopExact#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:TopExact#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedEObjectReference:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Leaf",
+            "values": {
+              "name": "l"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child other o child leaf l",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:TopExact#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:TopExact#//Derived"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:TopExact#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:TopExact#//Derived",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedEObjectReference:base#//Other"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Other",
+            "values": {
+              "name": "o"
+            }
+          },
+          {
+            "class": "urn:audit:TopExact#//Derived",
+            "values": {
+              "target": {
+                "object": 4,
+                "class": "urn:audit:SealedEObjectReference:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Leaf",
+            "values": {
+              "name": "l"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child outside x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:TopExact#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:TopExact#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:TopExact#//Derived",
+            "values": {
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'outside'",
+            "utf16_start": 6,
+            "utf16_end": 13
+          }
+        ]
+      }
+    ],
+    "generated_namespace": "urn:audit:TopExact",
+    "generated_feature_order": {
+      "Model": [],
+      "Derived": []
+    },
+    "generated_features": [
+      {
+        "owner": "Holder",
+        "name": "target",
+        "type": "http://www.eclipse.org/emf/2002/Ecore#//EObject",
+        "reference": true,
+        "containment": true,
+        "lower": 0,
+        "upper": 1,
+        "unique": true,
+        "namespace": "urn:audit:SealedEObjectReference:base"
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.TopNoWrite.xtext",
+    "source": "grammar audit.TopNoWrite with audit.SealedEObjectReferenceBase\nimport \"urn:audit:SealedEObjectReference:base\" as b\ngenerate c \"urn:audit:TopNoWrite\"\nModel: owners+=Extended*;\nExtended returns b::Holder: {Derived} 'child';\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedEObjectReferenceBase.xtext",
+        "source": "grammar audit.SealedEObjectReferenceBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedEObjectReference:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=(Leaf | Other);\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [
+      {
+        "text": "child child",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:TopNoWrite#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:TopNoWrite#//Derived"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:audit:TopNoWrite#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:TopNoWrite#//Derived",
+            "values": {
+              "target": null
+            }
+          },
+          {
+            "class": "urn:audit:TopNoWrite#//Derived",
+            "values": {
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "child leaf l",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:TopNoWrite#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:TopNoWrite#//Derived"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:TopNoWrite#//Derived",
+            "values": {
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at 'leaf'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      }
+    ],
+    "generated_namespace": "urn:audit:TopNoWrite",
+    "generated_feature_order": {
+      "Model": [],
+      "Derived": []
+    },
+    "generated_features": [
+      {
+        "owner": "Holder",
+        "name": "target",
+        "type": "http://www.eclipse.org/emf/2002/Ecore#//EObject",
+        "reference": true,
+        "containment": true,
+        "lower": 0,
+        "upper": 1,
+        "unique": true,
+        "namespace": "urn:audit:SealedEObjectReference:base"
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.TopUseBase.xtext",
+    "source": "grammar audit.TopUseBase with audit.SealedEObjectReferenceBase\nimport \"urn:audit:SealedEObjectReference:base\" as b\ngenerate c \"urn:audit:TopUseBase\"\nModel: owners+=Holder*;\n",
+    "parents": [
+      {
+        "grammar": "audit.SealedEObjectReferenceBase.xtext",
+        "source": "grammar audit.SealedEObjectReferenceBase with org.eclipse.xtext.common.Terminals\ngenerate b \"urn:audit:SealedEObjectReference:base\"\nModel: owners+=Holder*;\nHolder: 'base' target=(Leaf | Other);\nLeaf: 'leaf' name=ID;\nOther: 'other' name=ID;\nOutside: 'outside' label=ID;\n"
+      }
+    ],
+    "inference": true,
+    "cases": [
+      {
+        "text": "base leaf l",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:TopUseBase#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedEObjectReference:base#//Holder"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Holder",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedEObjectReference:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Leaf",
+            "values": {
+              "name": "l"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "base other o base leaf l",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:TopUseBase#//Model",
+            "values": {
+              "owners": [
+                {
+                  "object": 1,
+                  "class": "urn:audit:SealedEObjectReference:base#//Holder"
+                },
+                {
+                  "object": 3,
+                  "class": "urn:audit:SealedEObjectReference:base#//Holder"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Holder",
+            "values": {
+              "target": {
+                "object": 2,
+                "class": "urn:audit:SealedEObjectReference:base#//Other"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Other",
+            "values": {
+              "name": "o"
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Holder",
+            "values": {
+              "target": {
+                "object": 4,
+                "class": "urn:audit:SealedEObjectReference:base#//Leaf"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SealedEObjectReference:base#//Leaf",
+            "values": {
+              "name": "l"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "base outside x",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:TopUseBase#//Model",
+            "values": {
+              "owners": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'outside'",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ]
+      }
+    ],
+    "generated_namespace": "urn:audit:TopUseBase",
+    "generated_feature_order": {
+      "Model": []
+    },
+    "generated_features": [
+      {
+        "owner": "Holder",
+        "name": "target",
+        "type": "http://www.eclipse.org/emf/2002/Ecore#//EObject",
+        "reference": true,
+        "containment": true,
+        "lower": 0,
+        "upper": 1,
+        "unique": true,
+        "namespace": "urn:audit:SealedEObjectReference:base"
+      }
+    ],
+    "compare_syntax_messages": true
+  }
+]

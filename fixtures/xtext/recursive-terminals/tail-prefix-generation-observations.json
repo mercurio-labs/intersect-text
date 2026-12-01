@@ -1,0 +1,88 @@
+[
+  {
+    "grammar": "audit.TailRecursiveAgainstRepeat.xtext",
+    "source": "grammar audit.TailRecursiveAgainstRepeat with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' name=(L | R);\nterminal L: '#' NEST;\nterminal R: '#' '('* 'f';\nterminal fragment NEST: '(' NEST | 'x';\n",
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 206,
+      "message": "decision cannot predict what comes next due to recursion overflow to RULE_NEST from RULE_NEST"
+    },
+    "pinned_intersect_admission_error": "Recursive terminal lookahead nesting budget exceeded"
+  },
+  {
+    "grammar": "audit.TailRecursiveLocalAgainstRepeat.xtext",
+    "source": "grammar audit.TailRecursiveLocalAgainstRepeat with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' name=TOKEN;\nterminal TOKEN: '#' (NEST | '('* 'f');\nterminal fragment NEST: '(' NEST | 'x';\n",
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 206,
+      "message": "decision cannot predict what comes next due to recursion overflow to RULE_NEST from RULE_NEST"
+    },
+    "pinned_intersect_admission_error": "Recursive terminal lookahead nesting budget exceeded"
+  },
+  {
+    "grammar": "audit.NullableTailAgainstRepeat.xtext",
+    "source": "grammar audit.NullableTailAgainstRepeat with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' name=(L | R);\nterminal L: '#' NEST 'x';\nterminal R: '#' '('* 'f';\nterminal fragment NEST: ('(' NEST)?;\n",
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 206,
+      "message": "decision cannot predict what comes next due to recursion overflow to RULE_NEST from RULE_NEST"
+    },
+    "pinned_intersect_admission_error": "Execution step budget exceeded during lexical prediction"
+  },
+  {
+    "grammar": "audit.TailRecursiveAgainstRecursive.xtext",
+    "source": "grammar audit.TailRecursiveAgainstRecursive with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' name=(L | R);\nterminal L: '#' LEFT;\nterminal R: '#' RIGHT;\nterminal fragment LEFT: '(' LEFT | 'x';\nterminal fragment RIGHT: '(' RIGHT | 'f';\n",
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 211,
+      "message": "[fatal] rule Tokens has non-LL(*) decision due to recursive rule invocations reachable from alts 2,3.  Resolve by left-factoring or using syntactic predicates or using backtrack=true option."
+    },
+    "pinned_intersect_admission_error": "Lexical decision depends on a recursive terminal call"
+  },
+  {
+    "grammar": "audit.TailRecursiveAgainstFinite.xtext",
+    "source": "grammar audit.TailRecursiveAgainstFinite with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' name=(L | R);\nterminal L: '#' NEST;\nterminal R: '#((((((((((((f';\nterminal fragment NEST: '(' NEST | 'x';\n",
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 206,
+      "message": "decision cannot predict what comes next due to recursion overflow to RULE_NEST from RULE_NEST"
+    },
+    "loop_control": "audit.TailRecursiveAgainstFiniteLoop.xtext",
+    "diagnostic_control": {
+      "grammar": "audit.FiniteTailPrefixTwo.xtext",
+      "text": "root #(((((((((((((f"
+    }
+  },
+  {
+    "grammar": "audit.TailRecursiveLocalAgainstFinite.xtext",
+    "source": "grammar audit.TailRecursiveLocalAgainstFinite with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: 'root' name=TOKEN;\nterminal TOKEN: '#' (NEST | '((((((((((((f');\nterminal fragment NEST: '(' NEST | 'x';\n",
+    "grammar_validation_clean": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [],
+    "antlr_refusal": {
+      "code": 206,
+      "message": "decision cannot predict what comes next due to recursion overflow to RULE_NEST from RULE_NEST"
+    },
+    "loop_control": "audit.TailRecursiveLocalAgainstFiniteLoop.xtext",
+    "diagnostic_control": {
+      "grammar": "audit.FiniteTailLocalTwo.xtext",
+      "text": "root #(((((((((((((f"
+    }
+  }
+]

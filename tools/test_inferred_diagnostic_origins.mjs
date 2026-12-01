@@ -19,7 +19,7 @@ for(const name of (await readdir(observationsPath)).filter(n=>n.endsWith('.json'
  assert.deepEqual(invoke({method:'compile_inferred_with_origins',inference,diagnostic_origins:[{kind:'source',source:{uri:'memory:forged',sha256:'0'.repeat(64)}}]}),observation.detailed,name);
  count++;
 }
-assert.equal(count,8,'All declared native ownership cases must have observations');
+assert.equal(count,10,'All declared native ownership cases must have observations');
 const transport=JSON.parse(await readFile(resolve(observationsPath,'..','diagnostic-identities-legacy-transport.json'),'utf8'));
 assert.deepEqual((await runtime())(transport.request),{error:transport.error},'Legacy archive error strings must retain four-field diagnostics');
 console.log(`${count} complete native/fresh-WASM diagnostic comparisons and the legacy archive error-string control passed, including forged host metadata; zero WASM imports.`);

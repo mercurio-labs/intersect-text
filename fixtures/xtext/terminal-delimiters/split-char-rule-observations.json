@@ -1,0 +1,245 @@
+[
+  {
+    "grammar": "audit.SplitCharRule.xtext",
+    "source": "grammar audit.SplitCharRule with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' (high=Upper low=Lower)?;\nUpper returns ecore::EChar: HIGH;\nLower returns ecore::ECharacterObject: LOW;\nterminal HIGH: '\\uD800'..'\\uDBFF';\nterminal LOW: '\\uDC00'..'\\uDFFF';",
+    "metamodel": "chars.ecore",
+    "preserve_isolated_string_units": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "high": "\u0000",
+              "low": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root 😀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "high": {
+                "utf16_units": [
+                  55357
+                ]
+              },
+              "low": {
+                "utf16_units": [
+                  56832
+                ]
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root 𐐀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "high": {
+                "utf16_units": [
+                  55297
+                ]
+              },
+              "low": {
+                "utf16_units": [
+                  56320
+                ]
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.WholeCharRule.xtext",
+    "source": "grammar audit.WholeCharRule with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' (high=Glyph)?;\nGlyph returns ecore::EChar: HIGH LOW;\nterminal HIGH: '\\uD800'..'\\uDBFF';\nterminal LOW: '\\uDC00'..'\\uDFFF';",
+    "metamodel": "chars.ecore",
+    "preserve_isolated_string_units": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "high": "\u0000",
+              "low": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root 🙏",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "high": {
+                "utf16_units": [
+                  55357
+                ]
+              },
+              "low": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root 𐐀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "high": {
+                "utf16_units": [
+                  55297
+                ]
+              },
+              "low": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.NestedSplitCharRule.xtext",
+    "source": "grammar audit.NestedSplitCharRule with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' (high=Upper low=Lower)?;\nUpper returns k::Upper: UpperText;\nLower returns k::Lower: LowerText;\nUpperText returns ecore::EString: HIGH;\nLowerText returns ecore::EString: LOW;\nterminal HIGH: '\\uD800'..'\\uDBFF';\nterminal LOW: '\\uDC00'..'\\uDFFF';",
+    "metamodel": "nominal-chars.ecore",
+    "preserve_isolated_string_units": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "high": "\u0000",
+              "low": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root 😀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "high": {
+                "utf16_units": [
+                  55357
+                ]
+              },
+              "low": {
+                "utf16_units": [
+                  56832
+                ]
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root 🙏",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "high": {
+                "utf16_units": [
+                  55357
+                ]
+              },
+              "low": {
+                "utf16_units": [
+                  56911
+                ]
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.JoinedSplitTextRule.xtext",
+    "source": "grammar audit.JoinedSplitTextRule with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' (high=Head name=Glyph)?;\nHead returns ecore::EChar: 'head';\nGlyph returns ecore::EString: HighUnit LowUnit;\nHighUnit returns ecore::EChar: HIGH;\nLowUnit returns ecore::ECharacterObject: LOW;\nterminal HIGH: '\\uD800'..'\\uDBFF';\nterminal LOW: '\\uDC00'..'\\uDFFF';",
+    "metamodel": "char-and-string.ecore",
+    "preserve_isolated_string_units": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "high": "\u0000",
+              "low": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root head😀",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "😀",
+              "high": "h",
+              "low": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root head🙏",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "🙏",
+              "high": "h",
+              "low": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

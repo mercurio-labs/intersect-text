@@ -1,0 +1,1240 @@
+[
+  {
+    "grammar": "audit.SharedAtom.xtext",
+    "source": "grammar audit.SharedAtom with org.eclipse.xtext.common.Terminals\ngenerate sample \"urn:audit:SharedAtom\"\nModel: 'root' item=Choice 'end';\nChoice: Preferred | Ordinary | Custom;\nPreferred: =>'key' '=' value=Value;\nOrdinary: name=Path '=' value=Value;\nPath: (ID | 'key') ('.' ID)*;\nCustom: '(' value=Value ')';\nValue: name=ID;\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root key = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedAtom#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedAtom#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedAtom#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedAtom#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedAtom#//Value",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key.foo = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedAtom#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedAtom#//Ordinary"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedAtom#//Ordinary",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedAtom#//Value"
+              },
+              "name": "key.foo"
+            }
+          },
+          {
+            "class": "urn:audit:SharedAtom#//Value",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root other = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedAtom#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedAtom#//Ordinary"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedAtom#//Ordinary",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedAtom#//Value"
+              },
+              "name": "other"
+            }
+          },
+          {
+            "class": "urn:audit:SharedAtom#//Value",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (a) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedAtom#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedAtom#//Custom"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedAtom#//Custom",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedAtom#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedAtom#//Value",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedAtom#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "root key = end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedAtom#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root key = [a] end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedAtom#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root key.foo = [a] end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedAtom#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedAtom#//Ordinary"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedAtom#//Ordinary",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedAtom#//Value"
+              },
+              "name": "key.foo"
+            }
+          },
+          {
+            "class": "urn:audit:SharedAtom#//Value",
+            "values": {
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '[' expecting RULE_ID",
+            "utf16_start": 15,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "root key = [a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedAtom#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      },
+      {
+        "text": "root key = (a) end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedAtom#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'key'",
+            "utf16_start": 5,
+            "utf16_end": 8
+          }
+        ],
+        "compare_compact_syntax_messages": true
+      }
+    ]
+  },
+  {
+    "grammar": "audit.SharedNested.xtext",
+    "source": "grammar audit.SharedNested with org.eclipse.xtext.common.Terminals\ngenerate sample \"urn:audit:SharedNested\"\nModel: 'root' item=Choice 'end';\nChoice: Preferred | Ordinary | Custom;\nPreferred: =>'key' '=' value=Value;\nOrdinary: name=Path '=' value=Value;\nPath: (ID | 'key') ('.' ID)*;\nCustom: '(' value=Value ')';\nValue: name=ID | '[' child=Value ']';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root key = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedNested#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedNested#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedNested#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Value",
+            "values": {
+              "name": "a",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key.foo = a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedNested#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '.' expecting '='",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root other = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedNested#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedNested#//Ordinary"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Ordinary",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedNested#//Value"
+              },
+              "name": "other"
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Value",
+            "values": {
+              "name": "a",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (a) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedNested#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedNested#//Custom"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Custom",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedNested#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Value",
+            "values": {
+              "name": "a",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedNested#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedNested#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedNested#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Value",
+            "values": {
+              "name": "a",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing '=' at 'a'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "root key = end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedNested#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedNested#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Preferred",
+            "values": {
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 11,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root key = [a] end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedNested#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedNested#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedNested#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Value",
+            "values": {
+              "name": null,
+              "child": {
+                "object": 3,
+                "class": "urn:audit:SharedNested#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Value",
+            "values": {
+              "name": "a",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key.foo = [a] end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedNested#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '.' expecting '='",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root key = [a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedNested#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedNested#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedNested#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Value",
+            "values": {
+              "name": null,
+              "child": {
+                "object": 3,
+                "class": "urn:audit:SharedNested#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Value",
+            "values": {
+              "name": "a",
+              "child": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ']' at 'end'",
+            "utf16_start": 14,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "root key = (a) end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedNested#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedNested#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedNested#//Preferred",
+            "values": {
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '('",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.SharedList.xtext",
+    "source": "grammar audit.SharedList with org.eclipse.xtext.common.Terminals\ngenerate sample \"urn:audit:SharedList\"\nModel: 'root' item=Choice 'end';\nChoice: Preferred | Ordinary | Custom;\nPreferred: =>'key' '=' value=Value;\nOrdinary: name=Path '=' value=Value;\nPath: (ID | 'key') ('.' ID)*;\nCustom: '(' value=Value ')';\nValue: name=ID | '[' (children+=Value (',' children+=Value)*)? ']';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root key = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedList#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedList#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedList#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key.foo = a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedList#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '.' expecting '='",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root other = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedList#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedList#//Ordinary"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Ordinary",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedList#//Value"
+              },
+              "name": "other"
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (a) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedList#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedList#//Custom"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Custom",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedList#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedList#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedList#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedList#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing '=' at 'a'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "root key = end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedList#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedList#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Preferred",
+            "values": {
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 11,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root key = [a] end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedList#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedList#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedList#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Value",
+            "values": {
+              "name": null,
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit:SharedList#//Value"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key.foo = [a] end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedList#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '.' expecting '='",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root key = [a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedList#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedList#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedList#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Value",
+            "values": {
+              "name": null,
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit:SharedList#//Value"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing ']' at 'end'",
+            "utf16_start": 14,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "root key = (a) end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedList#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedList#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedList#//Preferred",
+            "values": {
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '('",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.SharedBare.xtext",
+    "source": "grammar audit.SharedBare with org.eclipse.xtext.common.Terminals\ngenerate sample \"urn:audit:SharedBare\"\nModel: 'root' item=Choice 'end';\nChoice: Preferred | Ordinary | Custom;\nPreferred: =>'key' '=' value=Value;\nOrdinary: name=Path '=' value=Value;\nPath: (ID | 'key') ('.' ID)*;\nCustom: '(' value=Value ')';\nValue: name=ID | '(' children+=Value* ')';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "root key = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedBare#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedBare#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedBare#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key.foo = a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedBare#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '.' expecting '='",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root other = a end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedBare#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedBare#//Ordinary"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Ordinary",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedBare#//Value"
+              },
+              "name": "other"
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root (a) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedBare#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedBare#//Custom"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Custom",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedBare#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root key a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedBare#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedBare#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedBare#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing '=' at 'a'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "root key = end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedBare#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedBare#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Preferred",
+            "values": {
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'end'",
+            "utf16_start": 11,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root key = [a] end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedBare#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedBare#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Preferred",
+            "values": {
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "root key.foo = [a] end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedBare#//Model",
+            "values": {
+              "item": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '.' expecting '='",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root key = [a end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:SharedBare#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedBare#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Preferred",
+            "values": {
+              "value": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "root key = (a) end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:SharedBare#//Model",
+            "values": {
+              "item": {
+                "object": 1,
+                "class": "urn:audit:SharedBare#//Preferred"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Preferred",
+            "values": {
+              "value": {
+                "object": 2,
+                "class": "urn:audit:SharedBare#//Value"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Value",
+            "values": {
+              "name": null,
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit:SharedBare#//Value"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:audit:SharedBare#//Value",
+            "values": {
+              "name": "a",
+              "children": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

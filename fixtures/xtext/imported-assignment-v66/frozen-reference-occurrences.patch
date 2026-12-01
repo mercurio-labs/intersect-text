@@ -1,0 +1,44 @@
+--- a/crates/intersect-load/src/lib.rs
++++ b/crates/intersect-load/src/lib.rs
+@@ -3,6 +3,7 @@
+     Diagnostics, FeatureId, FrozenError, FrozenStore, LinkView, LinkedModel, Model as FrozenModel,
+     ModelBuilder, ObjId, Severity, Validators, Violation,
+ };
++use intersect_model::core::storage::ResolvedReferenceOccurrences;
+ use intersect_model::frozen_scopes::RcoreScopes;
+ use intersect_text::{Source, StoredEvaluation, UnresolvedReference};
+ use serde::Serialize;
+@@ -267,6 +268,7 @@
+             })
+             .collect()
+     };
++    let resolved_occurrences = RefCell::new(ResolvedReferenceOccurrences::default());
+     let outcomes = RefCell::new(Vec::<LoadDiagnostic>::new());
+     let counts = RefCell::new((0usize, 0usize));
+     let navigation = RefCell::new(Vec::new());
+@@ -301,6 +303,16 @@
+         if unique.is_some() {
+             counts.1 += 1;
+             if let Some(target) = unique.and_then(|id| view.identity(id)) {
++                if let Some(reference) = reference
++                    && let Some(index) = reference.index
++                    && metamodel.feature_info(feature).is_some_and(|info| {
++                        info.unique && info.kind == intersect_model::core::frozen::FeatureKind::Reference
++                    })
++                {
++                    resolved_occurrences.borrow_mut().record(
++                        owner_identity, feature_name, index, target,
++                    );
++                }
+                 let mut navigate = |reference: &UnresolvedReference| {
+                     navigation.borrow_mut().push(intersect_text::Reference {
+                         uri: reference.uri.clone(),
+@@ -409,7 +421,7 @@
+             return Ok(result(None, diagnostics));
+         }
+     };
+-    let validated = linked.validate();
++    let validated = linked.validate_with_resolved_occurrences(&resolved_occurrences.into_inner());
+     observe("validate_end");
+     let model = match validated {
+         Ok(model) => model,

@@ -1,0 +1,1754 @@
+[
+  {
+    "grammar": "audit.InlinedBacktrackingMixedRecursive.xtext",
+    "source": "grammar audit.InlinedBacktrackingMixedRecursive with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.InlinedBacktrackingMixedRecursive\"\nModel: {Model} 'send' (('a{' 'body' valuesA+=ExprA* 'a}' | 'a[' valuesA+=ExprA* 'a]' | 'a;') | =>argB=ExprB ('b{' 'body' valuesB+=ExprB* 'b}' | 'b[' valuesB+=ExprB* 'b]' | 'b;') | ('b{' 'body' valuesB+=ExprB* 'b}' | 'b[' valuesB+=ExprB* 'b]' | 'b;') | =>argA=ExprA ('a{' 'body' valuesA+=ExprA* 'a}' | 'a[' valuesA+=ExprA* 'a]' | 'a;')) 'end';\nExprA: {ExprA} ('a{' 'expr' children+=ExprA* 'a}' | 'a[' children+=ExprA* 'a]' | 'a:' atom=ID);\nExprB: {ExprB} ('b{' 'expr' children+=ExprB* 'b}' | 'b[' children+=ExprB* 'b]' | 'b:' atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send a; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a[ a: x a] end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA"
+                }
+              ],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a: x a; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a[ a: x a] a; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA"
+                }
+              ],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'a;' expecting 'end'",
+            "utf16_start": 16,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "send a[ a[ a: x a] a] end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA"
+                }
+              ],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a{ body a} end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a{ expr a} a; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprA",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a[ a: x a; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a['",
+            "utf16_start": 5,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "send b; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b[ b: x b] end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB"
+                }
+              ],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b: x b; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB"
+              },
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b[ b: x b] b; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB"
+              },
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b[ b[ b: x b] b] end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB"
+                }
+              ],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b{ body b} end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b{ expr b} b; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB"
+              },
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//ExprB",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b[ b: x b; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursive#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'b['",
+            "utf16_start": 5,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.InlinedBacktrackingMixedRecursiveK4.xtext",
+    "source": "grammar audit.InlinedBacktrackingMixedRecursiveK4 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.InlinedBacktrackingMixedRecursiveK4\"\nModel: {Model} 'send' (('a{' 'body' valuesA+=ExprA* 'a}' | 'a[' valuesA+=ExprA* 'a]' | 'a;') | =>argB=ExprB ('b{' 'body' valuesB+=ExprB* 'b}' | 'b[' valuesB+=ExprB* 'b]' | 'b;') | ('b{' 'body' valuesB+=ExprB* 'b}' | 'b[' valuesB+=ExprB* 'b]' | 'b;') | =>argA=ExprA ('a{' 'body' valuesA+=ExprA* 'a}' | 'a[' valuesA+=ExprA* 'a]' | 'a;')) 'end';\nExprA: {ExprA} ('a{' 'expr' children+=ExprA* 'a}' | 'a[' children+=ExprA* 'a]' | 'a:' atom=ID);\nExprB: {ExprB} ('b{' 'expr' children+=ExprB* 'b}' | 'b[' children+=ExprB* 'b]' | 'b:' atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send a; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a[ a: x a] end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA"
+                }
+              ],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a: x a; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a[ a: x a] a; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA"
+                }
+              ],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'a;' expecting 'end'",
+            "utf16_start": 16,
+            "utf16_end": 18
+          }
+        ]
+      },
+      {
+        "text": "send a[ a[ a: x a] a] end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA"
+                }
+              ],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a{ body a} end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a{ expr a} a; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprA",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send a[ a: x a; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'a;'",
+            "utf16_start": 5,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "send b; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b[ b: x b] end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB"
+                }
+              ],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b: x b; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB"
+              },
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b[ b: x b] b; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB"
+              },
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b[ b[ b: x b] b] end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB"
+                }
+              ],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b{ body b} end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b{ expr b} b; end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB"
+              },
+              "valuesB": [],
+              "argA": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//ExprB",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send b[ b: x b; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingMixedRecursiveK4#//Model",
+            "values": {
+              "valuesA": [],
+              "argB": null,
+              "valuesB": [],
+              "argA": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'b;'",
+            "utf16_start": 5,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 4,
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.InlinedBacktrackingLocalSuffixRecursive.xtext",
+    "source": "grammar audit.InlinedBacktrackingLocalSuffixRecursive with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.InlinedBacktrackingLocalSuffixRecursive\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>first=First ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>second=Second ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal') 'end';\nFirst: {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { body } seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First"
+                }
+              ],
+              "first": null,
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'seal'",
+            "utf16_start": 17,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send left x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First"
+              },
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send right x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { first } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First"
+              },
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { second } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First"
+              },
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ left x ] ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First"
+                }
+              ],
+              "first": null,
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ right x ] ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First"
+              },
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send right ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'right'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursive#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      }
+    ],
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.InlinedBacktrackingLocalSuffixRecursiveK4.xtext",
+    "source": "grammar audit.InlinedBacktrackingLocalSuffixRecursiveK4 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>first=First ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' | =>second=Second ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal') 'end';\nFirst: {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { body } seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First"
+                }
+              ],
+              "first": null,
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'seal'",
+            "utf16_start": 17,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send left x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First"
+              },
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send right x ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { first } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First"
+              },
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { second } ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First"
+              },
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ right x ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ left x ] ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First"
+                }
+              ],
+              "first": null,
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ [ right x ] ] ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First"
+              },
+              "second": null
+            }
+          },
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ';'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "send right ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'right'",
+            "utf16_start": 5,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "send ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.InlinedBacktrackingLocalSuffixRecursiveK4#//Model",
+            "values": {
+              "values": [],
+              "first": null,
+              "second": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 7,
+            "utf16_end": 10
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 4,
+    "parser_backtracking": true
+  }
+]

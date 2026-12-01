@@ -77,6 +77,8 @@ fn run(
         RecursiveFrontierOrder::Historical,
         None,
         Some(&mut admission),
+        &Default::default(),
+        &Default::default(),
     )
     .map_err(|error| error.message)
     .map(|()| serde_json::to_value(grammar.parser_prediction.as_ref().unwrap()).unwrap());
@@ -271,6 +273,8 @@ fn grammar_deferred_work_pool_real_parsed_records_share_finite_source_validation
             RecursiveFrontierOrder::Historical,
             None,
             Some(&mut admission),
+            &Default::default(),
+            &Default::default(),
         )
         .map_err(|error| error.message)
         .unwrap();

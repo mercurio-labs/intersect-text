@@ -1,0 +1,259 @@
+--- a/crates/intersect-model/src/core/frozen/builder.rs
++++ b/crates/intersect-model/src/core/frozen/builder.rs
+@@ -912,7 +912,22 @@
+                 .json
+                 .get(j as usize)
+                 .map_or(LinkValue::Null, LinkValue::Json),
+-            Slot::Proxy(p) => LinkValue::Ref(self.resolve_proxy(p)?),
++            Slot::Proxy(p) => {
++                if self
++                    .metamodel
++                    .feature_info(feature)
++                    .is_some_and(|info| !info.resolves_proxies)
++                {
++                    let Some(ProxyState::Resolved(target)) =
++                        self.states.borrow().get(p as usize).copied()
++                    else {
++                        return Err(LinkError::Unresolved);
++                    };
++                    LinkValue::Ref(target)
++                } else {
++                    LinkValue::Ref(self.resolve_proxy(p)?)
++                }
++            }
+         })
+     }
+     /// Resolve one recorded reference once and remember the outcome.
+--- a/crates/intersect-model/src/core/frozen/metamodel.rs
++++ b/crates/intersect-model/src/core/frozen/metamodel.rs
+@@ -55,6 +55,7 @@
+     pub unique: bool,
+     pub ordered: bool,
+     pub derived: bool,
++    pub(super) resolves_proxies: bool,
+     /// Index into `Metamodel::definitions`; the original schema payload.
+     pub(super) definition: u32,
+ }
+@@ -179,6 +180,9 @@
+                             unique: f.unique,
+                             ordered: f.ordered,
+                             derived: f.derived,
++                            resolves_proxies: !schema.classes[member.owner]
++                                .non_resolving_references
++                                .contains(&f.name),
+                             definition: u32::try_from(definitions.len())
+                                 .map_err(|_| FrozenError::Capacity("feature definitions"))?,
+                         });
+--- a/crates/intersect-model/src/definitions/compiler.rs
++++ b/crates/intersect-model/src/definitions/compiler.rs
+@@ -1098,6 +1098,7 @@
+                 interface_type: boolean(node, "interface", false)?,
+                 parents,
+                 features: BTreeMap::new(),
++                non_resolving_references: BTreeSet::new(),
+                 feature_order: Vec::new(),
+                 feature_declarations: BTreeMap::new(),
+                 operations: Vec::new(),
+@@ -1201,6 +1202,19 @@
+         domain_default,
+         Some(observation),
+     )?;
++    if !feature.containment
++        && field
++            .attrs
++            .get("resolveProxies")
++            .is_some_and(|value| value == "false")
++    {
++        observation.reserve(128, &field.opening.source)?;
++        class.non_resolving_references.insert(retained_string(
++            &feature.name,
++            &field.opening.source,
++            Some(observation),
++        )?);
++    }
+     let order_name = retained_string(&feature.name, &field.opening.source, Some(observation))?;
+     observation.reserve(32, &field.opening.source)?;
+     class.feature_order.push(order_name);
+@@ -1576,6 +1590,7 @@
+             "lowerBound",
+             "upperBound",
+             "containment",
++            "resolveProxies",
+             "eOpposite",
+             "ordered",
+             "unique",
+@@ -1598,6 +1613,16 @@
+             ));
+         }
+     };
++    if field.attrs.contains_key("resolveProxies") {
++        if !reference {
++            return Err(field.at(
++                "resolveProxies",
++                ErrorKind::InvalidDefinition,
++                "Proxy resolution is only defined for references",
++            ));
++        }
++        boolean(field, "resolveProxies", true)?;
++    }
+     let name = required_observed(field, "name", observation)?;
+     let type_spelling = required_ref(field, "eType")?;
+     let target =
+--- a/crates/intersect-model/src/definitions/dynamic.rs
++++ b/crates/intersect-model/src/definitions/dynamic.rs
+@@ -87,6 +87,7 @@
+                     interface_type: false,
+                     parents: Vec::new(),
+                     feature_order: Vec::new(),
++                    non_resolving_references: Default::default(),
+                     feature_declarations: BTreeMap::new(),
+                     operations: Vec::new(),
+                     name: name.into(),
+--- a/crates/intersect-model/src/definitions/schema.rs
++++ b/crates/intersect-model/src/definitions/schema.rs
+@@ -210,6 +210,9 @@
+     /// Ordered direct supertypes. Required in the fresh-start schema format.
+     pub parents: Vec<String>,
+     pub features: BTreeMap<String, Feature>,
++    /// Declared non-containment references whose reads cannot resolve proxies.
++    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
++    pub non_resolving_references: BTreeSet<String>,
+     /// Source declaration order. Programmatic classes may use deterministic name order.
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     pub feature_order: Vec<String>,
+--- a/crates/intersect-model/src/definitions/schema_preparation.rs
++++ b/crates/intersect-model/src/definitions/schema_preparation.rs
+@@ -2074,6 +2074,7 @@
+ enum Stage {
+     Ancestry,
+     Header,
++    ReferencePolicy,
+     Order,
+     Declarations,
+     OrderClear,
+@@ -2253,12 +2254,40 @@
+                     self.stage = Stage::Header;
+                 }
+             }
+-            Stage::Header => {
++            Stage::Header | Stage::ReferencePolicy => {
+                 let Some(owner) = self.owners.get(self.owner) else {
+                     self.stage = Stage::NamesClear;
+                     return Ok(false);
+                 };
+                 let class = schema.classes.get(owner).ok_or("Missing class")?;
++                let next_policy = if matches!(self.stage, Stage::ReferencePolicy) {
++                    let last = self
++                        .declaration
++                        .as_deref()
++                        .ok_or("Missing reference policy cursor")?;
++                    class
++                        .non_resolving_references
++                        .range::<str, _>((Excluded(last), Unbounded))
++                        .next()
++                } else {
++                    class.non_resolving_references.iter().next()
++                };
++                if let Some(name) = next_policy {
++                    observation.work(1)?;
++                    if !class
++                        .features
++                        .get(name)
++                        .is_some_and(|feature| feature.reference && !feature.containment)
++                    {
++                        return Err(
++                            format!("Invalid proxy resolution policy for {owner}.{name}").into(),
++                        );
++                    }
++                    reserve(observation, 0, &[name])?;
++                    self.declaration = Some(name.clone());
++                    self.stage = Stage::ReferencePolicy;
++                    return Ok(false);
++                }
+                 if S::REUSE_OWNER_INVENTORY
+                     && let Some(cache) = self.input_cache.as_ref()
+                     && sources.owner_inventory_complete(schema, cache, owner, observation)?
+--- a/crates/intersect-model/tests/frozen_engine.rs
++++ b/crates/intersect-model/tests/frozen_engine.rs
+@@ -310,6 +310,71 @@
+ }
+ 
+ #[test]
++fn noresolve_references_wait_for_explicit_linking() {
++    let source = SOURCE.replace("ref links: Node [0,*];", "ref links: Node [0,*] noresolve;");
++    let package = ok(intersect_model::compile_rcore_at(
++        "memory:/noresolve.rcore",
++        &source,
++    ));
++    let schema: Schema = ok(serde_json::from_value(ok(serde_json::to_value(
++        package.schema(),
++    ))));
++    let schema = &schema;
++    let node_key = key(schema, "Node");
++    assert!(
++        schema.classes[&node_key]
++            .non_resolving_references
++            .contains("links")
++    );
++    let mut invalid = schema.clone();
++    invalid
++        .classes
++        .get_mut(&node_key)
++        .unwrap()
++        .non_resolving_references
++        .insert("unknown".into());
++    assert!(
++        invalid
++            .validate()
++            .unwrap_err()
++            .contains("Invalid proxy resolution policy")
++    );
++    let mm = Arc::new(ok(Metamodel::freeze(schema)));
++    let node = mm.class(&node_key).unwrap();
++    let buddy = mm.feature(node, "buddy").unwrap();
++    let links = mm.feature(node, "links").unwrap();
++    let name = mm.feature(node, "name").unwrap();
++    let mut builder = ModelBuilder::new(mm);
++    let owner = ok(builder.create("owner", node, R0));
++    let target = ok(builder.create("target", node, R1));
++    ok(builder.add_proxy(owner, buddy, "target"));
++    ok(builder.add_proxy(owner, links, "target"));
++    ok(builder.set_str(owner, name, "owner"));
++    ok(builder.set_str(target, name, "target"));
++    let calls = std::cell::RefCell::new(Vec::new());
++    let resolver = |view: &LinkView<'_>, object, feature, spelling: &str| {
++        calls.borrow_mut().push(feature);
++        if feature == buddy {
++            assert_eq!(view.item(object, links, 0), Err(LinkError::Unresolved));
++            assert_eq!(calls.borrow().as_slice(), [buddy]);
++        } else {
++            assert_eq!(view.value(object, buddy), Ok(Some(LinkValue::Ref(target))));
++        }
++        Ok(view.lookup(spelling))
++    };
++    let linked = ok(builder.link(&resolver));
++    assert_eq!(calls.into_inner(), [buddy, links]);
++    let graph = ok(ok(linked.validate()).to_model());
++    let object = graph
++        .elements
++        .iter()
++        .find(|element| element.id == "owner")
++        .unwrap();
++    assert_eq!(object.values["links"], json!(["target"]));
++    assert_eq!(object.values["buddy"], json!("target"));
++}
++
++#[test]
+ fn link_reports_every_unresolved_and_ambiguous_name() {
+     let schema = fixture_schema();
+     let mm = Arc::new(ok(Metamodel::freeze(&schema)));
+--- a/crates/intersect-model/examples/fork_memory.rs
++++ b/crates/intersect-model/examples/fork_memory.rs
+@@ -193,6 +193,7 @@
+                 parents: Vec::new(),
+                 feature_order: Vec::new(),
+                 feature_declarations: BTreeMap::new(),
++                non_resolving_references: Default::default(),
+                 operations: Vec::new(),
+                 name: "Item".into(),
+                 abstract_type: false,

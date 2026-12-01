@@ -1,0 +1,179 @@
+[
+  {
+    "grammar": "audit.ExactKeywordScope.xtext",
+    "source": "grammar audit.ExactKeywordScope with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nModel returns k::Model: {k::Model} 'pkg' name=STRING? '{' members+=Element* '}';\nElement returns k::Element: Public | Hidden | Use | RelativeUse | Import | Namespace;\n@Exported Public returns k::Special: 'public' name=STRING;\nHidden returns k::Type: 'hidden' name=STRING;\nUse returns k::Feature: 'use' name=ID '->' target=[k::Type|'P.\\uD83D'] '\\uDE00';\nRelativeUse returns k::Feature: 'relative' name=ID '->' target=[k::Type|'\\uD83D'] '\\uDE00';\nImport returns k::Import: 'import' importedNamespace=STRING;\nNamespace returns k::Namespace: {k::Namespace} 'namespace' name=STRING '{' children+=Element* '}';\n",
+    "metamodel": "namespace.ecore",
+    "preserve_isolated_string_units": true,
+    "cases": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "pkg \"P\" { public \"😀\" }",
+          "pkg \"Q\" { use a -> P.😀 }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "start": 19,
+            "end": 22
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg \"P\" { public \"😀\" }",
+          "pkg \"Q\" { import \"P.*\" relative a -> 😀 }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "start": 37,
+            "end": 38
+          }
+        ]
+      },
+      {
+        "sources": [
+          "pkg \"P\" { public \"\\uD83D\" }",
+          "pkg \"P\" { public \"😀\" }",
+          "pkg \"Q\" { use a -> P.😀 }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": {
+                "utf16_units": [
+                  55357
+                ]
+              },
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "requires_exact_model": true
+      },
+      {
+        "sources": [
+          "pkg \"P\" { public \"😀\" }",
+          "pkg \"P\" { public \"\\uD83D\" }",
+          "pkg \"Q\" { import \"P.*\" relative a -> 😀 }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/1.lexicaltest",
+              "name": {
+                "utf16_units": [
+                  55357
+                ]
+              },
+              "class": "Special",
+              "ordinal": 1
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "requires_exact_model": true
+      },
+      {
+        "sources": [
+          "pkg \"P\" { hidden \"\\uD83D\" }",
+          "pkg \"Q\" { use a -> P.😀 }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "start": 19,
+            "end": 22
+          }
+        ],
+        "requires_exact_model": true
+      },
+      {
+        "sources": [
+          "pkg \"P\" { public \"\\uD83D\" }",
+          "pkg \"Q\" { use a -> P.😀 }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": "a",
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "start": 19,
+            "end": 22
+          }
+        ],
+        "requires_exact_model": true
+      },
+      {
+        "sources": [
+          "pkg \"P\" { hidden \"\\uD83D\" relative a -> 😀 }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": "a",
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": {
+                "utf16_units": [
+                  55357
+                ]
+              },
+              "class": "Type",
+              "ordinal": 1
+            }
+          }
+        ],
+        "link_diagnostics": [],
+        "requires_exact_model": true
+      }
+    ],
+    "resource_link_projection": {
+      "owner_class": "Feature",
+      "feature": "target",
+      "exact_keyword": true
+    }
+  }
+]

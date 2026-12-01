@@ -1,0 +1,468 @@
+[
+  {
+    "grammar": "audit.DatatypeBeforeEnum.xtext",
+    "source": "grammar audit.DatatypeBeforeEnum with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:DatatypeBeforeEnum\"\nModel: value=ColorText;\nColorText returns Color: '!red' | '!blue';\nenum Color: RED='!red' | BLUE='!blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [],
+    "inference": true,
+    "generation_error": "Return type of an enum rule must be an EEnum.",
+    "generation_error_span": [
+      191,
+      196
+    ]
+  },
+  {
+    "grammar": "audit.DatatypeAfterEnum.xtext",
+    "source": "grammar audit.DatatypeAfterEnum with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:DatatypeAfterEnum\"\nModel: value=ColorText;\nenum Color: RED='!red' | BLUE='!blue';\nColorText returns Color: '!red' | '!blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [
+      {
+        "text": "!red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:DatatypeAfterEnum#//Model",
+            "values": {
+              "value": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:DatatypeAfterEnum#//Model",
+            "values": {
+              "value": {
+                "name": "BLUE",
+                "literal": "!blue",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!green",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:DatatypeAfterEnum#//Model",
+            "values": {
+              "value": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'null' is not a valid enumerator of 'Color'",
+            "utf16_start": 0,
+            "utf16_end": 6
+          },
+          {
+            "message": "no viable alternative at input '!'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      }
+    ],
+    "inference": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ForwardAliasedEnum.xtext",
+    "source": "grammar audit.ForwardAliasedEnum with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:ForwardAliasedEnum\" as t\nModel returns t::Model: value=ColorText;\nColorText returns t::Color: '!red' | '!blue';\nenum Color returns t::Color: RED='!red' | BLUE='!blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [],
+    "inference": true,
+    "generation_error": "Return type of an enum rule must be an EEnum.",
+    "generation_error_span": [
+      230,
+      238
+    ]
+  },
+  {
+    "grammar": "audit.ImplicitEnumOrder0.xtext",
+    "source": "grammar audit.ImplicitEnumOrder0 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:ImplicitEnumOrder0\"\nModel: name=Word shade=Color;\nenum Color: RED='!red' | BLUE='!blue';\nRaw returns Color: '!red' | '!blue';\nWord: Raw;\n",
+    "metamodel": "index.ecore",
+    "cases": [
+      {
+        "text": "!red !blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ImplicitEnumOrder0#//Model",
+            "values": {
+              "name": "!red",
+              "shade": {
+                "name": "BLUE",
+                "literal": "!blue",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!blue !red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ImplicitEnumOrder0#//Model",
+            "values": {
+              "name": "!blue",
+              "shade": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "inference": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ImplicitEnumOrder1.xtext",
+    "source": "grammar audit.ImplicitEnumOrder1 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:ImplicitEnumOrder1\"\nModel: name=Word shade=Color;\nenum Color: RED='!red' | BLUE='!blue';\nWord: Raw;\nRaw returns Color: '!red' | '!blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [],
+    "inference": true,
+    "generation_error": "Datatype rules may only use other datatype rules, lexer rules and keywords.",
+    "generation_error_span": [
+      188,
+      192
+    ]
+  },
+  {
+    "grammar": "audit.ImplicitEnumOrder2.xtext",
+    "source": "grammar audit.ImplicitEnumOrder2 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:ImplicitEnumOrder2\"\nModel: name=Word shade=Color;\nRaw returns Color: '!red' | '!blue';\nenum Color: RED='!red' | BLUE='!blue';\nWord: Raw;\n",
+    "metamodel": "index.ecore",
+    "cases": [],
+    "inference": true,
+    "generation_error": "Return type of an enum rule must be an EEnum.",
+    "generation_error_span": [
+      191,
+      196
+    ]
+  },
+  {
+    "grammar": "audit.ImplicitEnumOrder3.xtext",
+    "source": "grammar audit.ImplicitEnumOrder3 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:ImplicitEnumOrder3\"\nModel: name=Word shade=Color;\nRaw returns Color: '!red' | '!blue';\nWord: Raw;\nenum Color: RED='!red' | BLUE='!blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [],
+    "inference": true,
+    "generation_error": "Return type of an enum rule must be an EEnum.",
+    "generation_error_span": [
+      202,
+      207
+    ]
+  },
+  {
+    "grammar": "audit.ImplicitEnumOrder4.xtext",
+    "source": "grammar audit.ImplicitEnumOrder4 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:ImplicitEnumOrder4\"\nModel: name=Word shade=Color;\nWord: Raw;\nenum Color: RED='!red' | BLUE='!blue';\nRaw returns Color: '!red' | '!blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [],
+    "inference": true,
+    "generation_error": "Datatype rules may only use other datatype rules, lexer rules and keywords.",
+    "generation_error_span": [
+      149,
+      153
+    ]
+  },
+  {
+    "grammar": "audit.ImplicitEnumOrder5.xtext",
+    "source": "grammar audit.ImplicitEnumOrder5 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:ImplicitEnumOrder5\"\nModel: name=Word shade=Color;\nWord: Raw;\nRaw returns Color: '!red' | '!blue';\nenum Color: RED='!red' | BLUE='!blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [],
+    "inference": true,
+    "generation_error": "Datatype rules may only use other datatype rules, lexer rules and keywords."
+  },
+  {
+    "grammar": "audit.EnumTerminalBefore.xtext",
+    "source": "grammar audit.EnumTerminalBefore with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:EnumTerminalBefore\"\nModel: value=TONE;\nterminal TONE returns Color: '~' ('red' | 'blue');\nenum Color: RED='~red' | BLUE='~blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [],
+    "inference": true,
+    "generation_error": "Cannot create datatype Color. If this is supposed to return EString, make sure you have imported 'http://www.eclipse.org/emf/2002/Ecore'",
+    "generation_error_span": [
+      160,
+      165
+    ]
+  },
+  {
+    "grammar": "audit.EnumTerminalAfter.xtext",
+    "source": "grammar audit.EnumTerminalAfter with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:EnumTerminalAfter\"\nModel: value=TONE;\nenum Color: RED='~red' | BLUE='~blue';\nterminal TONE returns Color: '~' ('red' | 'blue');\n",
+    "metamodel": "index.ecore",
+    "cases": [
+      {
+        "text": "~red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:EnumTerminalAfter#//Model",
+            "values": {
+              "value": {
+                "name": "RED",
+                "literal": "~red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "~blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:EnumTerminalAfter#//Model",
+            "values": {
+              "value": {
+                "name": "BLUE",
+                "literal": "~blue",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "~green",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '~' expecting RULE_TONE",
+            "utf16_start": 0,
+            "utf16_end": 1
+          }
+        ]
+      }
+    ],
+    "inference": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.GeneratedEnumReturnsQualified.xtext",
+    "source": "grammar audit.GeneratedEnumReturnsQualified with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:GeneratedEnumReturnsQualified\" as t\nModel returns t::Doc: value=ColorText;\nenum Color returns t::Hue: RED=\"!red\" | BLUE=\"!blue\";\nColorText returns t::Hue: \"!red\" | \"!blue\";\n",
+    "metamodel": "index.ecore",
+    "cases": [
+      {
+        "text": "!red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:GeneratedEnumReturnsQualified#//Doc",
+            "values": {
+              "value": {
+                "name": "RED",
+                "literal": "!red",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:GeneratedEnumReturnsQualified#//Doc",
+            "values": {
+              "value": {
+                "name": "BLUE",
+                "literal": "!blue",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "inference": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.TypedForwardWrapper.xtext",
+    "source": "grammar audit.TypedForwardWrapper with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:TypedForwardWrapper\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel: name=Word;\nWord returns ecore::EString: Raw;\nenum Color: RED='!red' | BLUE='!blue';\nRaw returns Color: '!red' | '!blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [
+      {
+        "text": "!red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:TypedForwardWrapper#//Model",
+            "values": {
+              "name": "!red"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:TypedForwardWrapper#//Model",
+            "values": {
+              "name": "!blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "inference": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ImplicitForwardWrapperWithLiteral.xtext",
+    "source": "grammar audit.ImplicitForwardWrapperWithLiteral with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:ImplicitForwardWrapperWithLiteral\"\n\nModel: name=Word;\nWord: 'color' Raw;\nenum Color: RED='!red' | BLUE='!blue';\nRaw returns Color: '!red' | '!blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [],
+    "inference": true,
+    "generation_error": "Datatype rules may only use other datatype rules, lexer rules and keywords.",
+    "generation_error_span": [
+      168,
+      172
+    ]
+  },
+  {
+    "grammar": "audit.ForwardEnumTerminalConsumer.xtext",
+    "source": "grammar audit.ForwardEnumTerminalConsumer with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:ForwardEnumTerminalConsumer\"\n\nModel: name=Word;\nWord: TONE;\nenum Color: RED='~red' | BLUE='~blue';\nterminal TONE returns Color: '~' ('red' | 'blue');\n",
+    "metamodel": "index.ecore",
+    "cases": [
+      {
+        "text": "~red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ForwardEnumTerminalConsumer#//Model",
+            "values": {
+              "name": "~red"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "~blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ForwardEnumTerminalConsumer#//Model",
+            "values": {
+              "name": "~blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "inference": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.TransitiveForwardConsumer.xtext",
+    "source": "grammar audit.TransitiveForwardConsumer with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:TransitiveForwardConsumer\"\n\nModel: name=Word;\nWord: Alias;\nenum Color: RED='!red' | BLUE='!blue';\nRaw returns Color: '!red' | '!blue';\nAlias: Raw;\n",
+    "metamodel": "index.ecore",
+    "cases": [],
+    "inference": true,
+    "generation_error": "Datatype rules may only use other datatype rules, lexer rules and keywords.",
+    "generation_error_span": [
+      152,
+      156
+    ]
+  },
+  {
+    "grammar": "audit.TransitiveAfterConsumer.xtext",
+    "source": "grammar audit.TransitiveAfterConsumer with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:TransitiveAfterConsumer\"\n\nModel: name=Word;\nenum Color: RED='!red' | BLUE='!blue';\nRaw returns Color: '!red' | '!blue';\nWord: Alias;\nAlias: Raw;\n",
+    "metamodel": "index.ecore",
+    "cases": [
+      {
+        "text": "!red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:TransitiveAfterConsumer#//Model",
+            "values": {
+              "name": "!red"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "!blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:TransitiveAfterConsumer#//Model",
+            "values": {
+              "name": "!blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "inference": true,
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ObjectUsesForwardAndConstructs.xtext",
+    "source": "grammar audit.ObjectUsesForwardAndConstructs with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:probe:ObjectUsesForwardAndConstructs\"\n\nModel: name=Word;\nWord: {Word} Raw value=ID;\nenum Color: RED='!red' | BLUE='!blue';\nRaw returns Color: '!red' | '!blue';\n",
+    "metamodel": "index.ecore",
+    "cases": [
+      {
+        "text": "!red cat",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ObjectUsesForwardAndConstructs#//Model",
+            "values": {
+              "name": {
+                "object": 1,
+                "class": "urn:probe:ObjectUsesForwardAndConstructs#//Word"
+              }
+            }
+          },
+          {
+            "class": "urn:probe:ObjectUsesForwardAndConstructs#//Word",
+            "values": {
+              "value": "cat"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "inference": true,
+    "replay_retained_sources": true
+  }
+]

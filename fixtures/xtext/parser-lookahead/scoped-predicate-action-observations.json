@@ -1,0 +1,992 @@
+[
+  {
+    "grammar": "audit.ScopedActionInside.xtext",
+    "source": "grammar audit.ScopedActionInside with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedActionInside\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'c' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | =>('a' {Long} Prefix? Tail);\nPrefix: 'p';\nTail hidden(WS): 'b' 'c'?;\n\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root take a c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionInside#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* gap */ c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* gap */ c c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b c /* after */ c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root spare a b k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right z other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionInside#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Right",
+            "values": {
+              "name": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a p b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a p b c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionInside#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ScopedAssignedActionInside.xtext",
+    "source": "grammar audit.ScopedAssignedActionInside with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedAssignedActionInside\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'c' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | =>(Head {Long.left=current} Prefix? Tail);\nPrefix: 'p';\nTail hidden(WS): 'b' 'c'?;\nHead: {Head} 'a';\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root take a c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedAssignedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedAssignedActionInside#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedAssignedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedAssignedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Long",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:audit:ScopedAssignedActionInside#//Head"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Head",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedAssignedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedAssignedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Long",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:audit:ScopedAssignedActionInside#//Head"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Head",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* gap */ c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedAssignedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedAssignedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Long",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:audit:ScopedAssignedActionInside#//Head"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Head",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* gap */ c c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b c /* after */ c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root spare a b k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedAssignedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedAssignedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Long",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:audit:ScopedAssignedActionInside#//Head"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Head",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedAssignedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedAssignedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Long",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:audit:ScopedAssignedActionInside#//Head"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Head",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right z other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedAssignedActionInside#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Right",
+            "values": {
+              "name": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a p b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedAssignedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedAssignedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Long",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:audit:ScopedAssignedActionInside#//Head"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Head",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a p b c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedAssignedActionInside#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedAssignedActionInside#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Long",
+            "values": {
+              "left": {
+                "object": 3,
+                "class": "urn:audit:ScopedAssignedActionInside#//Head"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedAssignedActionInside#//Head",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ScopedActionAfterStarter.xtext",
+    "source": "grammar audit.ScopedActionAfterStarter with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit:ScopedActionAfterStarter\"\nModel: 'root' element=Element 'end';\nElement: =>Left | Right;\nLeft: {Left} (flavor='take' child=Nested 'c' | flavor='spare' child=Nested 'k') 'ok';\nRight: {Right} 'right' name=ID 'other';\nNested: ({Short} 'a') | ('a' =>({Long} Prefix? Tail));\nPrefix: 'p';\nTail hidden(WS): 'b' 'c'?;\n\n",
+    "inference": true,
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true,
+    "cases": [
+      {
+        "text": "root take a c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionAfterStarter#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionAfterStarter#//Short"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Short",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionAfterStarter#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionAfterStarter#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b c c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionAfterStarter#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionAfterStarter#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* gap */ c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionAfterStarter#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionAfterStarter#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a b /* gap */ c c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root take a b c /* after */ c ok end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'take'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root spare a b k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionAfterStarter#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionAfterStarter#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a b c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionAfterStarter#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionAfterStarter#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root right z other end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionAfterStarter#//Right"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Right",
+            "values": {
+              "name": "z"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root take a p b c ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionAfterStarter#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Left",
+            "values": {
+              "flavor": "take",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionAfterStarter#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root spare a p b c k ok end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Model",
+            "values": {
+              "element": {
+                "object": 1,
+                "class": "urn:audit:ScopedActionAfterStarter#//Left"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Left",
+            "values": {
+              "flavor": "spare",
+              "child": {
+                "object": 2,
+                "class": "urn:audit:ScopedActionAfterStarter#//Long"
+              }
+            }
+          },
+          {
+            "class": "urn:audit:ScopedActionAfterStarter#//Long",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

@@ -1,4 +1,46 @@
 // Source-only successor controls: execution requires root review.
+#[test]
+fn keyword_frontier_excludes_only_proven_nonnullable_prefix_mismatches() {
+    let mut optional = keyword("prefix");
+    optional.cardinality = '?';
+    let grammar = grammar(
+        keyword("entry"),
+        vec![
+            ("Prefix", choice(vec![keyword("first"), keyword("second")])),
+            ("Guard", sequence(vec![call("Prefix"), keyword("suffix")])),
+            ("Optional", optional),
+            (
+                "ThroughReturn",
+                sequence(vec![call("Optional"), keyword("suffix")]),
+            ),
+            ("Terminal", sequence(vec![call("ID"), keyword("suffix")])),
+        ],
+    );
+    let program = ParserPrediction::compile(&grammar).unwrap();
+    let cases = [
+        ("Guard", PredictionSymbol::Keyword("other".into()), true),
+        ("Guard", PredictionSymbol::End, true),
+        ("Guard", PredictionSymbol::Keyword("second".into()), false),
+        ("Optional", PredictionSymbol::End, false),
+        (
+            "ThroughReturn",
+            PredictionSymbol::Keyword("suffix".into()),
+            false,
+        ),
+        ("Terminal", PredictionSymbol::Keyword("other".into()), false),
+    ];
+    for (rule, symbol, expected) in cases {
+        let (start, stop) = program.rules[rule];
+        assert_eq!(
+            program
+                .keyword_frontier_excludes(start, stop, &symbol, &mut 1_000)
+                .unwrap(),
+            expected,
+            "{rule} with {symbol:?}",
+        );
+    }
+}
+
 fn nullable_repeat_grammar() -> Grammar {
     let mut optional = expr(Kind::Assign {
         feature: "tag".into(),
@@ -519,6 +561,7 @@ fn productive_completion_keeps_static_call64_and_explicit_caller_proof_allowance
     let program = ParserPrediction {
         call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
         allow_empty_choices: false,
+        ordered_guard_choices: false,
         states,
         rules: [("Operand".into(), (0, 6000))].into(),
         decisions: BTreeMap::new(),
@@ -704,7 +747,7 @@ fn productive_local_choice_preserves_real_outer_call_depth128_and_prepaid_restor
         let mut program = original.clone();
         let body = program.decisions["rule/Entry/s1/repeat"].entries[0];
         let (mut start, mut stop) = match program.states[body].edges.as_slice() {
-            [Edge::Full { target, stop }] => (*target, *stop),
+            [Edge::Full { target, stop, .. }] => (*target, *stop),
             _ => panic!("Expected full operand"),
         };
         program.states[stop].rule_stop = true;

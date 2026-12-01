@@ -1,4 +1,4 @@
-// Bounded default-resource consumer; named entries and host adoption remain open.
+// Default resources and named entry selection for imported grammars.
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -12,4 +12,5 @@ const module=await WebAssembly.compile(readFileSync(resolve(target,'wasm32-unkno
 assert.deepEqual(WebAssembly.Module.imports(module),[]);
 const instance=await WebAssembly.instantiate(module,{});
 assert.equal(instance.exports.verify_xtext_imported_parameter_defaults(),2);
-console.log('Ordinary imported parameters: 31 accepted / 17 rejected graphs; 34 rooted models / 42 rejected default requests / one error-free empty resource; exact ordinary source replay and admission controls. Fresh WASM, zero imports. This probe covers default resources; named entries, archives and host lifecycles have separate consumer controls. Full gates remain open.');
+assert.equal(instance.exports.verify_xtext_native_v82_parameter_entries(),3);
+console.log('Ordinary imported parameters: 31 accepted and 17 rejected grammars; 34 rooted models, 42 rejected default requests, and one error-free empty resource. NativeV82 also checks named entry inventories and calls outside the default call graph on zero-import WASM.');

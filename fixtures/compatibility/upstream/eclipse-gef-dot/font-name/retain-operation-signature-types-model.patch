@@ -1,0 +1,604 @@
+--- a/crates/intersect-model/src/definitions/application_conversion.rs
++++ b/crates/intersect-model/src/definitions/application_conversion.rs
+@@ -194,6 +194,9 @@
+                 .map(|checked| &checked.contract)
+         })
+     }
++    pub(super) fn contains_application(&self, application: &ClosedType) -> bool {
++        self.providers.contains_key(application.identity())
++    }
+     pub fn require(&self, application: &ClosedType) -> Result<&AppliedConversionContract, String> {
+         Ok(&self.provider(application)?.contract)
+     }
+--- a/crates/intersect-model/src/definitions/compiler.rs
++++ b/crates/intersect-model/src/definitions/compiler.rs
+@@ -643,7 +643,7 @@
+         datatypes,
+         conversions,
+         SchemaLoweringPolicy {
+-            allow_unbound_transient: false,
++            allow_unbound_package_datatypes: false,
+             validate_projected_operations: true,
+             move_feature_declarations: false,
+             constructor_contracts: vec![],
+@@ -679,7 +679,7 @@
+     }
+ }
+ struct SchemaLoweringPolicy {
+-    allow_unbound_transient: bool,
++    allow_unbound_package_datatypes: bool,
+     validate_projected_operations: bool,
+     move_feature_declarations: bool,
+     constructor_contracts: Vec<crate::definitions::conversion::ConstructorContract>,
+@@ -739,7 +739,7 @@
+ // one field, or commits that class. Provider inventory and final reference-top
+ // checks remain explicit synchronous boundaries, not bounded-work claims.
+ struct SchemaOutputPreparation {
+-    allow_unbound_transient: bool,
++    allow_unbound_package_datatypes: bool,
+     schema: Schema,
+     move_feature_declarations: bool,
+     attribute_domain_defaults:
+@@ -762,7 +762,7 @@
+         observation: &crate::definitions::ecore::ParserObservation<'_, '_>,
+     ) -> Result<Self, ImportError> {
+         let SchemaLoweringPolicy {
+-            allow_unbound_transient,
++            allow_unbound_package_datatypes,
+             validate_projected_operations: _,
+             move_feature_declarations,
+             mut constructor_contracts,
+@@ -773,11 +773,17 @@
+         // cloning the complete descendant graph; retained imported sources remain
+         // separate. Later materialization diagnostics use the same opening span.
+         standard_datatypes::route(root, &mut datatypes)?;
++        let mut operation_datatypes = BTreeSet::new();
+         let mut stored_datatypes = BTreeSet::new();
+-        if datatypes
+-            .values()
+-            .any(|datatype| can_retain_nonserializable_declaration(datatype, conversions))
+-        {
++        // Package materialization retains operation type identity without
++        // demanding a converter for values the parser will never read.
++        let can_defer = |datatype: &crate::definitions::datatypes::Datatype| {
++            can_retain_nonserializable_declaration(datatype, conversions)
++                || (allow_unbound_package_datatypes
++                    && (datatype.application().is_some() || datatype.codec().is_err())
++                    && !conversions.is_some_and(|registry| registry.contains_datatype(datatype)))
++        };
++        if datatypes.values().any(&can_defer) {
+             for class in &root.children {
+                 observation.work(1, &root.opening.source)?;
+                 if class.attrs.get("xsi:type").map(String::as_str) != Some("ecore:EClass") {
+@@ -785,17 +791,39 @@
+                 }
+                 for member in &class.children {
+                     observation.work(1, &class.opening.source)?;
++                    let deferred_type = |value: &'_ Xml| {
++                        value
++                            .attrs
++                            .get("eType")
++                            .and_then(|ty| ty.strip_prefix("#//"))
++                            .and_then(|key| datatypes.get_key_value(key))
++                            .filter(|(_, datatype)| can_defer(datatype))
++                            .map(|(key, _)| key)
++                    };
++                    if allow_unbound_package_datatypes && member.name == "eOperations" {
++                        if let Some(key) = deferred_type(member) {
++                            observation.reserve(32, &class.opening.source)?;
++                            operation_datatypes.insert(key.as_str());
++                        }
++                        for parameter in &member.children {
++                            observation.work(1, &member.opening.source)?;
++                            if parameter.name == "eParameters"
++                                && let Some(key) = deferred_type(parameter)
++                            {
++                                observation.reserve(32, &class.opening.source)?;
++                                operation_datatypes.insert(key.as_str());
++                            }
++                        }
++                    }
+                     if member.name == "eStructuralFeatures"
+                         && let Some(key) = member
+                             .attrs
+                             .get("eType")
+                             .and_then(|ty| ty.strip_prefix("#//"))
+                         && !stored_datatypes.contains(key)
+-                        && datatypes.get(key).is_some_and(|datatype| {
+-                            can_retain_nonserializable_declaration(datatype, conversions)
+-                        })
++                        && datatypes.get(key).is_some_and(can_defer)
+                     {
+-                        if allow_unbound_transient
++                        if allow_unbound_package_datatypes
+                             && can_default_unbound_transient(member, &datatypes[key], conversions)?
+                         {
+                             let has_present_default = if attribute_domain_defaults.is_empty() {
+@@ -822,7 +850,8 @@
+         let mut applied_conversion_contracts = Vec::new();
+         for (key, datatype) in &datatypes {
+             observation.work(1, &root.opening.source)?;
+-            if can_retain_nonserializable_declaration(datatype, conversions)
++            if (can_retain_nonserializable_declaration(datatype, conversions)
++                || operation_datatypes.contains(key.as_str()))
+                 && !stored_datatypes.contains(key.as_str())
+             {
+                 continue;
+@@ -974,7 +1003,7 @@
+         };
+         Ok(Self {
+             schema,
+-            allow_unbound_transient,
++            allow_unbound_package_datatypes,
+             move_feature_declarations,
+             attribute_domain_defaults,
+             node_index: 0,
+@@ -1034,7 +1063,7 @@
+                     class,
+                     schema,
+                     conversions,
+-                    self.allow_unbound_transient,
++                    self.allow_unbound_package_datatypes,
+                     self.move_feature_declarations,
+                     &self.attribute_domain_defaults,
+                     observation,
+@@ -1158,7 +1187,7 @@
+     class: &mut Class,
+     schema: &Schema,
+     conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
+-    allow_unbound_transient: bool,
++    allow_unbound_package_datatypes: bool,
+     move_feature_declarations: bool,
+     attribute_domain_defaults: &BTreeMap<
+         (String, crate::definitions::resources::DeclarationId),
+@@ -1195,7 +1224,7 @@
+     let mut domain_default = default_key
+         .as_ref()
+         .and_then(|key| attribute_domain_defaults.get(key));
+-    if allow_unbound_transient
++    if allow_unbound_package_datatypes
+         && domain_default.is_none()
+         && let Some(datatype) = field
+             .attrs
+@@ -2285,7 +2314,7 @@
+             BTreeMap::new(),
+             None,
+             SchemaLoweringPolicy {
+-                allow_unbound_transient: false,
++                allow_unbound_package_datatypes: false,
+                 validate_projected_operations: true,
+                 move_feature_declarations: false,
+                 constructor_contracts: vec![],
+@@ -2340,7 +2369,7 @@
+                 let context = InvocationContext::new(probe.clone());
+                 let observation = ParserObservation::new(&context);
+                 observation.finish(observation.preparation(&source, |context| {
+-                    schema.resolve_native_operation_groups("C", context)
++                    schema.resolve_native_operation_groups("C", context, true)
+                 }))
+             },
+         );
+@@ -2372,7 +2401,7 @@
+                 let context = InvocationContext::new(probe.clone());
+                 let observation = ParserObservation::new(&context);
+                 observation.finish(observation.preparation(&source, |context| {
+-                    schema.resolve_native_operation_groups("C", context)
++                    schema.resolve_native_operation_groups("C", context, true)
+                 }))
+             },
+         );
+@@ -2391,7 +2420,7 @@
+         let document = Document::parse(source).unwrap();
+         let root = Xml::from_node(&document.root, &document.source.text).unwrap();
+         let policy = || SchemaLoweringPolicy {
+-            allow_unbound_transient: false,
++            allow_unbound_package_datatypes: false,
+             validate_projected_operations: true,
+             move_feature_declarations: false,
+             constructor_contracts: vec![],
+@@ -5741,7 +5770,7 @@
+             ]),
+             Some(&registry),
+             SchemaLoweringPolicy {
+-                allow_unbound_transient: false,
++                allow_unbound_package_datatypes: false,
+                 validate_projected_operations: true,
+                 move_feature_declarations: false,
+                 constructor_contracts: vec![],
+--- a/crates/intersect-model/src/definitions/compiler_validation.rs
++++ b/crates/intersect-model/src/definitions/compiler_validation.rs
+@@ -433,7 +433,7 @@
+                 // Its operation-group resolver is still a synchronous boundary.
+                 if self.projected_operations {
+                     observation.preparation(source, |context| {
+-                        schema.resolve_native_operation_groups(self.class, context)
++                        schema.resolve_native_operation_groups(self.class, context, true)
+                     })?;
+                 }
+                 self.stage = Stage::FeaturesBegin;
+@@ -693,7 +693,7 @@
+             BTreeMap::new(),
+             None,
+             SchemaLoweringPolicy {
+-                allow_unbound_transient: false,
++                allow_unbound_package_datatypes: false,
+                 validate_projected_operations: false,
+                 move_feature_declarations: move_fields,
+                 constructor_contracts: vec![],
+@@ -914,7 +914,7 @@
+                     BTreeMap::new(),
+                     None,
+                     SchemaLoweringPolicy {
+-                        allow_unbound_transient: false,
++                        allow_unbound_package_datatypes: false,
+                         validate_projected_operations: false,
+                         move_feature_declarations: move_fields,
+                         constructor_contracts: vec![],
+--- a/crates/intersect-model/src/definitions/conversion.rs
++++ b/crates/intersect-model/src/definitions/conversion.rs
+@@ -857,6 +857,13 @@
+         self.providers.contains_key(declaration)
+     }
+ 
++    pub(super) fn contains_datatype(&self, datatype: &Datatype) -> bool {
++        match datatype.application() {
++            Some(application) => self.applied.contains_application(application),
++            None => self.providers.contains_key(datatype.declaration()),
++        }
++    }
++
+     /// Require the destination contract even when its current value is absent.
+     pub fn require(&self, datatype: &Datatype) -> Result<&ConversionContract, String> {
+         let result = self.require_unreported(datatype);
+--- a/crates/intersect-model/src/definitions/materialization.rs
++++ b/crates/intersect-model/src/definitions/materialization.rs
+@@ -1597,7 +1597,7 @@
+     source_inventory:
+         Option<Box<crate::definitions::generic_resolution::SourceInventoryPreparation<'a>>>,
+     reuse_compiler_type_inputs: bool,
+-    allow_unbound_transient: bool,
++    allow_unbound_package_datatypes: bool,
+     pending_revision: Option<Box<PendingRevisionPublication<'a>>>,
+     progress: AssemblyProgress<'a>,
+     readonly_xml: std::cell::RefCell<BTreeMap<DeclarationId, std::rc::Rc<Xml>>>,
+@@ -2446,7 +2446,7 @@
+     parsed: Option<ResourceSet>,
+     storage: &mut P,
+     observation: &crate::definitions::ecore::ParserObservation<'_, '_>,
+-    allow_unbound_transient: bool,
++    allow_unbound_package_datatypes: bool,
+ ) -> Result<crate::definitions::schema::SchemaRepresentation<P::Target>, ImportError> {
+     let InitializedMaterialization {
+         resolver,
+@@ -2454,7 +2454,7 @@
+         fallback,
+     } = initialize_materialization::<P>(bundle, requested, conversions, parsed, observation)?;
+     let mut state = new_materialization_context(bundle, &resolver, observation)?;
+-    state.allow_unbound_transient = allow_unbound_transient;
++    state.allow_unbound_package_datatypes = allow_unbound_package_datatypes;
+     materialize_prepared_context(
+         &mut state,
+         inventory,
+@@ -2553,7 +2553,7 @@
+     Ok(MaterializationContext {
+         source_inventory: None,
+         reuse_compiler_type_inputs: false,
+-        allow_unbound_transient: false,
++        allow_unbound_package_datatypes: false,
+         pending_revision: None,
+         progress: AssemblyProgress::Empty,
+         readonly_xml: Default::default(),
+@@ -2853,7 +2853,7 @@
+     let output_inputs = Some((
+         revision,
+         SchemaLoweringPolicy {
+-            allow_unbound_transient: context.state.allow_unbound_transient,
++            allow_unbound_package_datatypes: context.state.allow_unbound_package_datatypes,
+             validate_projected_operations: false,
+             move_feature_declarations: context.state.reuse_compiler_type_inputs,
+             constructor_contracts: resolver.consumed_constructor_contracts(),
+@@ -5553,7 +5553,7 @@
+         MaterializationContext {
+             source_inventory: None,
+             reuse_compiler_type_inputs: false,
+-            allow_unbound_transient: false,
++            allow_unbound_package_datatypes: false,
+             pending_revision: None,
+             progress: AssemblyProgress::Empty,
+             readonly_xml: Default::default(),
+@@ -6399,6 +6399,66 @@
+     };
+ 
+     #[test]
++    fn operation_only_datatypes_do_not_require_a_value_codec() {
++        use crate::definitions::operations::TypeTarget;
++
++        let materialize = |attribute| {
++            let source = DefinitionSource::new(
++                "memory:/operation-only.rcore",
++                SourceKind::Rcore,
++                format!(
++                    r#"rcore 1; package signatures version "1";
++                    metamodel "urn:operation-only" prefix o {{
++                        datatype Token instanceClass "example.Opaque" {{}}
++                        class Root {{
++                            op echo(value: Token [0,1]) -> Token [0,1];
++                            {attribute}
++                        }}
++                    }}"#
++                ),
++            );
++            let entry = source.id.clone();
++            let bundle = DefinitionBundle {
++                version: 1,
++                sources: vec![source],
++                namespaces: vec![],
++            };
++            let root = RuntimeType::new(Type::Classifier {
++                declaration: ResourceSet::new(&bundle)
++                    .unwrap()
++                    .resolve(&entry, "#//Root")
++                    .unwrap(),
++                arguments: vec![],
++                raw: false,
++            })
++            .unwrap();
++            materialize_runtime_bundle_with_limits(
++                &bundle,
++                &entry,
++                "urn:operation-only",
++                std::slice::from_ref(&root),
++                None,
++                ParseLimits::default(),
++            )
++        };
++        let schema = materialize("").unwrap();
++        let class = schema.language_class_key("Root").unwrap();
++        let operation = &schema.classes[class].operations[0];
++        assert!(schema.operation_signature(operation).is_ok());
++        let Some(TypeTarget::Datatype(target)) = &operation.result.target else {
++            panic!("Expected a retained datatype result");
++        };
++        assert_eq!(schema.datatypes[target].name(), "Token");
++        assert!(schema.conversion_contracts.is_empty());
++        assert!(
++            schema
++                .operation_parameter_type(operation.result.target.as_ref().unwrap())
++                .is_err()
++        );
++        assert!(materialize("attr stored: Token [0,1];").is_err());
++    }
++
++    #[test]
+     fn package_materialization_preserves_absent_transient_opaque_values() {
+         let materialize = |cardinality: &str, modifiers: &str| {
+             let source = DefinitionSource::new(
+--- a/crates/intersect-model/src/definitions/materialization_candidate_tests.rs
++++ b/crates/intersect-model/src/definitions/materialization_candidate_tests.rs
+@@ -87,7 +87,7 @@
+     let mut state = MaterializationContext {
+         source_inventory: None,
+         reuse_compiler_type_inputs: false,
+-        allow_unbound_transient: false,
++        allow_unbound_package_datatypes: false,
+         pending_revision: None,
+         progress: AssemblyProgress::Empty,
+         readonly_xml: Default::default(),
+--- a/crates/intersect-model/src/definitions/operations.rs
++++ b/crates/intersect-model/src/definitions/operations.rs
+@@ -199,13 +199,14 @@
+ 
+     /// Native type identity does not infer Java instance-class equivalence.
+     pub fn operation_parameter_type(&self, target: &TypeTarget) -> Result<ParameterType, String> {
+-        self.operation_parameter_type_observed(target, &InvocationContext::default())
++        self.operation_parameter_type_observed(target, &InvocationContext::default(), true)
+             .map_err(|error| error.to_string())
+     }
+     fn operation_parameter_type_observed(
+         &self,
+         target: &TypeTarget,
+         observation: &InvocationContext<'_>,
++        require_conversion: bool,
+     ) -> Result<ParameterType, PreparationError> {
+         let name = match target {
+             TypeTarget::Expression(_) => {
+@@ -232,7 +233,14 @@
+                     .get(name)
+                     .ok_or_else(|| format!("Unknown operation datatype {name}"))?;
+                 if let Some(application) = datatype.application() {
+-                    self.applied_datatype_contract(datatype)?;
++                    if require_conversion
++                        || self
++                            .applied_conversion_contracts
++                            .iter()
++                            .any(|contract| &contract.application == application)
++                    {
++                        self.applied_datatype_contract(datatype)?;
++                    }
+                     reserve_preparation(observation, 0, &[application.identity()])?;
+                     return Ok(ParameterType::Instantiation {
+                         identity: application.identity().to_owned(),
+@@ -243,13 +251,26 @@
+                         .conversion_contracts
+                         .iter()
+                         .filter(|contract| &contract.datatype == datatype.declaration());
+-                    let contract = contracts.next().ok_or(error)?;
+-                    if contracts.next().is_some()
+-                        || contract.serializable != datatype.serializable()
+-                        || contract.provider.name.trim().is_empty()
+-                        || contract.provider.version.trim().is_empty()
+-                    {
+-                        return Err("Invalid operation datatype conversion contract".into());
++                    if let Some(contract) = contracts.next() {
++                        if contracts.next().is_some() {
++                            return Err(format!(
++                                "Multiple operation datatype conversion contracts for {}",
++                                datatype.name()
++                            )
++                            .into());
++                        }
++                        if contract.serializable != datatype.serializable()
++                            || contract.provider.name.trim().is_empty()
++                            || contract.provider.version.trim().is_empty()
++                        {
++                            return Err(format!(
++                                "Invalid operation datatype conversion contract for {}",
++                                datatype.name()
++                            )
++                            .into());
++                        }
++                    } else if require_conversion {
++                        return Err(error.into());
+                     }
+                 }
+                 reserve_preparation_value(datatype.declaration(), observation)?;
+@@ -308,13 +329,14 @@
+     }
+ 
+     pub fn operation_signature(&self, operation: &Operation) -> Result<Signature, String> {
+-        self.operation_signature_observed(operation, &InvocationContext::default())
++        self.operation_signature_observed(operation, &InvocationContext::default(), false)
+             .map_err(|error| error.to_string())
+     }
+     pub(crate) fn operation_signature_observed(
+         &self,
+         operation: &Operation,
+         observation: &InvocationContext<'_>,
++        require_conversion: bool,
+     ) -> Result<Signature, PreparationError> {
+         if operation.generic {
+             return Err(format!(
+@@ -323,7 +345,12 @@
+             )
+             .into());
+         }
+-        self.validate_operation_structure_observed(operation, false, observation)?;
++        self.validate_operation_structure_observed(
++            operation,
++            false,
++            observation,
++            require_conversion,
++        )?;
+         let mut parameters = Vec::new();
+         for parameter in &operation.parameters {
+             observation.work(1).map_err(PreparationError::Observation)?;
+@@ -332,7 +359,8 @@
+                 .target
+                 .as_ref()
+                 .ok_or("Operation parameter requires a type")?;
+-            let ty = self.operation_parameter_type_observed(target, observation)?;
++            let ty =
++                self.operation_parameter_type_observed(target, observation, require_conversion)?;
+             reserve_preparation(observation, 32, &[])?;
+             parameters.push(ty);
+         }
+@@ -348,6 +376,7 @@
+         operation: &Operation,
+         allow_open: bool,
+         observation: &InvocationContext<'_>,
++        require_conversion: bool,
+     ) -> Result<(), PreparationError> {
+         if operation.name.is_empty() {
+             return Err("Operation name is empty".into());
+@@ -378,12 +407,22 @@
+                 crate::definitions::schema::validate_declaration_order(prior, id)?;
+             }
+             previous = Some(id);
+-            self.validate_operation_value_observed(&parameter.value, allow_open, observation)?;
++            self.validate_operation_value_observed(
++                &parameter.value,
++                allow_open,
++                observation,
++                require_conversion,
++            )?;
+             if parameter.value.target.is_none() {
+                 return Err("Operation parameter requires a type".into());
+             }
+         }
+-        self.validate_operation_value_observed(&operation.result, allow_open, observation)?;
++        self.validate_operation_value_observed(
++            &operation.result,
++            allow_open,
++            observation,
++            require_conversion,
++        )?;
+         Ok(())
+     }
+ 
+@@ -392,6 +431,7 @@
+         value: &TypedElement,
+         allow_open: bool,
+         observation: &InvocationContext<'_>,
++        require_conversion: bool,
+     ) -> Result<(), PreparationError> {
+         if value.upper < -1 || (value.upper >= 0 && value.lower > value.upper as usize) {
+             return Err("Invalid operation multiplicity".into());
+@@ -404,7 +444,7 @@
+                 reserve_preparation_value(expression, observation)?;
+                 crate::definitions::generic_types::Substitution::new(vec![])?.apply(expression)?;
+             } else {
+-                self.operation_parameter_type_observed(target, observation)?;
++                self.operation_parameter_type_observed(target, observation, require_conversion)?;
+             }
+         }
+         Ok(())
+@@ -417,13 +457,14 @@
+         if let Some(selections) = &self.declared_operation_selections {
+             return self.resolved_declared_operations(kind, selections);
+         }
+-        self.resolve_native_operation_groups(kind, &InvocationContext::default())
++        self.resolve_native_operation_groups(kind, &InvocationContext::default(), false)
+             .map_err(|error| error.to_string())
+     }
+     pub(crate) fn resolve_native_operation_groups<'a>(
+         &'a self,
+         kind: &'a str,
+         observation: &InvocationContext<'_>,
++        require_conversion: bool,
+     ) -> Result<Vec<Resolution<'a>>, PreparationError> {
+         if self.declared_operation_selections.is_some() {
+             return Err(
+@@ -435,7 +476,11 @@
+         let mut indices = BTreeMap::new();
+         for entry in self.effective_operations_observed(kind, observation)? {
+             observation.work(1).map_err(PreparationError::Observation)?;
+-            let signature = self.operation_signature_observed(entry.operation, observation)?;
++            let signature = self.operation_signature_observed(
++                entry.operation,
++                observation,
++                require_conversion,
++            )?;
+             let next = groups.len();
+             let index = match indices.get(&signature) {
+                 Some(index) => *index,
+--- a/crates/intersect-model/src/definitions/operation_templates.rs
++++ b/crates/intersect-model/src/definitions/operation_templates.rs
+@@ -78,7 +78,7 @@
+         observation: &InvocationContext<'_>,
+     ) -> Result<(), PreparationError> {
+         let Some(template) = &retained.template else {
+-            self.operation_signature_observed(&retained.operation, observation)?;
++            self.operation_signature_observed(&retained.operation, observation, false)?;
+             return Ok(());
+         };
+         let operation = &retained.operation;
+@@ -250,7 +250,7 @@
+         if expected != *operation {
+             return Err("Operation template types differ from schema projection".into());
+         }
+-        self.validate_operation_structure_observed(operation, true, observation)
++        self.validate_operation_structure_observed(operation, true, observation, false)
+     }
+ 
+     pub(crate) fn canonical_operation_target(
+--- a/crates/intersect-model/src/definitions/resource_compiler.rs
++++ b/crates/intersect-model/src/definitions/resource_compiler.rs
+@@ -728,7 +728,7 @@
+         observation,
+     )?;
+     let policy = SchemaLoweringPolicy {
+-        allow_unbound_transient: false,
++        allow_unbound_package_datatypes: false,
+         validate_projected_operations: true,
+         move_feature_declarations: false,
+         constructor_contracts: vec![],

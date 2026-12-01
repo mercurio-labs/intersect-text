@@ -1,0 +1,718 @@
+[
+  {
+    "grammar": "audit.BuiltinIntegerRecovery.xtext",
+    "source": "grammar audit.BuiltinIntegerRecovery with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' number=INT 'after' members+=Type?;\nType returns k::Type: 'type' name=ID;\n",
+    "metamodel": "scalar-recovery.ecore",
+    "cases": [
+      {
+        "text": "root 7 after",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [],
+              "number": 7,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root 2147483648 after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 5,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "root 2147483648 after type later",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "later",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 5,
+            "utf16_end": 15
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DatatypeIntegerRecovery.xtext",
+    "source": "grammar audit.DatatypeIntegerRecovery with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' number=Number 'after' members+=Type?;\nType returns k::Type: 'type' name=ID;\nNumber returns ecore::EInt: '+'? INT;\n",
+    "metamodel": "scalar-recovery.ecore",
+    "cases": [
+      {
+        "text": "root +7 after",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [],
+              "number": 7,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root +2147483648 after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"+2147483648\"",
+            "utf16_start": 5,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "root +2147483648 after type later",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "later",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"+2147483648\"",
+            "utf16_start": 5,
+            "utf16_end": 16
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.EnumDatatypeRecovery.xtext",
+    "source": "grammar audit.EnumDatatypeRecovery with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' mode=Mode 'after' members+=Type?;\nType returns k::Type: 'type' name=ID;\nMode returns k::Mode: 'mR' | 'mG' | 'Y';\n",
+    "metamodel": "scalar-recovery.ecore",
+    "cases": [
+      {
+        "text": "root mR after",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root mG after",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "GREEN",
+                "literal": "mG",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root Y after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'Y' is not a valid enumerator of 'Mode'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "root Y after type later",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "later",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'Y' is not a valid enumerator of 'Mode'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.EnumTerminalRecovery.xtext",
+    "source": "grammar audit.EnumTerminalRecovery with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' mode=MODE 'after' members+=Type?;\nType returns k::Type: 'type' name=ID;\nterminal MODE returns k::Mode: 'm' ('R'|'G'|'Y');\n",
+    "metamodel": "scalar-recovery.ecore",
+    "cases": [
+      {
+        "text": "root mR after",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root mG after",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "GREEN",
+                "literal": "mG",
+                "value": 1
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root mY after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'mY' is not a valid enumerator of 'Mode'",
+            "utf16_start": 5,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "root mY after type later",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "later",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'mY' is not a valid enumerator of 'Mode'",
+            "utf16_start": 5,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.StringTerminalRecovery.xtext",
+    "source": "grammar audit.StringTerminalRecovery with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' name=STRING 'after' members+=Type?;\nType returns k::Type: 'type' name=ID;\n",
+    "metamodel": "scalar-recovery.ecore",
+    "cases": [
+      {
+        "text": "root \"ok\" after",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "ok",
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root \"\\q\" after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "q",
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid escape sequence (valid ones are  \\b  \\t  \\n  \\f  \\r  \\\"  \\'  \\\\ )",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root \"\\q\" after type later",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "q",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "later",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid escape sequence (valid ones are  \\b  \\t  \\n  \\f  \\r  \\\"  \\'  \\\\ )",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root \"a\\u12Z5b\" after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "au12Z5b",
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid unicode",
+            "utf16_start": 5,
+            "utf16_end": 15
+          }
+        ]
+      },
+      {
+        "text": "root \"\\123\" after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "123",
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid escape sequence (valid ones are  \\b  \\t  \\n  \\f  \\r  \\\"  \\'  \\\\ )",
+            "utf16_start": 5,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "root \"before\\q\\u0041\\nafter\" after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "beforeqA\nafter",
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid escape sequence (valid ones are  \\b  \\t  \\n  \\f  \\r  \\\"  \\'  \\\\ )",
+            "utf16_start": 5,
+            "utf16_end": 28
+          }
+        ]
+      },
+      {
+        "text": "root \"x\\u12\" after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "xu12",
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid unicode",
+            "utf16_start": 5,
+            "utf16_end": 12
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.DatatypeStringRecovery.xtext",
+    "source": "grammar audit.DatatypeStringRecovery hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' name=STRING 'after' members+=Type?;\nType returns k::Type: 'type' name=ID;\n\nSTRING returns ecore::EString: RAW;\nterminal ID returns ecore::EString: ('a'..'z')+;\nterminal RAW returns ecore::EString: '\"' ('\\\\' . | !('\\\\'|'\"'))* '\"';\nterminal WS: ' '+;\n",
+    "metamodel": "scalar-recovery.ecore",
+    "cases": [
+      {
+        "text": "root \"ok\" after",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "ok",
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root \"\\q\" after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "q",
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid escape sequence (valid ones are  \\b  \\t  \\n  \\f  \\r  \\\"  \\'  \\\\ )",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root \"\\q\" after type later",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "q",
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "later",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid escape sequence (valid ones are  \\b  \\t  \\n  \\f  \\r  \\\"  \\'  \\\\ )",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "root \"b\\u00Z5\" after",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "bu00Z5",
+              "members": [],
+              "number": 0,
+              "mode": {
+                "name": "RED",
+                "literal": "mR",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid unicode",
+            "utf16_start": 5,
+            "utf16_end": 14
+          }
+        ]
+      }
+    ]
+  }
+]

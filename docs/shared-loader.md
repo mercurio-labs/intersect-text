@@ -42,3 +42,30 @@ language-rule error and warning diagnostics, and exact phase callbacks. The same
 fixture is compiled in a separate executable against the immutable old host to
 compare complete outputs without retaining a second production implementation.
 Full language packs and consumers still require their own acceptance evidence.
+
+## Occurrence-aware linking
+
+`load_frozen_with_occurrences` uses the same load phases with a host-provided
+linker. The linker supplies each proxy's live feature position and receives
+the corresponding Text reference metadata, including its exact UTF-16
+spelling when present. Navigation and unresolved link diagnostics use that
+occurrence's source span. The ordinary entry point continues to use the
+configured Rcore scope for scalar spellings.
+
+The local paired Model replay drives the occurrence-aware entry point through
+`Resolver::resolve_occurrence`. The maintained Model pin predates that
+resolver hook. Completion and validation still use the same configured Rcore
+services in both entry points.
+
+The [frozen reference replay](../fixtures/xtext/imported-assignment-v66/verify_frozen_occurrences.py)
+stages the loader with the local Model checkout. It compares 18 inputs against
+the pinned Xtext observations. Model admits the four repeated-reference graphs
+when linking records the matching target at each repeated source position.
+The replay also checks reference order, navigation, and the ranges of syntax
+and unresolved-reference diagnostics. The occurrence evidence applies to the
+current construction. The maintained dependency still needs the new Model API.
+
+```sh
+python -B fixtures/xtext/imported-assignment-v66/verify_frozen_occurrences.py \
+  --model ../intersect-model
+```

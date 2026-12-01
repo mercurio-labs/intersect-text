@@ -1,0 +1,290 @@
+--- a/crates/intersect-model/src/rcore_getters.rs
++++ b/crates/intersect-model/src/rcore_getters.rs
+@@ -4,6 +4,7 @@
+     core::{query::QueryBudget, storage::ModelRead},
+     definitions::{
+         bundle::{DefinitionBundle, SourceId},
++        conversion::ConversionRegistry,
+         ecore::ParseLimits,
+         model_definition::{CheckedStructure, ModelDefinitionView, StructureSelection},
+         preparation::PreparedModelDefinition,
+@@ -27,6 +28,118 @@
+     entry: &'a SourceId,
+     getters: SourceGetters,
+     limits: ExecutionLimits,
++}
++
++/// One live host implementation of a checked, receiver-only external getter.
++pub struct ExternalGetter<'a, F> {
++    schema: &'a Schema,
++    receiver: &'a str,
++    feature: &'a str,
++    member: crate::definitions::schema::MemberIdentity,
++    conversions: Option<&'a ConversionRegistry<'a>>,
++    implementation: F,
++}
++
++impl<'a, F> ExternalGetter<'a, F>
++where
++    F: Fn(&dyn ModelRead, &str, &mut QueryBudget) -> Result<Value, String>,
++{
++    /// Bind an implementation after the ordinary compiler checks the selected
++    /// behavior source against its exact structural definitions.
++    pub fn bind(
++        definition: &'a crate::definitions::model_definition::CompiledModelDefinition<'_>,
++        receiver: &str,
++        feature: &str,
++        function: &str,
++        conversions: Option<&'a ConversionRegistry<'a>>,
++        implementation: F,
++    ) -> Result<Self, String> {
++        use crate::definitions::schema::DerivedArgument;
++
++        let schema = definition.schema();
++        let mut matching = definition
++            .semantics()
++            .derived
++            .iter()
++            .filter(|rule| rule.class == receiver && rule.feature == feature);
++        let rule = matching
++            .next()
++            .ok_or("Missing external getter declaration")?;
++        if matching.next().is_some()
++            || !matches!(&rule.expression,
++                Expression::External { function: name, arguments }
++                    if name == function && matches!(arguments.as_slice(), [DerivedArgument::Receiver]))
++        {
++            return Err("Expected one checked receiver-only external getter".into());
++        }
++        let member = schema.effective_feature(&rule.class, &rule.feature)?;
++        if !member.feature.reference {
++            schema.require_attribute_conversion(member.feature, conversions)?;
++        }
++        Ok(Self {
++            schema,
++            receiver: &rule.class,
++            feature: &rule.feature,
++            member: member.identity,
++            conversions,
++            implementation,
++        })
++    }
++}
++
++impl<F> crate::core::query::DerivedValues for ExternalGetter<'_, F>
++where
++    F: Fn(&dyn ModelRead, &str, &mut QueryBudget) -> Result<Value, String>,
++{
++    fn schema_revision(&self) -> Option<&str> {
++        Some(&self.schema.revision)
++    }
++
++    fn supports(&self, class: &str, feature: &str) -> bool {
++        feature == self.feature
++            && self.schema.conforms(class, self.receiver)
++            && self
++                .schema
++                .effective_feature(class, feature)
++                .is_ok_and(|member| member.identity == self.member)
++    }
++
++    fn read(
++        &self,
++        store: &dyn ModelRead,
++        id: &str,
++        feature: &str,
++        budget: &mut QueryBudget,
++    ) -> Result<Value, String> {
++        budget.charge()?;
++        if store.revision()? != self.schema.revision {
++            return Err("External getter belongs to another schema revision".into());
++        }
++        let mut actual = None;
++        store.inspect(id, &mut |object| {
++            if object.type_identity() != self.schema.identity(object.class()) {
++                return Err("External getter receiver has a foreign type identity".into());
++            }
++            actual = Some(object.class().to_owned());
++            Ok(())
++        })?;
++        let class = actual.ok_or("Missing external getter object")?;
++        if !self.supports(&class, feature) {
++            return Err("External getter does not own this effective member".into());
++        }
++        let member = self.schema.feature_by_id(&class, &self.member)?;
++        let value = (self.implementation)(store, id, budget)?;
++        crate::core::storage::validate_computed_value(
++            store,
++            self.schema,
++            &class,
++            member.feature,
++            &value,
++            budget,
++            self.conversions,
++        )?;
++        Ok(value)
++    }
+ }
+ 
+ fn check_selectors(expected: &[Derivation], cached: &[Derivation]) -> Result<(), String> {
+--- a/crates/intersect-model/src/core/storage.rs
++++ b/crates/intersect-model/src/core/storage.rs
+@@ -32,6 +32,7 @@
+ #[cfg(feature = "xmi")]
+ pub(crate) use snapshot_initialization::VerifiedReadonlyInitialization;
+ mod setting;
++pub(crate) use assignment::validate_computed_value;
+ pub use assignment::{
+     is_explicitly_set, is_set, is_set_with_derived, is_set_with_derived_and_conversions, unset,
+     unset_with_conversions,
+--- a/crates/intersect-model/src/core/storage/assignment.rs
++++ b/crates/intersect-model/src/core/storage/assignment.rs
+@@ -345,7 +345,7 @@
+     }
+ }
+ 
+-pub(super) fn validate_computed_value(
++pub(crate) fn validate_computed_value(
+     store: &dyn ModelRead,
+     schema: &Schema,
+     class: &str,
+--- a/crates/intersect-model/tests/rcore_model_rules.rs
++++ b/crates/intersect-model/tests/rcore_model_rules.rs
+@@ -31,3 +31,98 @@
+ fn lowering_errors_preserve_selected_identity_offsets_and_detail() -> Result<(), String> {
+     direct::verify_diagnostics()
+ }
++
++#[test]
++fn strict_compilation_binds_a_live_optional_external_getter() -> Result<(), String> {
++    use intersect_model::{
++        core::{
++            frozen::{FrozenStore, Metamodel},
++            query::{DerivedValues, QueryBudget},
++            storage::{ModelRead, ModelStore},
++        },
++        definitions::{
++            bundle::{DefinitionBundle, DefinitionSource, SourceKind},
++            declarations::DeclarationCollection,
++            ecore::ParseLimits,
++            model_definition::{
++                CompiledStructure, ModelPreparationMode, PhysicalInputCapture, StructureSelection,
++            },
++        },
++        rcore_getters::ExternalGetter,
++    };
++    use serde_json::{Value, json};
++    use std::sync::Arc;
++
++    let model = DefinitionSource::new(
++        "memory:/external.rcore",
++        SourceKind::Rcore,
++        r#"
++        rcore 1; package external version "1";
++        metamodel "urn:external-getter" prefix m {
++            class Item { attr input: String [0,1]; attr result: String [0,1] derived; }
++        }
++    "#,
++    );
++    let mut behavior = DefinitionSource::new(
++        "memory:/external-behavior.rcore",
++        SourceKind::RcoreBehavior,
++        r#"
++        rcore 1; package externalBehavior version "1";
++        import model "urn:external-getter" as m;
++        extern fn result(self: m.Item) -> Option<String>;
++        derive m.Item.result(self) -> Option<String> = result(self);
++    "#,
++    );
++    behavior.dependencies.push(model.id.clone());
++    let bundle = DefinitionBundle {
++        version: 1,
++        sources: vec![model.clone(), behavior.clone()],
++        namespaces: vec![],
++    };
++    let limits = ParseLimits::default();
++    let compiled = CompiledStructure::prepare(
++        StructureSelection {
++            bundle: &bundle,
++            entry: &model.id,
++            namespace: "urn:external-getter",
++            materialized_types: &[],
++        },
++        DeclarationCollection::None,
++        PhysicalInputCapture::None,
++        None,
++        limits,
++    )
++    .map_err(|error| error.to_string())?
++    .check_behavior(&behavior.id, None, limits)
++    .and_then(|checked| checked.finish(limits, false, ModelPreparationMode::Strict, &[]))
++    .map_err(|errors| format!("{errors:?}"))?;
++    let schema = compiled.schema();
++    let class = schema.language_class_key("Item")?;
++    let getter = ExternalGetter::bind(
++        &compiled,
++        class,
++        "result",
++        "result",
++        None,
++        |store: &dyn ModelRead, id: &str, budget: &mut QueryBudget| {
++            budget.charge()?;
++            Ok(store.value(id, "input")?.unwrap_or(Value::Null))
++        },
++    )?;
++    let mut store = FrozenStore::new(Arc::new(
++        Metamodel::freeze(schema).map_err(|error| error.to_string())?,
++    ));
++    let transaction = store.begin()?;
++    store.create_element(schema, "item", class, "memory:/data", 0, 0)?;
++    let mut budget = QueryBudget::new(100);
++    assert_eq!(
++        getter.read(&store, "item", "result", &mut budget)?,
++        Value::Null
++    );
++    store.set_value("item", "input", Some(json!("live")))?;
++    assert_eq!(
++        getter.read(&store, "item", "result", &mut budget)?,
++        json!("live")
++    );
++    store.commit(&transaction)
++}
+--- a/crates/intersect-model/src/definitions/compiler.rs
++++ b/crates/intersect-model/src/definitions/compiler.rs
+@@ -1890,7 +1890,7 @@
+         if !output.derived
+             || (!matches!(
+                 rule.expression,
+-                Expression::Stored { .. } | Expression::Source { .. }
++                Expression::Stored { .. } | Expression::Source { .. } | Expression::External { .. }
+             ) && (output.reference || output.upper != 1))
+         {
+             return Err("Derivation requires a singular derived attribute".into());
+@@ -1900,14 +1900,19 @@
+                 super::rcore_getter::check_storage_feature(schema, output)?;
+             }
+             Expression::External { arguments, .. } => {
+-                if output.lower != 1
+-                    || output.datatype.is_some()
+-                    || !matches!(output.target.as_str(), "ELong" | "EString" | "EBoolean")
+-                {
+-                    return Err(
+-                        "External derivations require a required Int64, String or Bool output"
+-                            .into(),
+-                    );
++                let required_scalar = !output.reference
++                    && output.upper == 1
++                    && output.lower == 1
++                    && output.datatype.is_none()
++                    && matches!(output.target.as_str(), "ELong" | "EString" | "EBoolean");
++                if !required_scalar {
++                    if !matches!(
++                        arguments.as_slice(),
++                        [crate::definitions::schema::DerivedArgument::Receiver]
++                    ) {
++                        return Err("External derivations with stored arguments require a required scalar output".into());
++                    }
++                    super::rcore_getter::check_storage_feature(schema, output)?;
+                 }
+                 for argument in arguments {
+                     if let crate::definitions::schema::DerivedArgument::Stored { feature } =

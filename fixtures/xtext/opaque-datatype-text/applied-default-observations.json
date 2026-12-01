@@ -1,0 +1,343 @@
+[
+  {
+    "grammar": "audit.AppliedOpaqueDefaults.xtext",
+    "source": "grammar audit.AppliedOpaqueDefaults hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' ('id' label=ID)? ('number' count=INT)? (text=Outer)?;\nOuter returns ecore::EString: '[' ID ':' INT ']';\nID returns k::Opaque: DIGITS;\nINT returns k::Opaque: DIGITS;\nterminal DIGITS returns ecore::EString: ('+' | '-')? ('0'..'9' | '٠'..'٩' | '０'..'９' | '²' | 'Ⅳ' | '\\uD835' '\\uDFD9' | '\"' | '\\\\' | '\\t')+;\nterminal WS returns ecore::EString: ' '+;\n",
+    "metamodel": "applied-opaque.ecore",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "42",
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": 42,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id 42 number 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "42",
+              "count": 42,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root [42:42]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": "[42:42]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id 42 number 2147483648 [42:42]",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "42",
+              "count": null,
+              "text": "[42:42]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 18,
+            "utf16_end": 28
+          }
+        ]
+      }
+    ],
+    "standard_ecore_genmodel": true,
+    "canonical_outputs": {
+      "root": "root",
+      "root id 42": "root id 42",
+      "root number 42": "root number 42",
+      "root id 42 number 42": "root id 42 number 42",
+      "root [42:42]": "root [42:42]"
+    }
+  },
+  {
+    "grammar": "audit.AppliedOpaqueTerminals.xtext",
+    "source": "grammar audit.AppliedOpaqueTerminals hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' ('id' label=ID)? ('number' count=INT)? (text=Outer)?;\nOuter returns ecore::EString: '[' ID ':' INT ']';\nterminal ID returns k::Opaque: '^'? ('a'..'z')+;\nterminal INT returns k::Opaque: ('+' | '-')? ('0'..'9' | '٠'..'٩' | '０'..'９' | '²' | 'Ⅳ' | '\\uD835' '\\uDFD9' | '\"' | '\\\\' | '\\t')+;\nterminal WS returns ecore::EString: ' '+;\n",
+    "metamodel": "applied-opaque.ecore",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id ^one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "one",
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": 42,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id ^one number 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "one",
+              "count": 42,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root [^one:42]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": "[^one:42]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id ^one number 2147483648 [^one:42]",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": "one",
+              "count": null,
+              "text": "[^one:42]"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 20,
+            "utf16_end": 30
+          }
+        ]
+      }
+    ],
+    "standard_ecore_genmodel": true,
+    "canonical_outputs": {
+      "root": "root",
+      "root id ^one": "root id ^one",
+      "root number 42": "root number 42",
+      "root id ^one number 42": "root id ^one number 42",
+      "root [^one:42]": "root [^one:42]"
+    }
+  },
+  {
+    "grammar": "audit.AppliedNullableOpaqueDefaults.xtext",
+    "source": "grammar audit.AppliedNullableOpaqueDefaults hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} 'root' ('id' label=ID)? ('number' count=INT)? (text=Outer)?;\nOuter returns ecore::EString: '[' ID ':' INT ']';\nID returns k::Opaque: DIGITS?;\nINT returns k::Opaque: DIGITS?;\nterminal DIGITS returns ecore::EString: ('+' | '-')? ('0'..'9' | '٠'..'٩' | '０'..'９' | '²' | 'Ⅳ' | '\\uD835' '\\uDFD9' | '\"' | '\\\\' | '\\t')+;\nterminal WS returns ecore::EString: ' '+;\n",
+    "metamodel": "applied-opaque.ecore",
+    "grammar_validation_clean": true,
+    "cases": [
+      {
+        "text": "root",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 11,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "root id number",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Couldn't convert empty string to an int value.",
+            "utf16_start": 14,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "root [:]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": null,
+              "text": "[:]"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "root id number 42",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "label": null,
+              "count": 42,
+              "text": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "standard_ecore_genmodel": true,
+    "canonical_outputs": {
+      "root": "root",
+      "root id": "root",
+      "root [:]": "root [:]",
+      "root id number 42": "root number 42"
+    }
+  }
+]

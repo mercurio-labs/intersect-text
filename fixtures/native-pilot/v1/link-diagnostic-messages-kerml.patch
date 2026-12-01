@@ -1,0 +1,82 @@
+--- a/crates/intersect-kerml/src/frozen_load.rs
++++ b/crates/intersect-kerml/src/frozen_load.rs
+@@ -50,7 +50,7 @@
+ use intersect_text::preparation::PreparedLanguageDefinition;
+ use intersect_text::setting::CheckedDraftTextSettings;
+ use intersect_text::{
+-    EvaluationLimits, Source, StoredEvaluation, UnresolvedReference,
++    EvaluationLimits, Source, StoredEvaluation,
+     document::AnalysisLimits,
+     draft::{DraftCapability, DraftLanguage, OpenDraftCapability},
+ };
+@@ -557,10 +557,15 @@
+                         reference.index,
+                     );
+                     // A colliding record cannot identify an individual proxy.
++                    let source_spelling = if reference.uri == source.uri {
++                        source.text.get(reference.start..reference.end)
++                    } else {
++                        None
++                    };
+                     authored
+                         .entry(key)
+                         .and_modify(|place| *place = None)
+-                        .or_insert(Some(reference));
++                        .or_insert(Some((reference, source_spelling)));
+                 }
+                 diagnostics.extend(evaluation.diagnostics.into_iter().map(|d| LoadDiagnostic {
+                     resource: Some(source.uri.clone()),
+@@ -609,21 +614,39 @@
+         } else {
+             let owner_id = owner;
+             let owner = view.identity(owner).unwrap_or("");
++            let target_type = metamodel
++                .definition(feature)
++                .filter(|definition| definition.reference)
++                .map(|definition| definition.target.as_str());
+             let feature = metamodel.feature_name(feature);
+             let message = match &found {
+                 Ok(_) => format!("{owner}.{feature}: no element named '{spelling}'"),
+                 Err(error) => format!("{owner}.{feature}: '{spelling}': {error}"),
+             };
+             let mut diagnostic = unlocated(LoadPhase::Link, Some(owner), message);
+-            let reference: Option<&UnresolvedReference> = occurrence
++            let reference = occurrence
+                 .and_then(|proxy| proxy.index().ok())
+                 .and_then(|index| authored.get(&(owner.to_owned(), feature.to_owned(), index)))
+                 .and_then(Option::as_ref)
+-                .filter(|reference| reference.spelling == spelling);
+-            if let Some(reference) = reference {
++                .filter(|(reference, _)| reference.spelling == spelling);
++            if let Some((reference, source_spelling)) = reference {
+                 diagnostic.resource = Some(reference.uri.clone());
+                 diagnostic.start = Some(reference.start);
+                 diagnostic.end = Some(reference.end);
++                // Use the declared reference type and the authored occurrence
++                // for the Pilot link issue. Resolver failures keep their detail.
++                if let (Ok(candidates), Some(target_type), Some(source_spelling)) =
++                    (&found, target_type, source_spelling)
++                    && candidates.is_empty()
++                {
++                    let name = target_type
++                        .rsplit_once("#//")
++                        .map_or(target_type, |(_, name)| name);
++                    diagnostic.code =
++                        Some("org.eclipse.xtext.diagnostics.Diagnostic.Linking".into());
++                    diagnostic.message =
++                        format!("Couldn't resolve reference to {name} '{source_spelling}'.");
++                }
+             } else {
+                 diagnostic.resource = view.resource(owner_id).map(str::to_owned);
+                 if let Some((start, end)) = view.span(owner_id).filter(|(s, e)| s < e) {
+@@ -631,7 +654,9 @@
+                     diagnostic.end = Some(end);
+                 }
+             }
+-            diagnostic.code = Some("Unresolved".to_owned());
++            diagnostic
++                .code
++                .get_or_insert_with(|| "Unresolved".to_owned());
+             diagnostic.feature = Some(feature.to_owned());
+             let key = (owner.to_owned(), feature.to_owned(), spelling.to_owned());
+             outcomes.borrow_mut().push((key, diagnostic));

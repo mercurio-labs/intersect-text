@@ -1,0 +1,4701 @@
+[
+  {
+    "grammar": "audit.RecursiveDistinctGuardedOverriddenCallerStarter.xtext",
+    "source": "grammar audit.RecursiveDistinctGuardedOverriddenCallerStarter with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter\"\nEntry: ('scope' ScopedModel | 'plain' Model);\nScopedModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH): Model;\nModel hidden(WS, ML_COMMENT, SL_COMMENT): {Model} 'send' (=>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingA=EndingA | =>(second=Second 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingB=EndingB) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nEndingA hidden(WS): {EndingA} marker=SealMarker 'done' 'tag';\nSealMarker hidden(WS, FINISH): {SealMarker} SEAL;\nEndingB: {EndingB} FINISH 'done' 'pause';\nterminal SEAL: '@seal';\nterminal FINISH: '@finish';\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "parser_backtracking": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "scope send left x via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send right x via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 34,
+            "utf16_end": 37
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @finish end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'done'",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ right x ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 42,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting RULE_FINISH",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done /* visible */ tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; @finish done /* hidden */ pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send left x via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ left x ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @finish done pause @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting 'end'",
+            "utf16_start": 40,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "plain send left x via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send right x via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 34,
+            "utf16_end": 37
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @finish end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'done'",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ right x ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 42,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting RULE_FINISH",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done /* visible */ tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; @finish done /* hidden */ pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send left x via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ left x ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @finish done pause @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarter#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting 'end'",
+            "utf16_start": 40,
+            "utf16_end": 45
+          }
+        ]
+      }
+    ],
+    "first_parser_rule": true
+  },
+  {
+    "grammar": "audit.RecursiveDistinctGuardedOverriddenCallerStarterK4.xtext",
+    "source": "grammar audit.RecursiveDistinctGuardedOverriddenCallerStarterK4 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4\"\nEntry: ('scope' ScopedModel | 'plain' Model);\nScopedModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH): Model;\nModel hidden(WS, ML_COMMENT, SL_COMMENT): {Model} 'send' (=>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingA=EndingA | =>(second=Second 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingB=EndingB) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nEndingA hidden(WS): {EndingA} marker=SealMarker 'done' 'tag';\nSealMarker hidden(WS, FINISH): {SealMarker} SEAL;\nEndingB: {EndingB} FINISH 'done' 'pause';\nterminal SEAL: '@seal';\nterminal FINISH: '@finish';\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "parser_backtracking": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "scope send left x via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send right x via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 34,
+            "utf16_end": 37
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @finish end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'done'",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'tag' at 'end'",
+            "utf16_start": 39,
+            "utf16_end": 42
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ right x ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 42,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting RULE_FINISH",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done /* visible */ tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/* visible */' expecting 'tag'",
+            "utf16_start": 39,
+            "utf16_end": 52
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; @finish done /* hidden */ pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send left x via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ left x ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @finish done pause @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting 'end'",
+            "utf16_start": 40,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "plain send left x via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send right x via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 34,
+            "utf16_end": 37
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @finish end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'done'",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'tag' at 'end'",
+            "utf16_start": 39,
+            "utf16_end": 42
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ right x ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 42,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting RULE_FINISH",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done /* visible */ tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '/* visible */' expecting 'tag'",
+            "utf16_start": 39,
+            "utf16_end": 52
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; @finish done /* hidden */ pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send left x via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ left x ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @finish done pause @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK4#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting 'end'",
+            "utf16_start": 40,
+            "utf16_end": 45
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 4,
+    "first_parser_rule": true
+  },
+  {
+    "grammar": "audit.RecursiveDistinctGuardedOverriddenCallerStarterK1.xtext",
+    "source": "grammar audit.RecursiveDistinctGuardedOverriddenCallerStarterK1 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1\"\nEntry: ('scope' ScopedModel | 'plain' Model);\nScopedModel hidden(WS, ML_COMMENT, SL_COMMENT, FINISH): Model;\nModel hidden(WS, ML_COMMENT, SL_COMMENT): {Model} 'send' (=>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingA=EndingA | =>(second=Second 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') endingB=EndingB) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\nSecond: {Second} ('{' 'second' children+=Second* '}' | '[' children+=Second* ']' | 'right' atom=ID);\nEndingA hidden(WS): {EndingA} marker=SealMarker 'done' 'tag';\nSealMarker hidden(WS, FINISH): {SealMarker} SEAL;\nEndingB: {EndingB} FINISH 'done' 'pause';\nterminal SEAL: '@seal';\nterminal FINISH: '@finish';\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "parser_backtracking": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "scope send left x via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send right x via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 34,
+            "utf16_end": 37
+          }
+        ]
+      },
+      {
+        "text": "scope send [ ] via ; @finish end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'done'",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ right x ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 42,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting RULE_FINISH",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "scope send [ left x ] via ; @seal done /* visible */ tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "scope send [ right x ] via ; @finish done /* hidden */ pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send left x via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ left x ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "scope send [ ] via ; @finish done pause @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting 'end'",
+            "utf16_start": 40,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "plain send left x via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send right x via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting RULE_FINISH",
+            "utf16_start": 21,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 34,
+            "utf16_end": 37
+          }
+        ]
+      },
+      {
+        "text": "plain send [ ] via ; @finish end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting 'done'",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; @finish done pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ right x ] via ; @finish done end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'pause' at 'end'",
+            "utf16_start": 42,
+            "utf16_end": 45
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'end' expecting RULE_FINISH",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "plain send [ left x ] via ; @seal done /* visible */ tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": null,
+              "endingB": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "plain send [ right x ] via ; @finish done /* hidden */ pause end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send left x via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ left x ] via ; @finish @seal done tag end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+              },
+              "values": [],
+              "endingA": {
+                "object": 3,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA"
+              },
+              "second": null,
+              "endingB": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingA",
+            "values": {
+              "marker": {
+                "object": 4,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//SealMarker",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "plain send [ ] via ; @finish done pause @seal done tag end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Model",
+            "values": {
+              "first": null,
+              "values": [],
+              "endingA": null,
+              "second": {
+                "object": 1,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second"
+              },
+              "endingB": {
+                "object": 2,
+                "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//Second",
+            "values": {
+              "children": [],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.RecursiveDistinctGuardedOverriddenCallerStarterK1#//EndingB",
+            "values": {}
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '@seal' expecting 'end'",
+            "utf16_start": 40,
+            "utf16_end": 45
+          }
+        ]
+      }
+    ],
+    "parser_lookahead": 1,
+    "first_parser_rule": true
+  }
+]

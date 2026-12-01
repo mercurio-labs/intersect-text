@@ -1,5 +1,5 @@
-//! Scan-local reuse of canonical initial sets, with unchanged canonical debits.
-//! Unlike explicitly admitted prepared facts, this does not reduce logical work.
+//! Scan-local reuse of initial sets. A paid scan retains the initial closure
+//! after charging its construction once; canonical callers replay its debits.
 use super::*;
 
 pub(super) type InitialFrontier<'a> = (
@@ -20,6 +20,7 @@ pub(in crate::grammar) struct ReusableLexicalInitial<'program> {
     program: &'program LexerPrediction,
     initial: Option<Initial>,
     transitions: Transitions<'program>,
+    paid_initial: bool,
 }
 
 impl<'program> ReusableLexicalInitial<'program> {
@@ -28,6 +29,14 @@ impl<'program> ReusableLexicalInitial<'program> {
             program,
             initial: None,
             transitions: Transitions::new(program),
+            paid_initial: false,
+        }
+    }
+
+    pub(in crate::grammar) fn with_paid_initial(program: &'program LexerPrediction) -> Self {
+        Self {
+            paid_initial: true,
+            ..Self::new(program)
         }
     }
 
@@ -37,6 +46,9 @@ impl<'program> ReusableLexicalInitial<'program> {
 
     fn seed(&mut self, work: &mut Option<usize>) -> Result<(), String> {
         if let Some(initial) = &self.initial {
+            if self.paid_initial {
+                return LexerPrediction::consume(work);
+            }
             // The canonical worker has no observer here. Replay every logical
             // debit, including exhaustion to zero, without allocating sets.
             if let Some(remaining) = work {
@@ -47,23 +59,37 @@ impl<'program> ReusableLexicalInitial<'program> {
                 *remaining -= initial.work;
             }
         } else {
-            let states = self
-                .program
-                .closure(self.program.roots.iter().copied(), work)?;
-            let (owners, accepting) = self.program.frontier_owners(&states, work)?;
-            // Closure pops each unique state once and charges every epsilon
-            // edge. Owner collection then charges each state once more.
-            let mut count = states.len();
-            for &index in &states {
-                let state = self
+            let build = |work: &mut Option<usize>| {
+                let states = self
                     .program
-                    .states
-                    .get(index)
-                    .ok_or("Invalid lexical prediction state")?;
-                count = count
-                    .checked_add(1)
-                    .and_then(|n| n.checked_add(state.epsilon.len()))
-                    .ok_or("Lexical initial work overflow")?;
+                    .closure(self.program.roots.iter().copied(), work)?;
+                let (owners, accepting) = self.program.frontier_owners(&states, work)?;
+                Ok((states, owners, accepting))
+            };
+            let ((states, owners, accepting), measured) =
+                if !self.paid_initial && self.program.has_shared_continuation() {
+                    let (initial, cost) = LexerPrediction::measure_work(work, build)?;
+                    (initial, Some(cost))
+                } else {
+                    (build(work)?, None)
+                };
+            // Closure pops each unique state once and charges every epsilon
+            // edge. A pruned frontier needs its measured cost because it no
+            // longer contains every state visited during construction.
+            let mut count = measured.unwrap_or(0);
+            if !self.paid_initial && measured.is_none() {
+                count = states.len();
+                for &index in &states {
+                    let state = self
+                        .program
+                        .states
+                        .get(index)
+                        .ok_or("Invalid lexical prediction state")?;
+                    count = count
+                        .checked_add(1)
+                        .and_then(|n| n.checked_add(state.epsilon.len()))
+                        .ok_or("Lexical initial work overflow")?;
+                }
             }
             self.initial = Some(Initial {
                 states,
@@ -107,16 +133,7 @@ impl<'program> ReusableLexicalInitial<'program> {
         Ok((decision, observed))
     }
 
-    pub(in crate::grammar) fn predict(
-        &mut self,
-        units: impl Iterator<Item = u16>,
-        work: &mut Option<usize>,
-        nongreedy: bool,
-    ) -> Result<usize, String> {
-        self.predict_units(units, work, nongreedy)?.selected()
-    }
-
-    fn predict_units(
+    pub(in crate::grammar) fn predict_units(
         &mut self,
         units: impl Iterator<Item = u16>,
         work: &mut Option<usize>,
@@ -327,6 +344,13 @@ mod tests {
         let mut complete = ReusableLexicalInitial::new(&program);
         complete.seed(&mut None)?;
         let cost = complete.initial.as_ref().ok_or("Missing initial")?.work;
+        let mut paid = ReusableLexicalInitial::with_paid_initial(&program);
+        let mut work = Some(cost + 1);
+        paid.seed(&mut work)?;
+        assert_eq!(work, Some(1));
+        paid.seed(&mut work)?;
+        assert_eq!(work, Some(0));
+        assert!(paid.seed(&mut work).is_err());
         for budget in 0..cost {
             let mut cache = ReusableLexicalInitial::new(&program);
             let mut work = Some(budget);

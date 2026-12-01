@@ -30,7 +30,7 @@ fn with_machine_profile(
         document_feature: None,
         retained_tokens: true,
         hidden_policy: &[],
-        raw_entry: false,
+        datatype_use: DatatypeUse::Value,
         construction: Some(("Root", 0)),
         settings: None,
         raw_source: "one x",
@@ -75,7 +75,7 @@ fn with_machine_profile(
         },
         datatype_span: None,
         store: &mut store,
-        elements: 0,
+        elements: ParsedElements::default(),
         pending: vec![],
         scalar_pending: BTreeMap::new(),
         steps: 0,
@@ -168,7 +168,7 @@ fn owned_capture_two_fees_deny_before_each_effect_and_rollback_exactly() {
             if limit < 2 {
                 budget(result.unwrap_err());
                 assert_eq!(m.steps, limit);
-                assert_eq!(m.elements, 1);
+                assert_eq!(m.elements.count(), 1);
                 let mut span = None;
                 m.store
                     .inspect("span.model#0", &mut |o| {
@@ -187,7 +187,7 @@ fn owned_capture_two_fees_deny_before_each_effect_and_rollback_exactly() {
             } else {
                 assert_eq!(result.unwrap(), 1);
                 assert_eq!(m.steps, 2);
-                assert_eq!(m.elements, 2);
+                assert_eq!(m.elements.count(), 2);
                 assert_eq!(
                     m.store.value("span.model#1", "previous").unwrap(),
                     Some(json!("span.model#0"))
@@ -239,7 +239,7 @@ fn implicit_owner_decodes_entry_before_creation_and_restores_on_denial() {
             if limit == 0 {
                 budget(result.unwrap_err());
                 assert!(owner.is_none());
-                assert_eq!(m.elements, 0);
+                assert_eq!(m.elements.count(), 0);
             } else {
                 assert_eq!(result.unwrap(), 0);
                 assert_eq!(m.steps, 1);
@@ -297,7 +297,7 @@ struct LegacyMachineLayout<'a, 'store, S: ModelStore> {
     farthest: usize,
     diagnostic_position: Option<usize>,
     expected: String,
-    nested_decisions: NestedDecisions,
+    nested_decisions: NestedDecisions<'a>,
 }
 #[allow(dead_code)]
 struct LegacyCurrentLayout {
@@ -368,11 +368,11 @@ fn ordinary_prediction_preserves_store_cursor_construction_and_object_ordinals()
         let cursor = m.cursor;
         let construction = m.construction;
         let choice = &grammar.rules["Root"].body;
-        assert_eq!(m.predict(choice, "choice").unwrap(), Some(0));
+        assert_eq!(m.predict(choice, "choice", false).unwrap(), Some(0));
         assert_eq!(storage::export(m.store).unwrap(), before);
         assert_eq!(m.cursor, cursor);
         assert_eq!(m.construction, construction);
-        assert_eq!(m.elements, 0);
+        assert_eq!(m.elements.count(), 0);
         assert!(m.undo.is_empty() && m.pending.is_empty());
     });
 }

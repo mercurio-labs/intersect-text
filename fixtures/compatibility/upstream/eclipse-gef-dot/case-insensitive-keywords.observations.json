@@ -1,0 +1,3398 @@
+[
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.DotPoint.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2016, 2020 itemis AG and others.\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Alexander Ny\u00dfen (itemis AG) - initial API and implementation\n *     Zoey Prigge     (itemis AG) - include exp and hex in double literal grammar (bug #559031)\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotPoint hidden(WS)\n\ngenerate point \"http://www.eclipse.org/gef/dot/internal/language/DotPoint\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\nPoint:\n\tx=DOUBLE \",\" y=DOUBLE (\",\" z=DOUBLE)? (inputOnly?=\"!\")?;\n\nterminal DOUBLE returns ecore::EDouble:\n\t//negative numbers\n\t('-')?\n\t(\n\t\t// decimal numbers\n\t\t((('.' ('0'..'9')+) | (('0'..'9')+ (('.') ('0'..'9')*)?)) (('e'|'E') ('+'|'-')? ('0'..'9')+)?) |\n\t\t// hexadecimal numbers\n\t\t('0' ('x'|'X')\n\t\t\t(('.' ('0'..'9'|'a'..'f'|'A'..'F')+) | (('0'..'9'|'a'..'f'|'A'..'F')+ (('.') ('0'..'9'|'a'..'f'|'A'..'F')*)?))\n\t\t\t(('p'|'P') ('+'|'-')? ('0'..'9')+)?\n\t\t)\n\t);\n\nterminal WS:\n\t(' ' | '\\t' | '\\r' | '\\n')+;",
+    "inference": true,
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "1,2",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "-1.25, +2",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": -1.25,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '+'",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": " .5 , -2. ",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.5,
+              "y": -2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "1e-1,2E+2,3!",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.1,
+              "y": 200.0,
+              "z": 3.0,
+              "inputOnly": true
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "0x1p2,-0X.8p1",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 4.0,
+              "y": -1.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "0x1,2",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"0x1\"",
+            "utf16_start": 0,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "1,",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_DOUBLE",
+            "utf16_start": 1,
+            "utf16_end": 2
+          }
+        ]
+      },
+      {
+        "text": "1,2! junk",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": true
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character 'j'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          },
+          {
+            "message": "no viable alternative at character 'u'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          },
+          {
+            "message": "no viable alternative at character 'n'",
+            "utf16_start": 7,
+            "utf16_end": 8
+          },
+          {
+            "message": "no viable alternative at character 'k'",
+            "utf16_start": 8,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "1e,2",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 2.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "required (...)+ loop did not match anything at character ','",
+            "utf16_start": 0,
+            "utf16_end": 2
+          },
+          {
+            "message": "extraneous input ',' expecting RULE_DOUBLE",
+            "utf16_start": 2,
+            "utf16_end": 3
+          },
+          {
+            "message": "mismatched input '<EOF>' expecting ','",
+            "utf16_start": 3,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "1E-1,2e+2,3!",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.1,
+              "y": 200.0,
+              "z": 3.0,
+              "inputOnly": true
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "0X1P2,-0x.8P1",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 4.0,
+              "y": -1.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true
+  },
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.DotRect.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2017, 2020 itemis AG and others.\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Alexander Ny\u00dfen (itemis AG) - initial API and implementation\n *     Zoey Prigge     (itemis AG) - include exp and hex in double literal grammar (bug #559031)\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotRect hidden(WS)\n\ngenerate rect \"http://www.eclipse.org/gef/dot/internal/language/DotRect\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\nRect:\n\tllx=DOUBLE \",\" lly=DOUBLE \",\" urx=DOUBLE \",\" ury=DOUBLE;\n\nterminal DOUBLE returns ecore::EDouble:\n\t//negative numbers\n\t('-')?\n\t(\n\t\t// decimal numbers\n\t\t((('.' ('0'..'9')+) | (('0'..'9')+ (('.') ('0'..'9')*)?)) (('e'|'E') ('+'|'-')? ('0'..'9')+)?) |\n\t\t// hexadecimal numbers\n\t\t('0' ('x'|'X')\n\t\t\t(('.' ('0'..'9'|'a'..'f'|'A'..'F')+) | (('0'..'9'|'a'..'f'|'A'..'F')+ (('.') ('0'..'9'|'a'..'f'|'A'..'F')*)?))\n\t\t\t(('p'|'P') ('+'|'-')? ('0'..'9')+)?\n\t\t)\n\t);\n\nterminal WS:\n\t(' ' | '\\t' | '\\r' | '\\n')+;",
+    "inference": true,
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "0,0,20,40",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRect#//Rect",
+            "values": {
+              "llx": 0.0,
+              "lly": 0.0,
+              "urx": 20.0,
+              "ury": 40.0
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "-2,-1,.2,4.",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRect#//Rect",
+            "values": {
+              "llx": -2.0,
+              "lly": -1.0,
+              "urx": 0.2,
+              "ury": 4.0
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "0X1P0,1e2,-0x1.8p-2,0",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRect#//Rect",
+            "values": {
+              "llx": 1.0,
+              "lly": 100.0,
+              "urx": -0.375,
+              "ury": 0.0
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "0,1,2",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRect#//Rect",
+            "values": {
+              "llx": 0.0,
+              "lly": 1.0,
+              "urx": 2.0,
+              "ury": 0.0
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ','",
+            "utf16_start": 4,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "0,1,2,3,4",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRect#//Rect",
+            "values": {
+              "llx": 0.0,
+              "lly": 1.0,
+              "urx": 2.0,
+              "ury": 3.0
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing EOF at ','",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "0x1p0,1E2,-0X1.8P-2,0",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRect#//Rect",
+            "values": {
+              "llx": 1.0,
+              "lly": 100.0,
+              "urx": -0.375,
+              "ury": 0.0
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true
+  },
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.DotArrowType.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2016, 2018 itemis AG and others.\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Alexander Ny\u00dfen (itemis AG) - initial API and implementation\n *     Tamas Miklossy  (itemis AG) - major refactorings (bug #477980)\n *                                 - support for empty arrowtype (bug #530990)\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotArrowType\n\ngenerate arrowtype \"http://www.eclipse.org/gef/dot/internal/language/DotArrowType\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\n// XXX: While not documented explicitly, an empty arrowtype seems to be valid as well (see bug #530990)\nArrowType:\n\t{ArrowType}\n\t(arrowShapes+=AbstractArrowShape (arrowShapes+=AbstractArrowShape (arrowShapes+=AbstractArrowShape\n\t(arrowShapes+=AbstractArrowShape)?)?)?)?;\n\nAbstractArrowShape:\n\tArrowShape | DeprecatedArrowShape;\n\nArrowShape:\n\t(open?=\"o\")? (side=(\"l\" | \"r\"))? shape=PrimitiveShape;\n\nDeprecatedArrowShape:\n\tshape = DeprecatedShape;\n\nenum DeprecatedShape:\n\tediamond=\"ediamond\" | open=\"open\" | halfopen=\"halfopen\" | empty=\"empty\" | invempty=\"invempty\";\n\nenum PrimitiveShape:\n\tbox=\"box\" | crow=\"crow\" | curve=\"curve\" | icurve=\"icurve\" | diamond=\"diamond\" | dot=\"dot\" | inv=\"inv\" | none=\"none\" |\n\tnormal=\"normal\" | tee=\"tee\" | vee=\"vee\";\n",
+    "inference": true,
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "normal",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "normal",
+                "literal": "normal",
+                "value": 8
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "olnormalrbox",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": true,
+              "side": "l",
+              "shape": {
+                "name": "normal",
+                "literal": "normal",
+                "value": 8
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": "r",
+              "shape": {
+                "name": "box",
+                "literal": "box",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ediamond",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//DeprecatedArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//DeprecatedArrowShape",
+            "values": {
+              "shape": {
+                "name": "ediamond",
+                "literal": "ediamond",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "opendiamond",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//DeprecatedArrowShape"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//DeprecatedArrowShape",
+            "values": {
+              "shape": {
+                "name": "open",
+                "literal": "open",
+                "value": 1
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "diamond",
+                "literal": "diamond",
+                "value": 4
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "oboxlteenonedot",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                },
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": true,
+              "side": null,
+              "shape": {
+                "name": "box",
+                "literal": "box",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": "l",
+              "shape": {
+                "name": "tee",
+                "literal": "tee",
+                "value": 9
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "none",
+                "literal": "none",
+                "value": 7
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "dot",
+                "literal": "dot",
+                "value": 5
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "normalnormalnormalnormalnormal",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                },
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "normal",
+                "literal": "normal",
+                "value": 8
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "normal",
+                "literal": "normal",
+                "value": 8
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "normal",
+                "literal": "normal",
+                "value": 8
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "normal",
+                "literal": "normal",
+                "value": 8
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'normal' expecting EOF",
+            "utf16_start": 24,
+            "utf16_end": 30
+          }
+        ]
+      },
+      {
+        "text": "box normal",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "box",
+                "literal": "box",
+                "value": 0
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "normal",
+                "literal": "normal",
+                "value": 8
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character ' '",
+            "utf16_start": 3,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "NORMAL",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "normal",
+                "literal": "normal",
+                "value": 8
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "olNORMALrBOX",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": true,
+              "side": "l",
+              "shape": {
+                "name": "normal",
+                "literal": "normal",
+                "value": 8
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": "r",
+              "shape": {
+                "name": "box",
+                "literal": "box",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "EdIaMoNd",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//DeprecatedArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//DeprecatedArrowShape",
+            "values": {
+              "shape": {
+                "name": "ediamond",
+                "literal": "ediamond",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "oPeNdIaMoNd",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowType",
+            "values": {
+              "arrowShapes": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//DeprecatedArrowShape"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//DeprecatedArrowShape",
+            "values": {
+              "shape": {
+                "name": "open",
+                "literal": "open",
+                "value": 1
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotArrowType#//ArrowShape",
+            "values": {
+              "open": false,
+              "side": null,
+              "shape": {
+                "name": "diamond",
+                "literal": "diamond",
+                "value": 4
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true
+  },
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.DotColor.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2016 itemis AG and others.\n *\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Tamas Miklossy (itemis AG) - initial API and implementation (bug #461506)\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotColor hidden(WS)\n\ngenerate color \"http://www.eclipse.org/gef/dot/internal/language/DotColor\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\n/*\n * This grammar comes with a custom lexer to disable the COLOR_NUMBER and the COLOR_STRING terminal rules\n * within the context of an RGBColor definition (when the color is defined starting with a '#' symbol)\n * to be able to parse the hex values (such as '#000000' and '#ffffff') properly.\n */\n\n// XXX: While not documented explicitly, an empty color seems to be valid as well (see bug #520919)\nColor:\n\t(RGBColor | HSVColor | StringColor)?\n;\n\nRGBColor:\n\t'#' r=hex g=hex b=hex (a=hex)?\n;\n\nHSVColor:\n\th=COLOR_NUMBER ','? s=COLOR_NUMBER ','? v=COLOR_NUMBER\n;\n\nStringColor:\n\t(\"/\" (scheme=COLOR_STRING)? \"/\")?\n\tname=(HEXADECIMAL_DIGIT | COLOR_STRING | COLOR_NUMBER)\n;\n\nhex:\n\tHEXADECIMAL_DIGIT HEXADECIMAL_DIGIT\n;\n\nterminal COLOR_NUMBER:\n\t('.' DIGITS+) | ZERO_OR_ONE ('.' (DIGITS)+)?\n;\n\nterminal HEXADECIMAL_DIGIT:\n\tDIGITS | 'a' .. 'f' | 'A' .. 'F'\n;\n\nterminal COLOR_STRING:\n\t('a'..'z' | 'A'..'Z' | DIGITS)+\n;\n\nterminal fragment ZERO_OR_ONE:\n\t'0'|'1'\n;\n\nterminal fragment DIGITS:\n\tZERO_OR_ONE | '2'..'9'\n;\n\nterminal WS:\n\t(' ' | '\\t' | '\\r' | '\\n')+;\n",
+    "inference": true,
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "red"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "a",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "a"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "1",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "1"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": ".5 .2 1",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//HSVColor",
+            "values": {
+              "h": ".5",
+              "s": ".2",
+              "v": "1"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "1,0,0",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//HSVColor",
+            "values": {
+              "h": "1",
+              "s": "0",
+              "v": "0"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "#12abff",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//RGBColor",
+            "values": {
+              "r": null,
+              "g": null,
+              "b": null,
+              "a": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '12abff' expecting RULE_HEXADECIMAL_DIGIT",
+            "utf16_start": 1,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "#12abff80",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//RGBColor",
+            "values": {
+              "r": null,
+              "g": null,
+              "b": null,
+              "a": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '12abff80' expecting RULE_HEXADECIMAL_DIGIT",
+            "utf16_start": 1,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "/svg/red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": "svg",
+              "name": "red"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "//blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "/x11/0",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": "x11",
+              "name": "0"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "#1234",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//RGBColor",
+            "values": {
+              "r": null,
+              "g": null,
+              "b": null,
+              "a": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '1234' expecting RULE_HEXADECIMAL_DIGIT",
+            "utf16_start": 1,
+            "utf16_end": 5
+          }
+        ]
+      },
+      {
+        "text": "#gg0000",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//RGBColor",
+            "values": {
+              "r": null,
+              "g": null,
+              "b": null,
+              "a": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'gg0000' expecting RULE_HEXADECIMAL_DIGIT",
+            "utf16_start": 1,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "RED",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "RED"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "/X11/Blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": "X11",
+              "name": "Blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "/X11/BLUE",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": "X11",
+              "name": "BLUE"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "#12ABFF",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//RGBColor",
+            "values": {
+              "r": null,
+              "g": null,
+              "b": null,
+              "a": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '12ABFF' expecting RULE_HEXADECIMAL_DIGIT",
+            "utf16_start": 1,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true
+  },
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.DotPortPos.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2018 itemis AG and others.\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Zoey Gerrit Prigge (itemis AG) - initial API and implementation (bug #461506)\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotPortPos\n\ngenerate portpos \"http://www.eclipse.org/gef/dot/internal/language/DotPortPos\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\nPortPos:\n\tport=Port (':' compassPoint=COMPASS_POINT_POS)?;\n\nPort:\n\tNAME | COMPASS_POINT_POS;\n\nterminal COMPASS_POINT_POS:\n\t\"n\" | \"ne\" | \"e\" | \"se\" | \"s\" | \"sw\" | \"w\" | \"nw\" | \"c\" | \"_\";\n\nterminal NAME:\n\t!(':')*;",
+    "inference": true,
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": null,
+              "compassPoint": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 0,
+            "utf16_end": 0
+          }
+        ]
+      },
+      {
+        "text": "n",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "n",
+              "compassPoint": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "ne",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "ne",
+              "compassPoint": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "foo",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "foo",
+              "compassPoint": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "foo:sw",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "foo",
+              "compassPoint": "sw"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "n:c",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "n",
+              "compassPoint": "c"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "_:_",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "_",
+              "compassPoint": "_"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "foo:BAD",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "foo",
+              "compassPoint": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'BAD' expecting RULE_COMPASS_POINT_POS",
+            "utf16_start": 4,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "a:b:c",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "a",
+              "compassPoint": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'b' expecting RULE_COMPASS_POINT_POS",
+            "utf16_start": 2,
+            "utf16_end": 3
+          }
+        ]
+      },
+      {
+        "text": "N",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "N",
+              "compassPoint": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Ne",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "Ne",
+              "compassPoint": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "foo:SW",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "foo",
+              "compassPoint": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'SW' expecting RULE_COMPASS_POINT_POS",
+            "utf16_start": 4,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "N:c",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "N",
+              "compassPoint": "c"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "foo:C",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPortPos#//PortPos",
+            "values": {
+              "port": "foo",
+              "compassPoint": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'C' expecting RULE_COMPASS_POINT_POS",
+            "utf16_start": 4,
+            "utf16_end": 5
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true
+  },
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.DotRecordLabel.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2017 itemis AG and others.\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Zoey Gerrit Prigge  - initial API and implementation (bug #454629)\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotRecordLabel hidden(WS)\n\ngenerate recordlabel \"http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\nRLabel:\n\tfields+=Field ('|' fields+=Field)*;\n\nField:\n\tfieldID=FieldID | '{' label=RLabel '}';\n\nFieldID:\n\t{FieldID} ( portNamed?='<' (port=String)? '>')? (name=String)?;\n\nString:\n\tNON_WS_STRING+\n;\n\nterminal NON_WS_STRING:\n\t('\\\\' . | !('|' | '{' | '}' | '<' | '>' | '\\\\' | ' ' | '\\t' | '\\r' | '\\n'))*;\n\nterminal WS:\n\t(' ' | '\\t' | '\\r' | '\\n')+;",
+    "inference": true,
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "a|b",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": "a"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": "b"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "<a>one|{<b>two|three four}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": true,
+              "port": "a",
+              "name": "one"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": null,
+              "label": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                },
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 6,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": true,
+              "port": "b",
+              "name": "two"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 8,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": "three four"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "{a|b}|",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                },
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": null,
+              "label": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": "a"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 6,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": "b"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 8,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "<a>escaped\\|pipe",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": true,
+              "port": "a",
+              "name": "escaped\\|pipe"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "{nested",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": null,
+              "label": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": "nested"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting '}'",
+            "utf16_start": 1,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "left||right",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": "left"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 6,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": "right"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "<>",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": true,
+              "port": null,
+              "name": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "<A>ONE|{<B>Two|THREE Four}",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": true,
+              "port": "A",
+              "name": "ONE"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": null,
+              "label": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel"
+              }
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                },
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 6,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": true,
+              "port": "B",
+              "name": "Two"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 8,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": false,
+              "port": null,
+              "name": "THREE Four"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "<P>escaped\\|PIPE",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//RLabel",
+            "values": {
+              "fields": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//Field",
+            "values": {
+              "fieldID": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID"
+              },
+              "label": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotRecordLabel#//FieldID",
+            "values": {
+              "portNamed": true,
+              "port": "P",
+              "name": "escaped\\|PIPE"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true
+  },
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.DotSplineType.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2016 itemis AG and others.\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Alexander Ny\u00dfen (itemis AG) - initial API and implementation\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotSplineType with org.eclipse.gef.dot.internal.language.DotPoint\n\ngenerate splinetype \"http://www.eclipse.org/gef/dot/internal/language/DotSplineType\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\nSplineType:\n\tsplines+=Spline (\";\" splines+=Spline)*;\n\nSpline:\n\t(\"s\" \",\" startp=Point)? (\"e\" \",\" endp=Point)? controlPoints+=Point (controlPoints+=Point controlPoints+=Point\n\tcontrolPoints+=Point)+;",
+    "inference": true,
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "0,0 1,2 3,4 5,6",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//SplineType",
+            "values": {
+              "splines": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": null,
+              "endp": null,
+              "controlPoints": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 3.0,
+              "y": 4.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "s,0,0 e,5,6 0,0 1,2 3,4 5,6",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//SplineType",
+            "values": {
+              "splines": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+              },
+              "endp": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+              },
+              "controlPoints": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 3.0,
+              "y": 4.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "0,0 1,2 3,4 5,6;0,1 2,3 4,5 6,7",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//SplineType",
+            "values": {
+              "splines": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": null,
+              "endp": null,
+              "controlPoints": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 3.0,
+              "y": 4.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": null,
+              "endp": null,
+              "controlPoints": [
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 8,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 9,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 10,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 1.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 2.0,
+              "y": 3.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 4.0,
+              "y": 5.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 6.0,
+              "y": 7.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "0,0 1,2",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//SplineType",
+            "values": {
+              "splines": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": null,
+              "endp": null,
+              "controlPoints": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_DOUBLE",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "0,0 1,2 3,4 5,6;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//SplineType",
+            "values": {
+              "splines": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": null,
+              "endp": null,
+              "controlPoints": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 3.0,
+              "y": 4.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": null,
+              "endp": null,
+              "controlPoints": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_DOUBLE",
+            "utf16_start": 15,
+            "utf16_end": 16
+          }
+        ]
+      },
+      {
+        "text": "S,0,0 E,5,6 0,0 1,2 3,4 5,6",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//SplineType",
+            "values": {
+              "splines": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+              },
+              "endp": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+              },
+              "controlPoints": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 3.0,
+              "y": 4.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "S,0,0 e,5,6 0,0 1,2 3,4 5,6",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//SplineType",
+            "values": {
+              "splines": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+              },
+              "endp": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+              },
+              "controlPoints": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 3.0,
+              "y": 4.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "s,0,0 E,5,6 0,0 1,2 3,4 5,6",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//SplineType",
+            "values": {
+              "splines": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+              },
+              "endp": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+              },
+              "controlPoints": [
+                {
+                  "object": 4,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 5,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 6,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                },
+                {
+                  "object": 7,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 1.0,
+              "y": 2.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 3.0,
+              "y": 4.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 5.0,
+              "y": 6.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "X,0,0 E,5,6 0,0 1,2 3,4 5,6",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//SplineType",
+            "values": {
+              "splines": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotSplineType#//Spline",
+            "values": {
+              "startp": null,
+              "endp": null,
+              "controlPoints": [
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotPoint#//Point",
+            "values": {
+              "x": 0.0,
+              "y": 0.0,
+              "z": 0.0,
+              "inputOnly": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character 'X'",
+            "utf16_start": 0,
+            "utf16_end": 1
+          },
+          {
+            "message": "extraneous input ',' expecting RULE_DOUBLE",
+            "utf16_start": 1,
+            "utf16_end": 2
+          },
+          {
+            "message": "required (...)+ loop did not match anything at input 'E'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      }
+    ],
+    "parents": [
+      {
+        "grammar": "org.eclipse.gef.dot.internal.language.DotPoint.xtext",
+        "source": "/*******************************************************************************\n * Copyright (c) 2016, 2020 itemis AG and others.\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Alexander Ny\u00dfen (itemis AG) - initial API and implementation\n *     Zoey Prigge     (itemis AG) - include exp and hex in double literal grammar (bug #559031)\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotPoint hidden(WS)\n\ngenerate point \"http://www.eclipse.org/gef/dot/internal/language/DotPoint\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\nPoint:\n\tx=DOUBLE \",\" y=DOUBLE (\",\" z=DOUBLE)? (inputOnly?=\"!\")?;\n\nterminal DOUBLE returns ecore::EDouble:\n\t//negative numbers\n\t('-')?\n\t(\n\t\t// decimal numbers\n\t\t((('.' ('0'..'9')+) | (('0'..'9')+ (('.') ('0'..'9')*)?)) (('e'|'E') ('+'|'-')? ('0'..'9')+)?) |\n\t\t// hexadecimal numbers\n\t\t('0' ('x'|'X')\n\t\t\t(('.' ('0'..'9'|'a'..'f'|'A'..'F')+) | (('0'..'9'|'a'..'f'|'A'..'F')+ (('.') ('0'..'9'|'a'..'f'|'A'..'F')*)?))\n\t\t\t(('p'|'P') ('+'|'-')? ('0'..'9')+)?\n\t\t)\n\t);\n\nterminal WS:\n\t(' ' | '\\t' | '\\r' | '\\n')+;"
+      }
+    ],
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true
+  },
+  {
+    "grammar": "org.eclipse.gef.dot.internal.language.DotColorList.xtext",
+    "source": "/*******************************************************************************\n * Copyright (c) 2017 itemis AG and others.\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Tamas Miklossy (itemis AG) - initial API and implementation (bug #461506)\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotColorList with org.eclipse.gef.dot.internal.language.DotColor\n\ngenerate colorlist \"http://www.eclipse.org/gef/dot/internal/language/DotColorList\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\n/*\n * A colon-separated list of weighted color values: WC(:WC)* where each WC has the form C(;F)?\n * with C a color value and the optional F a floating-point number, 0 \u2264 F \u2264 1. The sum of the\n * floating-point numbers in a colorList must sum to at most 1.\n */\nColorList:\n\tcolorValues+=WC(':' colorValues+=WC)*;\n\nWC:\n\tcolor=Color(';' weight=COLOR_NUMBER)?\n;",
+    "inference": true,
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "red",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//ColorList",
+            "values": {
+              "colorValues": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "red"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "red:blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//ColorList",
+            "values": {
+              "colorValues": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "red"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "red;.5:blue;.4",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//ColorList",
+            "values": {
+              "colorValues": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": ".5"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "red"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": ".4"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "red:",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//ColorList",
+            "values": {
+              "colorValues": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "red"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": null,
+              "weight": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": ":blue",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//ColorList",
+            "values": {
+              "colorValues": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                },
+                {
+                  "object": 2,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": null,
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 3,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "blue"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "red;",
+        "accepted": false,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//ColorList",
+            "values": {
+              "colorValues": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "red"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_COLOR_NUMBER",
+            "utf16_start": 3,
+            "utf16_end": 4
+          }
+        ]
+      },
+      {
+        "text": "red:1,0,0",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//ColorList",
+            "values": {
+              "colorValues": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "red"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//HSVColor"
+              },
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//HSVColor",
+            "values": {
+              "h": "1",
+              "s": "0",
+              "v": "0"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "RED:BLUE",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//ColorList",
+            "values": {
+              "colorValues": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "RED"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": null
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "BLUE"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Red;.5:BlUE;.4",
+        "accepted": true,
+        "model": [
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//ColorList",
+            "values": {
+              "colorValues": [
+                {
+                  "object": 1,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                },
+                {
+                  "object": 3,
+                  "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC"
+                }
+              ]
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 2,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": ".5"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "Red"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColorList#//WC",
+            "values": {
+              "color": {
+                "object": 4,
+                "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor"
+              },
+              "weight": ".4"
+            }
+          },
+          {
+            "class": "http://www.eclipse.org/gef/dot/internal/language/DotColor#//StringColor",
+            "values": {
+              "scheme": null,
+              "name": "BlUE"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "parents": [
+      {
+        "grammar": "org.eclipse.gef.dot.internal.language.DotColor.xtext",
+        "source": "/*******************************************************************************\n * Copyright (c) 2016 itemis AG and others.\n *\n * This program and the accompanying materials are made available under the\n * terms of the Eclipse Public License 2.0 which is available at\n * http://www.eclipse.org/legal/epl-2.0.\n *\n * SPDX-License-Identifier: EPL-2.0\n *\n * Contributors:\n *     Tamas Miklossy (itemis AG) - initial API and implementation (bug #461506)\n *\n *******************************************************************************/\ngrammar org.eclipse.gef.dot.internal.language.DotColor hidden(WS)\n\ngenerate color \"http://www.eclipse.org/gef/dot/internal/language/DotColor\"\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\n/*\n * This grammar comes with a custom lexer to disable the COLOR_NUMBER and the COLOR_STRING terminal rules\n * within the context of an RGBColor definition (when the color is defined starting with a '#' symbol)\n * to be able to parse the hex values (such as '#000000' and '#ffffff') properly.\n */\n\n// XXX: While not documented explicitly, an empty color seems to be valid as well (see bug #520919)\nColor:\n\t(RGBColor | HSVColor | StringColor)?\n;\n\nRGBColor:\n\t'#' r=hex g=hex b=hex (a=hex)?\n;\n\nHSVColor:\n\th=COLOR_NUMBER ','? s=COLOR_NUMBER ','? v=COLOR_NUMBER\n;\n\nStringColor:\n\t(\"/\" (scheme=COLOR_STRING)? \"/\")?\n\tname=(HEXADECIMAL_DIGIT | COLOR_STRING | COLOR_NUMBER)\n;\n\nhex:\n\tHEXADECIMAL_DIGIT HEXADECIMAL_DIGIT\n;\n\nterminal COLOR_NUMBER:\n\t('.' DIGITS+) | ZERO_OR_ONE ('.' (DIGITS)+)?\n;\n\nterminal HEXADECIMAL_DIGIT:\n\tDIGITS | 'a' .. 'f' | 'A' .. 'F'\n;\n\nterminal COLOR_STRING:\n\t('a'..'z' | 'A'..'Z' | DIGITS)+\n;\n\nterminal fragment ZERO_OR_ONE:\n\t'0'|'1'\n;\n\nterminal fragment DIGITS:\n\tZERO_OR_ONE | '2'..'9'\n;\n\nterminal WS:\n\t(' ' | '\\t' | '\\r' | '\\n')+;\n"
+      }
+    ],
+    "replay_retained_sources": true,
+    "case_insensitive_keywords": true
+  }
+]

@@ -97,7 +97,12 @@ impl SourceEditSession {
                 limits,
                 candidate,
                 Some(&hints),
-                context.as_deref_mut().map(|context| &mut context.services),
+                context
+                    .as_deref_mut()
+                    .map(|context| crate::serialization::VerificationServices {
+                        document: &mut context.services,
+                        string_rules: context.string_rules,
+                    }),
                 |value| {
                     if (!custom_scope || retain_custom || value.target.is_none())
                         && let Some(text) = retained_spelling(self, &value, custom_scope)?

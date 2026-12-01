@@ -1,0 +1,199 @@
+[
+  {
+    "grammar": "audit.FragmentCurrentAbstractOwner.xtext",
+    "source": "grammar audit.FragmentCurrentAbstractOwner with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Element: ('label' Label | Piece);\nfragment Label returns k::Element: name=ID;\nPiece returns k::Type: {k::Type} 'piece' name=ID;\n",
+    "cases": [
+      {
+        "text": "piece recognized",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "recognized",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "label unsupported",
+        "abstract_class": "Element"
+      }
+    ],
+    "first_parser_rule": true,
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.AbstractConstructionAssignment.xtext",
+    "source": "grammar audit.AbstractConstructionAssignment with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Element: ('label' name=ID | Piece);\nPiece returns k::Type: {k::Type} 'piece' name=ID;\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "piece recognized",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "recognized",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "label unsupported",
+        "abstract_class": "Element"
+      },
+      {
+        "text": "label",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.AbstractConstructionAssignmentOnly.xtext",
+    "source": "grammar audit.AbstractConstructionAssignmentOnly with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Element: 'label' name=ID;\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "label unsupported",
+        "abstract_class": "Element"
+      },
+      {
+        "text": "label",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 0,
+            "utf16_end": 5
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.AbstractConstructionSimpleAction.xtext",
+    "source": "grammar audit.AbstractConstructionSimpleAction with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Element: {k::Element} 'label' name=ID;\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "label unsupported",
+        "abstract_class": "Element"
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.AbstractConstructionMixedAction.xtext",
+    "source": "grammar audit.AbstractConstructionMixedAction with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Element: ('label' {k::Element} name=ID | Piece);\nPiece returns k::Type: {k::Type} 'piece' name=ID;\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "piece recognized",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "recognized",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "label unsupported",
+        "abstract_class": "Element"
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.AbstractConstructionOptionalAssignment.xtext",
+    "source": "grammar audit.AbstractConstructionOptionalAssignment with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Element: 'label' name=ID?;\n",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "label",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "label unsupported",
+        "abstract_class": "Element"
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.AbstractConstructionCapture.xtext",
+    "source": "grammar audit.AbstractConstructionCapture with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Element: Piece ({k::Wrapper.operands+=current} '+')*;\nPiece returns k::Type: {k::Type} name=ID;\n",
+    "metamodel": "abstract-construction.ecore",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "recognized",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "recognized",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "invalid +",
+        "abstract_class": "Wrapper"
+      }
+    ],
+    "compare_syntax_messages": true
+  },
+  {
+    "grammar": "audit.AbstractConstructionInterface.xtext",
+    "source": "grammar audit.AbstractConstructionInterface with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nRoot returns k::Contract: ('label' name=ID | Piece);\nPiece returns k::Implementation: {k::Implementation} 'piece' name=ID;\n",
+    "metamodel": "abstract-construction.ecore",
+    "first_parser_rule": true,
+    "cases": [
+      {
+        "text": "piece recognized",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Implementation",
+            "values": {
+              "name": "recognized"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "label unsupported",
+        "abstract_class": "Contract"
+      }
+    ],
+    "compare_syntax_messages": true
+  }
+]

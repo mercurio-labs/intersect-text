@@ -1,16 +1,54 @@
 //! Handwritten finite specialization of validated parameter environments.
 //! Generated Xtext programs reuse the shared compiler, prediction and model store.
+#[path = "parameter_program_selection.rs"]
+mod selection;
 use super::*;
+use crate::grammar::StandardDatatypeConverter;
 use std::collections::VecDeque;
 
-pub(super) struct Program {
+fn identifier_escape(name: &str) -> &'static str {
+    if matches!(name, "true" | "false") || grammar::syntax::reserved_identifier(name) {
+        "^"
+    } else {
+        ""
+    }
+}
+
+pub(crate) struct Program {
     pub bundle: DefinitionBundle,
     pub producers: BTreeMap<SourceId, SourceId>,
     pub entry: SourceId,
     pub bindings: Vec<grammar::GeneratedRuleTypes>,
     pub origins: Vec<GeneratedOrigin>,
     pub parameterized_rules: BTreeSet<String>,
+    specialized_converters: BTreeMap<String, StandardDatatypeConverter>,
     pub generated: Vec<DefinitionSource>,
+}
+impl Program {
+    pub(crate) fn project_diagnostic(&self, mut diagnostic: Diagnostic) -> Diagnostic {
+        if let Some(DiagnosticOrigin::Context { source }) = diagnostic.origin.as_deref()
+            && let Some(original) = self.producers.get(source)
+        {
+            diagnostic.source = original.uri.clone();
+            return diagnostic.with_context(original);
+        }
+        emit::project_diagnostic(diagnostic, &self.origins)
+    }
+
+    pub(crate) fn attach_parameter_metadata(&mut self, grammar: &mut grammar::Grammar) {
+        grammar.parameterized_rules = std::mem::take(&mut self.parameterized_rules);
+        grammar.parameterized_rules.remove(&grammar.entry);
+        if grammar.profile == grammar::Profile::NativeV82 {
+            for (symbol, converter) in &self.specialized_converters {
+                if let Some(rule) = grammar.rules.get_mut(symbol)
+                    && rule.datatype.is_some()
+                    && !rule.is_enum_declaration()
+                {
+                    rule.specialized_converter = Some(*converter);
+                }
+            }
+        }
+    }
 }
 struct Input {
     source: DefinitionSource,
@@ -57,6 +95,11 @@ impl Rendered {
     }
 }
 type State = (String, Vec<bool>);
+
+fn parameter_arity(rule: &syntax::Rule) -> usize {
+    rule.parameters.as_ref().map_or(0, Vec::len)
+}
+
 struct Builder {
     inputs: Vec<Input>,
     declarations: BTreeMap<String, Vec<(usize, usize)>>,
@@ -69,6 +112,7 @@ struct Builder {
     limits: SourceLimits,
     entry: SourceId,
     preserve_implicit_types: bool,
+    select_viable_specializations: bool,
 }
 impl Builder {
     fn error(&self, message: impl Into<String>) -> Diagnostic {
@@ -89,9 +133,18 @@ impl Builder {
             .declarations
             .get(name)
             .ok_or_else(|| self.error("Missing native parameter declaration"))?;
+        let matching = declarations
+            .iter()
+            .filter(|&&(source, rule)| {
+                parameter_arity(&self.inputs[source].syntax.rules[rule].value) == key.1.len()
+            })
+            .count();
+        if matching == 0 {
+            return Err(self.error("Missing parameter declaration with requested arity"));
+        }
         let count = self
             .admitted
-            .checked_add(declarations.len())
+            .checked_add(matching)
             .ok_or_else(|| self.error("Parameter declaration count overflow"))?;
         if count > self.limits.declarations {
             return Err(self.error("Specialized parameter declaration budget exceeded"));
@@ -148,9 +201,10 @@ impl Builder {
         parameters: &[Located<String>],
         values: &[bool],
         node: &Element,
+        instantiate: bool,
     ) -> Result<Rendered> {
         Ok(self
-            .element_inner(source, parameters, values, node)?
+            .element_inner(source, parameters, values, node, instantiate)?
             .authored(&source.id, node.start, node.end))
     }
     fn element_inner(
@@ -159,13 +213,15 @@ impl Builder {
         parameters: &[Located<String>],
         values: &[bool],
         node: &Element,
+        instantiate: bool,
     ) -> Result<Rendered> {
         match &node.value {
             ElementKind::Call {
                 rule,
                 arguments: supplied,
             } => {
-                let local = rule.value.strip_prefix("super::").unwrap_or(&rule.value);
+                let qualified = rule.value.rsplit_once("::");
+                let local = qualified.map_or(rule.value.as_str(), |(_, name)| name);
                 let target = self
                     .inputs
                     .iter()
@@ -180,20 +236,33 @@ impl Builder {
                         &target,
                         supplied.as_deref(),
                         node,
+                        false,
                     )?;
-                    let selected = self.state(local, arguments)?;
-                    return if selected == local {
-                        Ok(Rendered::new(self.text(source, rule.start, rule.end)?))
+                    // Disabled calls still need valid authored arguments and
+                    // a resolvable spelling in the lowered source.
+                    let selected = if instantiate {
+                        self.state(local, arguments)?
                     } else {
-                        Ok(Rendered::new(format!(
-                            "{}{selected}",
-                            if rule.value.starts_with("super::") {
-                                "super::"
-                            } else {
-                                ""
-                            }
-                        )))
+                        local.to_owned()
                     };
+                    let spelling = self.text(source, rule.start, rule.end)?;
+                    if selected == local && spelling == rule.value {
+                        return Ok(Rendered::new(spelling));
+                    }
+                    let mut segments = Vec::new();
+                    if let Some((qualifier, _)) = qualified {
+                        segments.extend(qualifier.split("::"));
+                    }
+                    segments.push(&selected);
+                    let mut rendered = String::new();
+                    for (index, segment) in segments.into_iter().enumerate() {
+                        if index != 0 {
+                            rendered.push_str("::");
+                        }
+                        rendered.push_str(identifier_escape(segment));
+                        rendered.push_str(segment);
+                    }
+                    return Ok(Rendered::new(rendered));
                 }
             }
             ElementKind::Guard {
@@ -201,6 +270,7 @@ impl Builder {
                 elements,
             } => {
                 let selected = parameters::condition(&source.id, parameters, values, condition)?;
+                let instantiate = instantiate && (selected || !self.select_viable_specializations);
                 let mut changes = vec![(
                     condition.start,
                     condition.end,
@@ -214,7 +284,7 @@ impl Builder {
                     changes.push((
                         element.start,
                         element.end,
-                        self.element(source, parameters, values, element)?,
+                        self.element(source, parameters, values, element, instantiate)?,
                     ));
                 }
                 return self.rewrite(source, node.start, node.end, changes);
@@ -222,11 +292,11 @@ impl Builder {
             _ => {}
         }
         let mut changes = vec![];
-        for child in children(node) {
+        for child in node.children() {
             changes.push((
                 child.start,
                 child.end,
-                self.element(source, parameters, values, child)?,
+                self.element(source, parameters, values, child, instantiate)?,
             ));
         }
         self.rewrite(source, node.start, node.end, changes)
@@ -238,14 +308,14 @@ impl Builder {
                 .get(&name)
                 .cloned()
                 .ok_or_else(|| self.error("Missing queued parameter declaration"))?;
-            for (source_index, rule_index) in positions {
+            for &(source_index, rule_index) in &positions {
                 let source = self.inputs[source_index].source.clone();
                 let rule = self.inputs[source_index].syntax.rules[rule_index].clone();
                 let parameters = rule.value.parameters.as_deref().unwrap_or_default();
                 if parameters.len() != values.len() {
-                    return Err(self.error("Incompatible inherited parameter environment"));
+                    continue;
                 }
-                let body = self.element(&source, parameters, &values, &rule.value.body)?;
+                let body = self.element(&source, parameters, &values, &rule.value.body, true)?;
                 let selected = self
                     .names
                     .get(&(name.clone(), values.clone()))
@@ -253,6 +323,24 @@ impl Builder {
                     .ok_or_else(|| self.error("Missing specialized rule name"))?;
                 let mut changes = vec![(rule.value.body.start, rule.value.body.end, body)];
                 if selected != name {
+                    let overrides_specialization = positions.iter().any(|&(ancestor, rule)| {
+                        ancestor < source_index
+                            && parameter_arity(&self.inputs[ancestor].syntax.rules[rule].value)
+                                == values.len()
+                    });
+                    if !overrides_specialization {
+                        // The original annotation has already been validated.
+                        // Ancestors with a different arity emit no such symbol.
+                        changes.extend(
+                            rule.value
+                                .annotations
+                                .iter()
+                                .filter(|annotation| annotation.value == "Override")
+                                .map(|annotation| {
+                                    (annotation.start, annotation.end, Rendered::default())
+                                }),
+                        );
+                    }
                     changes.push((
                         rule.value.name.start,
                         rule.value.name.end,
@@ -269,10 +357,11 @@ impl Builder {
                         // Renaming a specialization must not invent a classifier
                         // named after the generated rule. The original false seed
                         // still checks the authored implicit-return binding policy.
+                        let escape = identifier_escape(&name);
                         changes.push((
                             rule.value.name.end,
                             rule.value.name.end,
-                            Rendered::new(format!(" returns {name}")).authored(
+                            Rendered::new(format!(" returns {escape}{name}")).authored(
                                 &source.id,
                                 rule.value.name.start,
                                 rule.value.name.end,
@@ -320,30 +409,328 @@ impl Builder {
         Ok(())
     }
 }
-fn children(node: &Element) -> Vec<&Element> {
-    match &node.value {
-        ElementKind::Sequence(items)
-        | ElementKind::Alternatives(items)
-        | ElementKind::Unordered(items) => items.iter().collect(),
-        ElementKind::Group(item)
-        | ElementKind::Cardinality { element: item, .. }
-        | ElementKind::Predicate { element: item, .. }
-        | ElementKind::Assignment { value: item, .. }
-        | ElementKind::Negated(item)
-        | ElementKind::Until(item) => vec![item],
-        ElementKind::CrossReference {
-            spelling: Some(item),
-            ..
-        } => vec![item],
-        ElementKind::Range { left, right } => vec![left, right],
-        ElementKind::EnumLiteral {
-            keyword: Some(item),
-            ..
-        } => vec![item],
-        ElementKind::Guard { elements, .. } => elements.iter().collect(),
-        _ => vec![],
+/// A parser entry can be called from a Boolean specialization outside the
+/// default resource's call graph. Test whether the authored call can select
+/// the all-false target context while its enclosing guards are enabled.
+pub(crate) fn called_default_parameter_entries<'a>(
+    grammars: &[Syntax],
+    candidates: BTreeSet<&'a str>,
+    work: usize,
+) -> Result<BTreeSet<&'a str>> {
+    if candidates.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    let ordinary_super = grammars
+        .iter()
+        .scan(false, |visible, syntax| {
+            *visible |= syntax
+                .rules
+                .iter()
+                .any(|rule| rule.value.name.value == "super");
+            Some((syntax.name.value.as_str(), *visible))
+        })
+        .collect::<BTreeMap<_, _>>();
+    default_parameter_calls(grammars, work, |syntax, _, spelling| {
+        if spelling == "super" && !ordinary_super[syntax.name.value.as_str()] {
+            return None;
+        }
+        candidates.get(spelling).copied()
+    })
+}
+
+pub(crate) fn default_parameter_calls<T: Ord>(
+    grammars: &[Syntax],
+    mut work: usize,
+    mut select: impl FnMut(&Syntax, &str, &str) -> Option<T>,
+) -> Result<BTreeSet<T>> {
+    let mut called = BTreeSet::new();
+    for syntax in grammars {
+        for declaration in &syntax.rules {
+            let Some(declared_parameters) = &declaration.value.parameters else {
+                continue;
+            };
+            let mut parameters = BTreeMap::new();
+            for (index, parameter) in declared_parameters.iter().enumerate() {
+                parameters.entry(parameter.value.as_str()).or_insert(index);
+            }
+            let mut pending = vec![(&declaration.value.body, Vec::new())];
+            while let Some((node, mut guards)) = pending.pop() {
+                let (spelling, arguments): (&str, &[Located<syntax::Argument>]) = match &node.value
+                {
+                    ElementKind::Call { rule, arguments } => (
+                        rule.value.as_str(),
+                        arguments.as_deref().unwrap_or_default(),
+                    ),
+                    // The authored scope has already checked that the omitted
+                    // spelling can call ID without arguments.
+                    ElementKind::CrossReference { spelling: None, .. } => ("ID", &[]),
+                    _ => {
+                        if let ElementKind::Guard { condition, .. } = &node.value {
+                            guards.push(condition.as_ref());
+                        }
+                        pending.extend(node.children().map(|child| (child, guards.clone())));
+                        continue;
+                    }
+                };
+                let Some(target) = select(syntax, &declaration.value.name.value, spelling) else {
+                    continue;
+                };
+                if !called.contains(&target)
+                    && default_call_is_possible(
+                        &syntax.source,
+                        &parameters,
+                        guards.iter().copied().map(|guard| (guard, true)).chain(
+                            arguments
+                                .iter()
+                                .map(|argument| (&argument.value.value, false)),
+                        ),
+                        &mut work,
+                    )?
+                {
+                    called.insert(target);
+                }
+            }
+        }
+    }
+    Ok(called)
+}
+
+fn default_call_is_possible<'a>(
+    source: &SourceId,
+    parameters: &BTreeMap<&str, usize>,
+    constraints: impl Iterator<Item = (&'a Element, bool)> + Clone,
+    work: &mut usize,
+) -> Result<bool> {
+    let mut found = false;
+    visit_feasible_parameters(
+        source,
+        parameters,
+        constraints.map(|(condition, value)| (condition, Some(value))),
+        work,
+        |_| {
+            found = true;
+            Ok(false)
+        },
+    )?;
+    Ok(found)
+}
+
+// Evaluate only caller parameters used by the call's guards or arguments.
+// An unspecified result must be concrete before visiting a configuration.
+fn visit_feasible_parameters<'a>(
+    source: &SourceId,
+    parameters: &BTreeMap<&str, usize>,
+    constraints: impl Iterator<Item = (&'a Element, Option<bool>)> + Clone,
+    work: &mut usize,
+    mut visit: impl FnMut(&[Option<bool>]) -> Result<bool>,
+) -> Result<()> {
+    let mut values = vec![None; parameters.values().max().map_or(0, |index| index + 1)];
+    let mut assigned = Vec::<usize>::new();
+    loop {
+        let mut next = None;
+        let mut compatible = true;
+        for (condition, expected) in constraints.clone() {
+            *work = work
+                .checked_sub((condition.end - condition.start).max(1))
+                .ok_or_else(|| {
+                    Diagnostic::at_source(
+                        source,
+                        condition.start,
+                        condition.end,
+                        "Named entry parameter analysis work budget exceeded",
+                    )
+                })?;
+            let mut unresolved = None;
+            match parameters::partial_condition(source, condition, &mut |reference, name| {
+                let index = *parameters.get(name).ok_or_else(|| {
+                    Diagnostic::at_source(
+                        source,
+                        reference.start,
+                        reference.end,
+                        format!("Unknown rule parameter {name}"),
+                    )
+                })?;
+                if values[index].is_none() {
+                    unresolved.get_or_insert(index);
+                }
+                Ok(values[index])
+            })? {
+                Some(value) if expected.is_some_and(|expected| value != expected) => {
+                    compatible = false;
+                    break;
+                }
+                Some(_) => {}
+                None => next = next.or(unresolved),
+            }
+        }
+        if compatible && let Some(index) = next {
+            values[index] = Some(false);
+            assigned.push(index);
+            continue;
+        }
+        if compatible && !visit(&values)? {
+            return Ok(());
+        }
+        loop {
+            let Some(&index) = assigned.last() else {
+                return Ok(());
+            };
+            if values[index] == Some(false) {
+                values[index] = Some(true);
+                break;
+            }
+            values[index] = None;
+            assigned.pop();
+        }
     }
 }
+
+/// Keywords from non-default target configurations that an authored call can
+/// select. These configurations can affect the lexer even if the evaluator
+/// never enters the caller's selecting context.
+pub(crate) fn non_default_call_keywords<'a>(
+    grammars: &'a [Syntax],
+    mut work: usize,
+    allow_unit_keywords: bool,
+    mut resolve: impl FnMut(&Syntax, &str, &str) -> Option<(&'a Syntax, &'a syntax::Rule)>,
+) -> Result<(BTreeSet<String>, BTreeSet<Vec<u16>>)> {
+    let mut selected = BTreeMap::new();
+    let sources: BTreeMap<_, _> = grammars
+        .iter()
+        .map(|syntax| (syntax.name.value.as_str(), syntax))
+        .collect();
+    for syntax in grammars {
+        for declaration in &syntax.rules {
+            let Some(parameters) = &declaration.value.parameters else {
+                continue;
+            };
+            let mut indices = BTreeMap::new();
+            for (index, parameter) in parameters.iter().enumerate() {
+                indices.entry(parameter.value.as_str()).or_insert(index);
+            }
+            let mut pending = vec![(&declaration.value.body, Vec::new())];
+            while let Some((node, mut guards)) = pending.pop() {
+                let ElementKind::Call {
+                    rule,
+                    arguments: Some(arguments),
+                } = &node.value
+                else {
+                    if let ElementKind::Guard { condition, .. } = &node.value {
+                        guards.push(condition.as_ref());
+                    }
+                    pending.extend(node.children().map(|child| (child, guards.clone())));
+                    continue;
+                };
+                let Some((owner, target)) =
+                    resolve(syntax, &declaration.value.name.value, &rule.value)
+                else {
+                    continue;
+                };
+                if target.parameters.is_none() {
+                    continue;
+                }
+                // The selected body can belong to a child override. Named
+                // arguments still bind in the caller's authored scope; the
+                // resulting values select the override by declaration position.
+                let binding = if !rule.value.contains("::")
+                    && arguments
+                        .iter()
+                        .any(|argument| argument.value.parameter.is_some())
+                {
+                    authored_parameter_target(&sources, syntax, &rule.value).unwrap_or(target)
+                } else {
+                    target
+                };
+                let binding_formals = binding.parameters.as_deref().unwrap_or_default();
+                let constraints = guards.iter().map(|guard| (*guard, Some(true))).chain(
+                    arguments
+                        .iter()
+                        .map(|argument| (&argument.value.value, None)),
+                );
+                visit_feasible_parameters(
+                    &syntax.source,
+                    &indices,
+                    constraints,
+                    &mut work,
+                    |partial| {
+                        let mut values = vec![false; parameters.len()];
+                        for (value, partial) in values.iter_mut().zip(partial) {
+                            *value = partial.unwrap_or(false);
+                        }
+                        let values = parameters::arguments(
+                            &syntax.source,
+                            parameters,
+                            &values,
+                            binding_formals,
+                            Some(arguments),
+                            node,
+                            true,
+                        )?;
+                        if values.iter().any(|value| *value) {
+                            selected.insert((&owner.source, target.name.start, values), target);
+                        }
+                        Ok(true)
+                    },
+                )?;
+            }
+        }
+    }
+    let mut keywords = BTreeSet::new();
+    let mut unit_keywords = BTreeSet::new();
+    for ((source, _, values), rule) in selected {
+        let formals = rule.parameters.as_deref().unwrap_or_default();
+        let mut pending = vec![&rule.body];
+        while let Some(node) = pending.pop() {
+            work = work.checked_sub(1).ok_or_else(|| {
+                Diagnostic::at_source(
+                    source,
+                    node.start,
+                    node.end,
+                    "Parameter keyword analysis work budget exceeded",
+                )
+            })?;
+            match &node.value {
+                ElementKind::Keyword(text) => match text.to_scalar_string() {
+                    Ok(text) => {
+                        keywords.insert(text);
+                    }
+                    Err(_) if allow_unit_keywords => {
+                        unit_keywords.insert(text.0.clone());
+                    }
+                    Err(message) => {
+                        return Err(Diagnostic::at_source(source, node.start, node.end, message));
+                    }
+                },
+                ElementKind::Guard { condition, .. }
+                    if !parameters::condition(source, formals, &values, condition)? =>
+                {
+                    continue;
+                }
+                _ => pending.extend(node.children()),
+            }
+        }
+    }
+    Ok((keywords, unit_keywords))
+}
+
+fn authored_parameter_target<'a>(
+    grammars: &BTreeMap<&str, &'a Syntax>,
+    mut syntax: &'a Syntax,
+    rule: &str,
+) -> Option<&'a syntax::Rule> {
+    loop {
+        if let Some(declaration) = syntax
+            .rules
+            .iter()
+            .find(|item| item.value.name.value == rule)
+        {
+            return Some(&declaration.value);
+        }
+        let parent = syntax.parents.first()?;
+        syntax = grammars.get(parent.value.as_str())?;
+    }
+}
+
 fn needs_program(rule: &syntax::Rule) -> bool {
     fn visit(node: &Element) -> bool {
         matches!(
@@ -353,7 +740,7 @@ fn needs_program(rule: &syntax::Rule) -> bool {
                     arguments: Some(_),
                     ..
                 }
-        ) || children(node).into_iter().any(visit)
+        ) || node.children().any(visit)
     }
     rule.parameters.is_some() || visit(&rule.body)
 }
@@ -409,7 +796,13 @@ fn prepare_sources(
                 Diagnostic::new(&grammar.source.uri, 0, 1, e).with_context(&grammar.source)
             })?
             .clone();
-        let syntax = syntax::parse(&source, limits)?;
+        let mut syntax = syntax::parse(&source, limits)?;
+        if grammar.scope.explicit_parser_calls {
+            fragments::normalize_qualified_calls(
+                &mut syntax,
+                grammar.scope.rules.contains_key("super"),
+            );
+        }
         let parameters = grammar
             .scope
             .rules
@@ -439,8 +832,12 @@ fn prepare_sources(
                 .entry(value.value.name.value.clone())
                 .or_default()
                 .push((source, rule));
-            if value.value.parameters.is_some() {
+            // Empty angle brackets still need source lowering, but they
+            // declare no formals and do not disable the named entry.
+            if parameter_arity(&value.value) != 0 {
                 parameterized_rules.insert(value.value.name.value.clone());
+            } else {
+                parameterized_rules.remove(&value.value.name.value);
             }
         }
     }
@@ -480,27 +877,34 @@ fn prepare_sources(
         limits,
         entry: entry.clone(),
         preserve_implicit_types: !inferred_types,
+        select_viable_specializations: grammars
+            .last()
+            .is_some_and(|grammar| grammar.scope.explicit_parser_calls),
     };
-    let seeds = builder
-        .declarations
-        .iter()
-        .map(|(name, places)| {
-            let (source, rule) = places[0];
-            let count = builder.inputs[source].syntax.rules[rule]
-                .value
-                .parameters
-                .as_ref()
-                .map_or(0, Vec::len);
-            (name.clone(), vec![false; count])
-        })
-        .collect::<Vec<_>>();
-    for (name, values) in seeds {
-        builder.state(&name, values)?;
+    let mut seeds = BTreeSet::new();
+    for (name, places) in &builder.declarations {
+        for &(source, rule) in places {
+            seeds.insert((
+                name.clone(),
+                parameter_arity(&builder.inputs[source].syntax.rules[rule].value),
+            ));
+        }
+    }
+    for (name, arity) in seeds {
+        builder.state(&name, vec![false; arity])?;
     }
     builder.render()?;
+    if builder.select_viable_specializations {
+        builder.select_specializations(grammars)?;
+        builder.render()?;
+    }
+    let mut specialized_converters = BTreeMap::new();
     for ((name, _), selected) in &builder.names {
         if name != selected {
             parameterized_rules.insert(selected.clone());
+            if let Some(converter) = StandardDatatypeConverter::for_rule_name(name) {
+                specialized_converters.insert(selected.clone(), converter);
+            }
         }
     }
     let mut identity = bundle
@@ -646,6 +1050,7 @@ fn prepare_sources(
         bindings,
         origins,
         parameterized_rules,
+        specialized_converters,
         generated,
         producers,
     }))

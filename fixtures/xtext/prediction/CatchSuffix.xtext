@@ -1,0 +1,11 @@
+grammar audit.CatchSuffix with org.eclipse.xtext.common.Terminals
+generate handlers "urn:catch-suffix"
+
+Root: value=Expression;
+Expression: Try | Name | '(' Expression ')';
+Try returns Expression:
+    {Try} 'try' body=Expression
+    (catches+=Catch+ (=>'finally' cleanup=Expression)?
+    | 'finally' cleanup=Expression);
+Catch: =>'catch' '(' name=ID ')' body=Expression;
+Name returns Expression: {Name} name=ID;

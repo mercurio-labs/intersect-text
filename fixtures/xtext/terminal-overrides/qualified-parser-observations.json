@@ -1,0 +1,166 @@
+[
+  {
+    "grammar": "audit.QualifiedParentChild.xtext",
+    "source": "grammar audit.QualifiedParentChild with audit.QualifiedParentBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n@Override Model returns k::Model: ('short' name=QualifiedParentBase::Value | 'full' name=audit::QualifiedParentBase::Value | 'normal' name=Value | 'bare' super | 'wrapper' name=Wrapper);\n@Override Value returns ecore::EString: NEW;\nterminal NEW: '#' ('a'..'z')+;\nWrapper: QualifiedParentBase::Value;\n",
+    "parents": [
+      {
+        "grammar": "audit.QualifiedParentBase.xtext",
+        "source": "grammar audit.QualifiedParentBase with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'base' name=ID;\nValue returns ecore::EString: OLD;\nterminal OLD: '@' ('a'..'z')+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "short @base",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "@base",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "full @base",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "@base",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "normal #child",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#child",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "bare base bird",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "bird",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "wrapper @base",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "@base",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ParameterizedQualifiedChild.xtext",
+    "source": "grammar audit.ParameterizedQualifiedChild with audit.ParameterizedConverterBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n@Override Model returns k::Model: ('old' name=super::ID<true> | 'new' name=ID<true> | 'qual' name=audit::ParameterizedConverterBase::ID<true> | 'bare-false' name=ID<false> | 'bare-true' name=ID<true>);\n@Override ID<Flag> returns ecore::EString: (<Flag> (NEW_TRUE | super<false>) | <!Flag> super<true>);\nterminal NEW_TRUE returns ecore::EString: '^' 'c' ('a'..'z')*;\nterminal NEW_FALSE returns ecore::EString: '^' 'g' ('a'..'z')*;\n",
+    "parents": [
+      {
+        "grammar": "audit.ParameterizedConverterBase.xtext",
+        "source": "grammar audit.ParameterizedConverterBase hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'parent' name=ID<true>;\nID<Flag> returns ecore::EString: (<Flag> OLD_TRUE | <!Flag> OLD_FALSE);\nterminal OLD_TRUE returns ecore::EString: '^' 'p' ('a'..'z')*;\nterminal OLD_FALSE returns ecore::EString: '^' 'f' ('a'..'z')*;\nterminal WS returns ecore::EString: ' '+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "old ^parent",
+        "accepted": true,
+        "syntax_diagnostics": [],
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "^parent",
+              "members": []
+            }
+          }
+        ]
+      },
+      {
+        "text": "new ^child",
+        "accepted": true,
+        "syntax_diagnostics": [],
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "child",
+              "members": []
+            }
+          }
+        ]
+      },
+      {
+        "text": "qual ^parent",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "^parent",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "bare-false ^parent",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "parent",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "bare-true ^fallback",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "fallback",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

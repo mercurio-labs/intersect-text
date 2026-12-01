@@ -1,0 +1,104 @@
+[
+  {
+    "grammar": "audit.ParameterizedConverters.xtext",
+    "source": "grammar audit.ParameterizedConverters hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: ('plain' name=ID<false> | 'flag' name=ID<true> | 'quote-plain' name=STRING<false> | 'quote-flag' name=STRING<true>);\nID<Flag> returns ecore::EString: (<Flag> ENABLED | <!Flag> DISABLED);\nterminal ENABLED returns ecore::EString: '^' 'y' ('a'..'z')*;\nterminal DISABLED returns ecore::EString: '^' 'n' ('a'..'z')*;\nSTRING<Flag> returns ecore::EString: (<Flag> ENABLED_STRING | <!Flag> DISABLED_STRING);\nterminal ENABLED_STRING returns ecore::EString: '\"' 'y' ('a'..'z')* '\"';\nterminal DISABLED_STRING returns ecore::EString: '\"' 'n' ('a'..'z')* '\"';\nterminal WS returns ecore::EString: ' '+;\n",
+    "cases": [
+      {
+        "text": "plain ^no",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "no",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "flag ^yes",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "yes",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "quote-plain \"nay\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "nay",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "quote-flag \"yes\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "yes",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.ParameterizedConverterOverride.xtext",
+    "source": "grammar audit.ParameterizedConverterOverride with audit.ParameterizedConverterBase\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n@Override Model returns k::Model: ('old' name=super::ID<true> | 'new' name=ID<true>);\n@Override ID<Flag> returns ecore::EString: (<Flag> NEW_TRUE | <!Flag> NEW_FALSE);\nterminal NEW_TRUE returns ecore::EString: '^' 'c' ('a'..'z')*;\nterminal NEW_FALSE returns ecore::EString: '^' 'g' ('a'..'z')*;\n",
+    "parents": [
+      {
+        "grammar": "audit.ParameterizedConverterBase.xtext",
+        "source": "grammar audit.ParameterizedConverterBase hidden(WS)\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'parent' name=ID<true>;\nID<Flag> returns ecore::EString: (<Flag> OLD_TRUE | <!Flag> OLD_FALSE);\nterminal OLD_TRUE returns ecore::EString: '^' 'p' ('a'..'z')*;\nterminal OLD_FALSE returns ecore::EString: '^' 'f' ('a'..'z')*;\nterminal WS returns ecore::EString: ' '+;\n"
+      }
+    ],
+    "cases": [
+      {
+        "text": "old ^parent",
+        "accepted": true,
+        "syntax_diagnostics": [],
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "^parent",
+              "members": []
+            }
+          }
+        ]
+      },
+      {
+        "text": "new ^child",
+        "accepted": true,
+        "syntax_diagnostics": [],
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "child",
+              "members": []
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

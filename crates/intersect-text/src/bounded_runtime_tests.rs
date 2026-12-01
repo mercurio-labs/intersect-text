@@ -116,9 +116,17 @@ const X: &str = include_str!("../../../fixtures/xtext-whole-iteration-v76/Iterat
 const CALLER: &str =
     include_str!("../../../fixtures/xtext-whole-iteration-v76/IterationCallerTail.xtext");
 fn compiled(name: &str, source: &str) -> Result<compiler::RuntimeGuardedCompilation, String> {
+    compile_guarded(name, source, Profile::NativeV80)
+}
+
+fn compile_guarded(
+    name: &str,
+    source: &str,
+    profile: Profile,
+) -> Result<compiler::RuntimeGuardedCompilation, String> {
     ordinary::compile_with_runtime_guarded_decisions(
         input(name, source),
-        Profile::NativeV80,
+        profile,
         &[],
         None,
         Default::default(),
@@ -162,15 +170,25 @@ fn assert_failed(result: Result<bounded_runtime::RuntimeGuardedEvaluation, Strin
 #[test]
 fn bounded_runtime_original_iteration_and_caller_full_oracle_outputs_consume_typed_obligations()
 -> Result<(), String> {
+    check_iteration_oracle(Profile::NativeV80)
+}
+
+#[test]
+fn native_v82_guarded_iteration_matches_pinned_xtext_models() -> Result<(), String> {
+    check_iteration_oracle(Profile::NativeV82)
+}
+
+fn check_iteration_oracle(profile: Profile) -> Result<(), String> {
     let observations: Vec<Value> = serde_json::from_str(include_str!(
         "../../../fixtures/xtext-whole-iteration-v76/oracle-observations.json"
     ))
     .map_err(|error| error.to_string())?;
     let mut count = 0;
     for (name, source) in [("IterationX", X), ("IterationCallerTail", CALLER)] {
-        let compiled = compiled(name, source)?;
+        let compiled = compile_guarded(name, source, profile)?;
         let (package, admission) = compiled.parts();
         let grammar = package.grammar.as_ref().ok_or("Missing actual grammar")?;
+        assert_eq!(grammar.profile, profile);
         let program = grammar
             .parser_prediction
             .as_ref()

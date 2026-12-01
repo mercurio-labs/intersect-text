@@ -1,0 +1,50 @@
+--- a/crates/intersect-text/src/linking.rs
++++ b/crates/intersect-text/src/linking.rs
+@@ -369,24 +369,28 @@
+             .map(|context| &mut *context.work)
+     }
+ }
++pub(crate) struct PendingLinkOptions {
++    pub reuse_metadata: bool,
++    pub preserve_occurrences: bool,
++}
++
+ pub(crate) fn link_pending<S: crate::storage::ModelStore, P: PendingPolicy<S>>(
+     schema: &intersect_model::definitions::schema::Schema,
+     pending: Vec<crate::Pending>,
+     store: &mut S,
+     policy: &mut P,
+     output: &mut crate::StoredEvaluation,
+-    reuse_metadata: bool,
+-    preserve_occurrences: bool,
++    options: PendingLinkOptions,
+     computed: Option<ComputedReferences<'_, '_>>,
+ ) -> Result<ResolvedReferenceOccurrences, String> {
+     let mut access = OrdinaryPendingAccess {
+         store,
+         policy,
+         computed,
+-        occurrence_schema: preserve_occurrences.then_some(schema),
++        occurrence_schema: options.preserve_occurrences.then_some(schema),
+         occurrences: ResolvedReferenceOccurrences::default(),
+     };
+-    link_pending_with_access(schema, pending, &mut access, output, reuse_metadata)?;
++    link_pending_with_access(schema, pending, &mut access, output, options.reuse_metadata)?;
+     Ok(access.occurrences)
+ }
+ 
+--- a/crates/intersect-text/src/lib.rs
++++ b/crates/intersect-text/src/lib.rs
+@@ -9061,8 +9061,10 @@
+         store,
+         &mut linking::LegacyPending::new(linking, sources, grammar.profile, package.schema),
+         &mut output,
+-        reuse_link_metadata,
+-        grammar.profile == grammar::Profile::NativeV82,
++        linking::PendingLinkOptions {
++            reuse_metadata: reuse_link_metadata,
++            preserve_occurrences: grammar.profile == grammar::Profile::NativeV82,
++        },
+         settings.map(|settings| linking::ComputedReferences {
+             settings,
+             conversions,

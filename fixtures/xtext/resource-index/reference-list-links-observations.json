@@ -1,0 +1,616 @@
+[
+  {
+    "grammar": "audit.ResourceReferenceListsUnique.xtext",
+    "source": "grammar audit.ResourceReferenceListsUnique with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'pkg' name=ID? '{' (members+=Element)* '}';\nElement returns k::Element: Public | Hidden | Use;\n@Exported Public returns k::Special: 'public' name=ID;\nHidden returns k::Type: 'hidden' name=ID;\nUse returns k::Feature: 'use' name=ID '->' target+=[k::Type|QName] (',' target+=[k::Type|QName])*;\nQName returns ecore::EString: ID ('.' ID)*;\n",
+    "metamodel": "resource-list.ecore",
+    "cases": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg Q { use refs -> P.x, P.x, /* 😀 */ P.z, P.y }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              {
+                "resource": "memory:/0.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/0.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "z",
+                "class": "Special",
+                "ordinal": 2
+              },
+              null
+            ]
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 44,
+            "end": 47
+          }
+        ],
+        "reference_unique": true
+      },
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg Q { use refs -> P.x, P.x, /* 😀 */ P.z, P.y }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "z",
+                "class": "Special",
+                "ordinal": 2
+              },
+              null
+            ]
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 44,
+            "end": 47
+          }
+        ],
+        "reference_unique": true
+      },
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg Q { use refs -> P.x, P.x, /* 😀 */ P.z, P.y }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              {
+                "resource": "memory:/0.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/0.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              null,
+              null
+            ]
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 39,
+            "end": 42
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 44,
+            "end": 47
+          }
+        ],
+        "reference_unique": true
+      },
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg Q { use refs -> P.x, P.x, /* 😀 */ P.z, P.y }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 20,
+            "end": 23
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 25,
+            "end": 28
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 39,
+            "end": 42
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 44,
+            "end": 47
+          }
+        ],
+        "reference_unique": true
+      },
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg P { public x use refs -> x, P.x, P.x }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              {
+                "resource": "memory:/2.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/2.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/2.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              }
+            ]
+          }
+        ],
+        "link_diagnostics": [],
+        "reference_unique": true
+      },
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg Q { use refs -> P.x, P.z }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "z",
+                "class": "Special",
+                "ordinal": 2
+              }
+            ]
+          }
+        ],
+        "link_diagnostics": [],
+        "reference_unique": true
+      }
+    ],
+    "resource_link_projection": {
+      "owner_class": "Feature",
+      "feature": "target",
+      "many": true
+    }
+  },
+  {
+    "grammar": "audit.ResourceReferenceListsNonunique.xtext",
+    "source": "grammar audit.ResourceReferenceListsNonunique with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'pkg' name=ID? '{' (members+=Element)* '}';\nElement returns k::Element: Public | Hidden | Use;\n@Exported Public returns k::Special: 'public' name=ID;\nHidden returns k::Type: 'hidden' name=ID;\nUse returns k::Feature: 'use' name=ID '->' target+=[k::Type|QName] (',' target+=[k::Type|QName])*;\nQName returns ecore::EString: ID ('.' ID)*;\n",
+    "metamodel": "resource-list-nonunique.ecore",
+    "cases": [],
+    "resource_sets": [
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg Q { use refs -> P.x, P.x, /* 😀 */ P.z, P.y }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              {
+                "resource": "memory:/0.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/0.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "z",
+                "class": "Special",
+                "ordinal": 2
+              },
+              null
+            ]
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 44,
+            "end": 47
+          }
+        ],
+        "reference_unique": false
+      },
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg Q { use refs -> P.x, P.x, /* 😀 */ P.z, P.y }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "z",
+                "class": "Special",
+                "ordinal": 2
+              },
+              null
+            ]
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 44,
+            "end": 47
+          }
+        ],
+        "reference_unique": false
+      },
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg Q { use refs -> P.x, P.x, /* 😀 */ P.z, P.y }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              {
+                "resource": "memory:/0.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/0.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              null,
+              null
+            ]
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 39,
+            "end": 42
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 44,
+            "end": 47
+          }
+        ],
+        "reference_unique": false
+      },
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg Q { use refs -> P.x, P.x, /* 😀 */ P.z, P.y }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 20,
+            "end": 23
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 25,
+            "end": 28
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 39,
+            "end": 42
+          },
+          {
+            "resource": "memory:/2.lexicaltest",
+            "start": 44,
+            "end": 47
+          }
+        ],
+        "reference_unique": false
+      },
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg P { public x use refs -> x, P.x, P.x }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              {
+                "resource": "memory:/2.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/2.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/2.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              }
+            ]
+          }
+        ],
+        "link_diagnostics": [],
+        "reference_unique": false
+      },
+      {
+        "sources": [
+          "pkg P { public x hidden y }",
+          "pkg P { public x public z }",
+          "pkg Q { use refs -> P.x, P.z }"
+        ],
+        "visible_resources": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2,
+            1,
+            0
+          ]
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": "refs",
+            "targets": [
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "x",
+                "class": "Special",
+                "ordinal": 1
+              },
+              {
+                "resource": "memory:/1.lexicaltest",
+                "name": "z",
+                "class": "Special",
+                "ordinal": 2
+              }
+            ]
+          }
+        ],
+        "link_diagnostics": [],
+        "reference_unique": false
+      }
+    ],
+    "resource_link_projection": {
+      "owner_class": "Feature",
+      "feature": "target",
+      "many": true
+    }
+  }
+]

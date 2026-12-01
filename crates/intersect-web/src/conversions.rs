@@ -318,6 +318,63 @@ impl intersect_text::distribution::BundleCompilationFrontend for ArchiveCatalog<
         requested: Option<intersect_text::package::CompilationSourcePolicy>,
         host: intersect_text::package::CompilationSourcePolicy,
     ) -> Result<intersect_text::distribution::CompiledBundle, String> {
+        self.compile_bundle(
+            inputs,
+            profile,
+            settings,
+            requested,
+            host,
+            Default::default(),
+        )
+    }
+
+    fn compile_with_case_insensitive_keywords(
+        &self,
+        inputs: &BundleCompilation,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        requested: Option<intersect_text::package::CompilationSourcePolicy>,
+        host: intersect_text::package::CompilationSourcePolicy,
+    ) -> Result<intersect_text::distribution::CompiledBundle, String> {
+        self.compile_with_generator_options(
+            inputs,
+            intersect_text::grammar::GeneratorOptions {
+                case_insensitive_keywords: true,
+                ..Default::default()
+            },
+            settings,
+            requested,
+            host,
+        )
+    }
+
+    fn compile_with_generator_options(
+        &self,
+        inputs: &BundleCompilation,
+        options: intersect_text::grammar::GeneratorOptions,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        requested: Option<intersect_text::package::CompilationSourcePolicy>,
+        host: intersect_text::package::CompilationSourcePolicy,
+    ) -> Result<intersect_text::distribution::CompiledBundle, String> {
+        self.compile_bundle(
+            inputs,
+            intersect_text::grammar::Profile::NativeV82,
+            settings,
+            requested,
+            host,
+            options,
+        )
+    }
+}
+impl ArchiveCatalog<'_> {
+    fn compile_bundle(
+        &self,
+        inputs: &BundleCompilation,
+        profile: intersect_text::grammar::Profile,
+        settings: &[intersect_model::definitions::setting::ComputedSettingContract],
+        requested: Option<intersect_text::package::CompilationSourcePolicy>,
+        host: intersect_text::package::CompilationSourcePolicy,
+        options: intersect_text::grammar::GeneratorOptions,
+    ) -> Result<intersect_text::distribution::CompiledBundle, String> {
         if !profile.has_durable_documents() {
             return Err("Ordinary catalog archive import requires explicit NativeV65".into());
         }
@@ -327,14 +384,25 @@ impl intersect_text::distribution::BundleCompilationFrontend for ArchiveCatalog<
             self.applications,
             self.constructors,
             |registry| {
-                let compiled = intersect_text::distribution::compile_bundle_with_context(
-                    inputs,
-                    profile,
-                    settings,
-                    Some(registry),
-                    requested,
-                    host,
-                )?;
+                let compiled = if options != Default::default() {
+                    intersect_text::distribution::compile_configured_bundle(
+                        inputs,
+                        options,
+                        settings,
+                        Some(registry),
+                        requested,
+                        host,
+                    )
+                } else {
+                    intersect_text::distribution::compile_bundle_with_context(
+                        inputs,
+                        profile,
+                        settings,
+                        Some(registry),
+                        requested,
+                        host,
+                    )
+                }?;
                 if !exact_selections(
                     &compiled.package.schema.conversion_contracts,
                     self.contracts,

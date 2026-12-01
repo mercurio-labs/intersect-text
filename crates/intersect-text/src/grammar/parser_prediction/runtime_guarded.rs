@@ -352,7 +352,7 @@ mod implementation {
     const LIMIT: usize = 1_048_576;
     const MAX_KEYS: usize = 4096;
     // New direct heap payload plus the owning handle; no transitive buffer clone.
-    const OWNER_BYTES: usize = intersect_model::logical_size!(crate::package::Package, 1688)
+    const OWNER_BYTES: usize = intersect_model::logical_size!(crate::package::Package, 1728)
         + intersect_model::logical_size!(Box<crate::package::Package>, 8);
     // Fixed prepaid operations, detailed in owner-accounting.md. No key walk or
     // variable inspection is permitted in final publication.
@@ -880,7 +880,7 @@ mod implementation {
             };
             (*target, *follow)
         } else {
-            let [Edge::Full { target, stop }] = guard.as_slice() else {
+            let [Edge::Full { target, stop, .. }] = guard.as_slice() else {
                 return Ok(None);
             };
             (*target, *stop)
@@ -1131,6 +1131,7 @@ mod implementation {
                 Edge::Full {
                     target: actual,
                     stop: actual_stop,
+                    ..
                 },
             ] if *actual == target && *actual_stop == stop => false,
             _ => {
@@ -1385,7 +1386,7 @@ mod implementation {
                     .runtime_requirement
                     .as_deref()
                     .ok_or("Missing sealed runtime marker")?;
-                if grammar.profile != Profile::NativeV80
+                if !grammar.profile.supports_guarded_runtime()
                     || marker != requirement as *const Requirement as usize
                 {
                     return Err("Runtime final owner differs from its sealed marker".into());
@@ -1480,8 +1481,8 @@ mod implementation {
                 .parser_prediction
                 .as_ref()
                 .ok_or("Loaded runtime package has no prediction program")?;
-            if grammar.profile != Profile::NativeV80 {
-                return Err("Loaded runtime admission requires Native80".into());
+            if !grammar.profile.supports_guarded_runtime() {
+                return Err("Loaded runtime admission requires NativeV80 or NativeV82".into());
             }
             if grammar.call_depth != Some(usize::from(call_depth))
                 || program.call_depth() != usize::from(call_depth)
@@ -1865,10 +1866,12 @@ mod implementation {
                     });
                 }
                 if self.policy == RuntimeGuardedPolicy::StrictCompletionScopes {
-                    // The typed owner executes Native80's existing explicit
+                    // The typed owner executes the explicit
                     // completion policy; decide profile authority before proof.
-                    if grammar.profile != Profile::NativeV80 {
-                        return Err("Strict completion policy requires Native80".into());
+                    if !grammar.profile.supports_guarded_runtime() {
+                        return Err(
+                            "Strict completion policy requires NativeV80 or NativeV82".into()
+                        );
                     }
                     // collect records source/graph candidates only. Certification
                     // observes FINAL recursive metadata before any typed marker,
@@ -1878,8 +1881,11 @@ mod implementation {
                     }
                 }
                 if self.policy == RuntimeGuardedPolicy::InputCheckedCompletionScopes {
-                    if grammar.profile != Profile::NativeV80 {
-                        return Err("Input-checked completion policy requires Native80".into());
+                    if !grammar.profile.supports_guarded_runtime() {
+                        return Err(
+                            "Input-checked completion policy requires NativeV80 or NativeV82"
+                                .into(),
+                        );
                     }
                     self.verify_multiway_scopes(grammar, program, work)?;
                     if NATIVE_GENERATED {
@@ -1951,14 +1957,16 @@ mod implementation {
         ) -> Result<(), String> {
             // Revalidation spends the same selected deferred phase pool.
             if self.policy == RuntimeGuardedPolicy::StrictCompletionScopes
-                && grammar.profile != Profile::NativeV80
+                && !grammar.profile.supports_guarded_runtime()
             {
-                return Err("Strict completion policy requires Native80".into());
+                return Err("Strict completion policy requires NativeV80 or NativeV82".into());
             }
             if self.policy == RuntimeGuardedPolicy::InputCheckedCompletionScopes
-                && grammar.profile != Profile::NativeV80
+                && !grammar.profile.supports_guarded_runtime()
             {
-                return Err("Input-checked completion policy requires Native80".into());
+                return Err(
+                    "Input-checked completion policy requires NativeV80 or NativeV82".into(),
+                );
             }
             let mut logical = 0;
             let actual = binding(
@@ -1991,7 +1999,7 @@ mod implementation {
         ) -> Result<(), String> {
             pay(work)?;
             if self.failed
-                || grammar.profile != Profile::NativeV80
+                || !grammar.profile.supports_guarded_runtime()
                 || (self.records.is_empty() && self.choices.is_empty())
             {
                 return Err("Runtime admission companion is unavailable".into());

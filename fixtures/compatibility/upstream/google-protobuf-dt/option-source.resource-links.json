@@ -1,0 +1,335 @@
+[
+  {
+    "grammar": "com.google.eclipse.protobuf.Protobuf.xtext",
+    "source": "/*\n * Copyright (c) 2011, 2015 Google Inc.\n *\n * All rights reserved. This program and the accompanying materials are made available under the terms of the Eclipse\n * Public License v1.0 which accompanies this distribution, and is available at\n *\n * http://www.eclipse.org/legal/epl-v10.html\n * \n * Author: alruiz@google.com (Alex Ruiz)\n */\ngrammar com.google.eclipse.protobuf.Protobuf hidden(WS, ML_COMMENT, SL_COMMENT)\n\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\ngenerate protobuf \"http://www.google.com/eclipse/protobuf/Protobuf\"\n\nProtobuf:\n  (syntax=Syntax)?\n  (elements+=ProtobufElement)*;\n\nSyntax:\n  'syntax' '=' name=StringLiteral (';')+;\n\nProtobufElement:\n  Package | Import | Option | ComplexType | TypeExtension | Service;\n\nPackage:\n  'package' importedNamespace=PackageName (';')+;\n\nPackageName:\n  IdOrReservedWord ('.' IdOrReservedWord)*;\n\nImport:\n  NormalImport | PublicImport | WeakImport;\n\nNormalImport:\n  'import' path=StringLiteral (';')+;\n\nPublicImport:\n  'import' 'public' path=StringLiteral (';')+;\n\nWeakImport:\n  'import' 'weak' path=StringLiteral (';')+;\n\nComplexType:\n  Enum | ExtensibleType;\n\nMessage:\n  ->'message' name=Name '{'\n  elements+=MessageElement*\n  '}' (';')?;\n\nMessageElement:\n  =>Option | Extensions | ComplexType | MessageField | TypeExtension | OneOf | Reserved;\n\nIndexRange:\n  from=LONG ('to' to=IndexRangeMax)?;\n\nIndexRangeMax:\n  LONG | 'max';\n\n// Hack to make the default modifier 'unspecified'\nenum ModifierEnum:\n  unspecified | optional | required | repeated\n;\n\nenum Modifier returns ModifierEnum:\n  optional | required | repeated;\n\nGroup:\n  (modifier=Modifier)? =>'group' name=Name '=' index=(LONG | HEX)\n  ('[' (fieldOptions+=FieldOption (',' fieldOptions+=FieldOption)*) ']')? '{'\n  elements+=GroupElement*\n  '}' (';')?;\n\nGroupElement:\n  =>Option | MessageField | ComplexType | TypeExtension | Extensions | Reserved;\n\nOneOf:\n  (isRepeated?='repeated')? =>'oneof' name=Name '{'\n  elements+=OneOfElement+\n  '}' (';')?;\n\nOneOfElement returns MessageElement:\n  Extensions | Group | MessageField;\n\nExtensions:\n  ->'extensions' ranges+=IndexRange (',' ranges+=IndexRange)* (';')+;\n\nMessageField:\n  (modifier=Modifier)? =>type=TypeLink name=Name '=' index=(LONG | HEX)\n  ('[' (fieldOptions+=FieldOption (',' fieldOptions+=FieldOption)*)? ']')? (';')+;\n\nTypeLink:\n  =>ScalarTypeLink | ComplexTypeLink | MapTypeLink;\n\nScalarTypeLink:\n  target=ScalarType;\n\nenum ScalarType:\n  double | float | int32 | int64 | uint32 | uint64 | sint32 | sint64 | fixed32 | fixed64 | sfixed32 | sfixed64 | bool |\n  string | bytes;\n\nComplexTypeLink:\n  target=[ComplexType|QualifiedName];\n\nMapTypeLink:\n  target=MapType;\n\nMapType:\n  ->'map' '<' keyType=TypeLink ',' valueType=TypeLink '>';\n\nEnum:\n  ->'enum' name=Name '{'\n  elements+=EnumElement*\n  '}' ';'?;\n\nEnumElement:\n  Option | Literal;\n\nLiteral:\n  name=Name '=' index=(LONG | HEX)\n  ('[' fieldOptions+=FieldOption (',' fieldOptions+=FieldOption)* ']')? (';')+;\n\nterminal HEX returns ecore::ELong:\n  ('-')? '0' ('x' | 'X') (DIGIT | 'a'..'f' | 'A'..'F')+;\n\nTypeExtension:\n  ->'extend' type=ExtensibleTypeLink '{'\n  elements+=IndexedElement*\n  '}' (';')?;\n\nExtensibleTypeLink:\n  target=[ExtensibleType|QualifiedName];\n\nExtensibleType:\n  Message | Group;\n\nReserved:\n  'reserved' reservations+=Reservation (',' reservations+=Reservation)* ';'+;\n\nReservation:\n  IndexRange | StringLiteral;\n\nService:\n  ->'service' name=Name '{'\n  (elements+=ServiceElement)*\n  '}' (';')?;\n\nServiceElement:\n  Option | Rpc | Stream;\n\nRpc:\n  ->'rpc' name=Name '(' (=>isArgStreaming?='stream')? argType=MessageLink ')'\n  'returns' '(' (=>isReturnStreaming?='stream')? returnType=MessageLink ')'\n  (('{' options+=Option* '}') (';')? | (';')+);\n\nStream:\n  ->'stream' name=Name '(' clientMessage=MessageLink ',' serverMessage=MessageLink ')'\n  (('{' options+=Option* '}') (';')? | (';')+);\n\nName:\n  IdOrReservedWord;\n\nIdOrReservedWord:\n  ID | ReservedWord;\n\nMessageLink:\n  target=[Message|QualifiedName];\n\nAbstractOption:\n  Option | FieldOption;\n\nAbstractCustomOption:\n  CustomOption | CustomFieldOption;\n\nOption:\n  NativeOption | CustomOption;\n\nNativeOption:\n  'option' source=OptionSource '=' value=Value (';')+;\n\nCustomOption:\n  'option' =>'(' source=OptionSource ')'\n  ('.' fields+=OptionField ('.' fields+=OptionField)*)? '=' value=Value (';')+;\n\nFieldOption:\n  DefaultValueFieldOption | NativeFieldOption | CustomFieldOption;\n\nDefaultValueFieldOption:\n  =>'default' '=' value=Value;\n\nNativeFieldOption:\n  source=OptionSource '=' value=Value;\n\nCustomFieldOption:\n  ->'(' source=OptionSource ')'\n  ('.' fields+=OptionField ('.' fields+=OptionField)*)? '=' value=Value;\n\nOptionSource:\n  target=[IndexedElement|QualifiedName];\n\nOptionField:\n  MessageOptionField | '(' ExtensionOptionField ')';\n\nMessageOptionField:\n  target=[IndexedElement|Name];\n\nExtensionOptionField:\n  target=[IndexedElement|QualifiedName];\n\nIndexedElement:\n  =>MessageField | Group;\n\nValue:\n  ComplexValue | SimpleValueLink;\n\nComplexValue:\n  ComplexValueCurlyBracket | ComplexValueAngleBracket;\n\n// { foo: 1, bar: 2 }\nComplexValueCurlyBracket:\n  '{' {ComplexValueCurlyBracket} (fields+=ValueField (',')?)* '}';\n\n// < foo: 1, bar: 2 >\nComplexValueAngleBracket:\n  '<' {ComplexValueAngleBracket} (fields+=ValueField (',')?)* '>';\n\nValueField:\n  ->SimpleValueField | ComplexValueField;\n\nSimpleValueField:\n  name=FieldName ':'\n  (values+=SimpleValueLink | '[' values+=SimpleValueLink (',' values+=SimpleValueLink)* ','? ']')\n  ';'?;\n\nComplexValueField:\n  name=FieldName ':'?\n  (values+=ComplexValue | '[' values+=ComplexValue (',' values+=ComplexValue)* ','? ']')\n  ';'?;\n\nFieldName:\n  NormalFieldName | ExtensionFieldName;\n\nNormalFieldName:\n  target=[IndexedElement|Name];\n\nExtensionFieldName:\n  '[' target=[IndexedElement|QualifiedName] ']';\n\nQualifiedName:\n  '.'? SafeId ('.' (WS)* SafeId)*;\n\nSafeId:\n  ID | SafeReservedWord;\n\nReservedWord:\n  SafeReservedWord | 'group' | 'oneof';\n\n// These tokens appear as keywords in other rules. Explicitly listing them here prevents the lexer\n// from consuming them as keywords and gives the parser a chance to interpret them as identifiers.\nSafeReservedWord:\n  'bool' |\n  'bytes' |\n  'default' |\n  'double' |\n  'enum' |\n  'extend' |\n  'extensions' |\n  'false' |\n  'fixed32' |\n  'fixed64' |\n  'float' |\n  'import' |\n  'int32' |\n  'int64' |\n  'map' |\n  'max' |\n  'message' |\n  'option' |\n  'optional' |\n  'package' |\n  'public' |\n  'repeated' |\n  'required' |\n  'reserved' |\n  'returns' |\n  'rpc' |\n  'service' |\n  'sfixed32' |\n  'sfixed64' |\n  'sint32' |\n  'sint64' |\n  'stream' |\n  'string' |\n  'syntax' |\n  'to' |\n  'true' |\n  'uint32' |\n  'uint64' |\n  'weak';\n\nSimpleValueLink:\n  LiteralLink | BooleanLink | NumberLink | StringLink;\n\nLiteralLink:\n  target=[Literal];\n\nBooleanLink:\n  target=BOOL;\n\nenum BOOL:\n  TRUE = 'true' | FALSE = 'false';\n\nNumberLink:\n  HexNumberLink | =>LongLink | DoubleLink;\n\nHexNumberLink:\n  target=HEX;\n\nLongLink:\n  target=LONG;\n\nterminal LONG returns ecore::ELong:\n  ('-')? (DIGIT)+;\n\nDoubleLink:\n  target=DOUBLE;\n\nterminal DOUBLE returns ecore::EDouble:\n  ('-')? (DIGIT)* ('.' (DIGIT)+)? |\n  ('-')? (DIGIT)+ ('.') |\n  ('-')? (DIGIT)+ ('.' (DIGIT)*)? (('e'|'E')('-'|'+')? (DIGIT)+) |\n  'nan' | 'inf' | '-inf';\n\nterminal fragment DIGIT:\n  '0'..'9';\n\nStringLink:\n  target=StringLiteral;\n\nStringLiteral:\n  chunks+=CHUNK+;\n\nterminal CHUNK:\n  '\"' ('\\\\' . | !('\\\\' | '\"'))* '\"' |\n  \"'\" ('\\\\' . | !('\\\\' | \"'\"))* \"'\";\n\nterminal ID: '^'?('a'..'z'|'A'..'Z'|'_') ('a'..'z'|'A'..'Z'|'_'|DIGIT)*;\nterminal ML_COMMENT: '/*' -> '*/';\nterminal SL_COMMENT: '//' !('\\n'|'\\r')* ('\\r'? '\\n')?;\nterminal WS: (' '|'\\t'|'\\r'|'\\n')+;\nterminal ANY_OTHER: .;\n",
+    "inference": true,
+    "standard_ecore_genmodel": true,
+    "grammar_validation_clean": true,
+    "cases": [],
+    "resource_link_projection": {
+      "owner_class": "OptionSource",
+      "feature": "target"
+    },
+    "resource_sets": [
+      {
+        "sources": [
+          "message Options { string opt = 1; } enum Values { ZERO = 0; option Options.opt = ZERO; }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "opt",
+              "class": "MessageField",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "message Options { string opt = 1; } option Options.opt = 1;"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "opt",
+              "class": "MessageField",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "message Options { string opt = 1; option opt = 1; }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "opt",
+              "class": "MessageField",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "message A { optional group Opt = 1 {} option Opt = 2; }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "Opt",
+              "class": "Group",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "message A { optional group Opt = 1 {} } option A.Opt = 2;"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "Opt",
+              "class": "Group",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "message A { string option = 1; option option = 2; }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "option",
+              "class": "MessageField",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "message A { string option = 1; option ^option = 2; }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "start": 38,
+            "end": 45
+          }
+        ]
+      },
+      {
+        "sources": [
+          "message A { string ^map = 1; option map = 2; }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "start": 36,
+            "end": 39
+          }
+        ]
+      },
+      {
+        "sources": [
+          "message A { string ^map = 1; option ^map = 2; }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "^map",
+              "class": "MessageField",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "message A { string opt = 1; }",
+          "option A.opt = 2;"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "opt",
+              "class": "MessageField",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "message A { string opt = 1; }",
+          "message A { int32 opt = 2; }",
+          "option A.opt = 3;"
+        ],
+        "links": [
+          {
+            "resource": "memory:/2.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "opt",
+              "class": "MessageField",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "package p; message A { string opt = 1; }",
+          "option p.A.opt = 2; option A.opt = 2;"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": null,
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "opt",
+              "class": "MessageField",
+              "ordinal": 3
+            }
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "start": 7,
+            "end": 14
+          }
+        ]
+      },
+      {
+        "sources": [
+          "package p; message A { string opt = 1; }",
+          "import \"0.lexicaltest\"; option p.A.opt = 2; option A.opt = 2;"
+        ],
+        "links": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": null,
+            "target": null
+          },
+          {
+            "resource": "memory:/1.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "opt",
+              "class": "MessageField",
+              "ordinal": 3
+            }
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/1.lexicaltest",
+            "start": 31,
+            "end": 38
+          }
+        ]
+      },
+      {
+        "sources": [
+          "message A { string opt = 1; } message B { string field = 2 [(A.opt) = 3]; }"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": {
+              "resource": "memory:/0.lexicaltest",
+              "name": "opt",
+              "class": "MessageField",
+              "ordinal": 2
+            }
+          }
+        ],
+        "link_diagnostics": []
+      },
+      {
+        "sources": [
+          "message A { string opt = 1; } option (.A.opt) = 2;"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "start": 38,
+            "end": 44
+          }
+        ]
+      },
+      {
+        "sources": [
+          "// 😀\nmessage A { string a = 1; } option A.abc = 2;"
+        ],
+        "links": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "owner": null,
+            "target": null
+          }
+        ],
+        "link_diagnostics": [
+          {
+            "resource": "memory:/0.lexicaltest",
+            "start": 41,
+            "end": 46
+          }
+        ]
+      }
+    ]
+  }
+]

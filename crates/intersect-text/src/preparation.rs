@@ -2,6 +2,7 @@
 use crate::grammar::Grammar;
 use crate::package::BundleCompilation;
 use crate::package::TextCompilationView;
+use intersect_model::definitions::bundle::{DefinitionSource, SourceId, SourceKind};
 use intersect_model::definitions::ecore_migration::BundleMigrationReport;
 use intersect_model::definitions::model_definition::{BoundModelOrigin, SavedModelOrigin};
 pub use intersect_model::definitions::preparation::{
@@ -37,6 +38,7 @@ pub struct PreparedLanguageDefinition<'inputs> {
     origin: &'inputs BundleMigrationReport,
     model: PreparedModelDefinition<'inputs>,
     grammar: Option<Cow<'inputs, Grammar>>,
+    generated_grammar_sources: Cow<'inputs, [DefinitionSource]>,
     runtime_admission: Option<&'inputs crate::grammar::RuntimeGuardedAdmission>,
 }
 impl PreparedPersistenceContext for PreparedLanguageDefinition<'_> {
@@ -63,12 +65,14 @@ impl<'inputs> PreparedLanguageDefinition<'inputs> {
         origin: &'inputs BundleMigrationReport,
         model: PreparedModelDefinition<'inputs>,
         grammar: Option<Grammar>,
+        generated_grammar_sources: Vec<DefinitionSource>,
     ) -> Self {
         Self {
             compilation: compilation.into(),
             origin,
             model,
             grammar: grammar.map(Cow::Owned),
+            generated_grammar_sources: Cow::Owned(generated_grammar_sources),
             runtime_admission: None,
         }
     }
@@ -77,6 +81,20 @@ impl<'inputs> PreparedLanguageDefinition<'inputs> {
     }
     pub fn grammar(&self) -> Option<&Grammar> {
         self.grammar.as_deref()
+    }
+    /// Exact source text for specialized declarations retained by the grammar.
+    pub fn generated_grammar_sources(&self) -> &[DefinitionSource] {
+        &self.generated_grammar_sources
+    }
+    pub(crate) fn grammar_source(&self, id: &SourceId) -> Result<&str, String> {
+        self.original_sources()
+            .sources
+            .iter()
+            .chain(&self.sources().sources)
+            .chain(self.generated_grammar_sources())
+            .find(|source| source.id == *id)
+            .map(|source| source.text.as_str())
+            .ok_or_else(|| "Missing exact prepared grammar source for document origin".into())
     }
     pub fn migration(&self) -> &BundleMigrationReport {
         self.origin
@@ -202,6 +220,7 @@ impl SharedDraftRuntimeLanguageDefinition {
             origin,
             model,
             grammar: package.grammar.map(Cow::Borrowed),
+            generated_grammar_sources: Cow::Borrowed(&[]),
             runtime_admission: Some(admission),
         })
     }
@@ -403,6 +422,8 @@ pub struct SavedOrdinaryDefinition {
     origin: BundleMigrationReport,
     model: intersect_model::definitions::model_definition::SavedModelDefinition,
     grammar: Option<Grammar>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    generated_grammar_sources: Vec<DefinitionSource>,
 }
 impl SavedOrdinaryDefinition {
     /// Restore only this host's own output after matching compiler/recipe
@@ -430,6 +451,26 @@ impl SavedOrdinaryDefinition {
         }
         check_ordinary_prediction(self.grammar.as_ref(), profile).map_err(fail)?;
         validate_origin_header((&self.compilation).into(), &self.origin, policy, policy)?;
+        let mut generated_ids = std::collections::BTreeSet::new();
+        for source in &self.generated_grammar_sources {
+            if source.kind != SourceKind::Xtext
+                || source.text.len() > policy.xtext_bytes
+                || !generated_ids.insert(&source.id)
+                || self.compilation.bundle.source(&source.id).is_ok()
+            {
+                return Err(fail(
+                    "Invalid generated grammar source in saved definition".into(),
+                ));
+            }
+            source.validate().map_err(fail)?;
+        }
+        for source in &self.generated_grammar_sources {
+            if source.dependencies.iter().any(|id| {
+                !generated_ids.contains(id) && self.compilation.bundle.source(id).is_err()
+            }) {
+                return Err(fail("Missing generated grammar source dependency".into()));
+            }
+        }
         let model = self.model.prepare_host_cache(&self.origin).map_err(fail)?;
         let selection = model.structure_selection();
         if selection.bundle != &self.compilation.bundle
@@ -449,13 +490,24 @@ impl SavedOrdinaryDefinition {
         {
             prediction.restore_host_cache_transients(profile);
         }
-        Ok(PreparedLanguageDefinition {
+        let definition = PreparedLanguageDefinition {
             compilation: (&self.compilation).into(),
             origin: &self.origin,
             model,
             grammar: self.grammar.as_ref().map(Cow::Borrowed),
+            generated_grammar_sources: Cow::Borrowed(&self.generated_grammar_sources),
             runtime_admission: None,
-        })
+        };
+        if let Some(grammar) = definition.grammar() {
+            for span in grammar
+                .declaration_sources
+                .values()
+                .chain(grammar.shadowed_declarations.values().flatten())
+            {
+                definition.grammar_source(&span.source).map_err(fail)?;
+            }
+        }
+        Ok(definition)
     }
 }
 fn check_ordinary_prediction(
@@ -492,6 +544,7 @@ impl PreparedLanguageDefinition<'_> {
             origin: self.origin.clone(),
             model: self.model.save_host_cache(),
             grammar: self.grammar.as_deref().cloned(),
+            generated_grammar_sources: self.generated_grammar_sources.to_vec(),
         })
     }
 }

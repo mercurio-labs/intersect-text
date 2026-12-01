@@ -1,0 +1,11 @@
+grammar audit.ChoiceFamily with org.eclipse.xtext.common.Terminals
+generate family "urn:choice-family"
+
+Model: 'new' name=ID '(' (arguments+=Short | arguments+=Argument (',' arguments+=Argument)*)? ')';
+Argument: Call | Identifier | Parens;
+Call returns Argument: {Call} name=ID '(' (arguments+=Short | arguments+=Argument (',' arguments+=Argument)*)? ')';
+Identifier returns Argument: {Identifier} name=ID;
+Parens returns Argument: '(' Argument ')';
+Short returns Argument: =>({Short} (parameters+=FormalParameter (',' parameters+=FormalParameter)*)? '|') body=Argument;
+FormalParameter: (type=TypeRef)? name=ID;
+TypeRef: {TypeRef} ('(' inner=TypeRef ')' | name=ID);

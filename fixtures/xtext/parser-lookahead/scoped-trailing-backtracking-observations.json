@@ -1,0 +1,743 @@
+[
+  {
+    "grammar": "audit.BacktrackingScopedTrailing.xtext",
+    "source": "grammar audit.BacktrackingScopedTrailing with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.BacktrackingScopedTrailing\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' 'tight'? | =>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' 'tight'?) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; /* before seal */ seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left x via ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingScopedTrailing#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left x /* outside */ via ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingScopedTrailing#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left /* inside */ x via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'left'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] /* outside */ via ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingScopedTrailing#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingScopedTrailing#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left /* inside */ x ] via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] /* outside */ seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingScopedTrailing#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ /* scope boundary */ left x ] via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] via /* suffix */ [ /* body */ left y ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingScopedTrailing#//First"
+                }
+              ],
+              "first": {
+                "object": 2,
+                "class": "urn:audit.BacktrackingScopedTrailing#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [],
+              "atom": "y"
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.BacktrackingScopedTrailing#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { first /* inside */ } via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '{'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ [ left x ] ] /* outside */ via ; seal tight end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingScopedTrailing#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingScopedTrailing#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.BacktrackingScopedTrailing#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailing#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      }
+    ],
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.BacktrackingScopedTrailingK4.xtext",
+    "source": "grammar audit.BacktrackingScopedTrailingK4 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.BacktrackingScopedTrailingK4\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' 'tight'? | =>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') 'seal' 'tight'?) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; /* before seal */ seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left x via ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left x /* outside */ via ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send left /* inside */ x via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'left'",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] /* outside */ via ; seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left /* inside */ x ] via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'via'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] /* outside */ seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ /* scope boundary */ left x ] via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'via'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] via /* suffix */ [ /* body */ left y ] seal end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+                }
+              ],
+              "first": {
+                "object": 2,
+                "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [],
+              "atom": "y"
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send { first /* inside */ } via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'first'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ [ left x ] ] /* outside */ via ; seal tight end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 3,
+                  "class": "urn:audit.BacktrackingScopedTrailingK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'via'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left /* inside */ x ] /* after cutoff */ via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'via'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left /* inside */ x ]",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left /* inside */ x ] /* tail */",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '<EOF>'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send { first /* inside */ } /* outside */ via ; seal end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingScopedTrailingK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'first'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      }
+    ],
+    "parser_backtracking": true,
+    "parser_lookahead": 4
+  }
+]

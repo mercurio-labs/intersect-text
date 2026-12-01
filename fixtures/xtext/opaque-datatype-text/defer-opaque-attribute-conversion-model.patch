@@ -1,0 +1,687 @@
+--- a/crates/intersect-model/src/core/storage/structural_preparation.rs
++++ b/crates/intersect-model/src/core/storage/structural_preparation.rs
+@@ -1263,7 +1263,7 @@
+         }
+         if matches!(self.stage, Stage::Feature) {
+             observation.work(1)?;
+-            if schema.allows_unbound_transient_absence(field, observation)? {
++            if schema.allows_unconverted_attribute_absence(field, observation)? {
+                 self.stage = Stage::FeatureReady;
+                 return Ok(());
+             }
+--- a/crates/intersect-model/src/definitions/compiler.rs
++++ b/crates/intersect-model/src/definitions/compiler.rs
+@@ -49,6 +49,7 @@
+     conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
+     declarations: Option<crate::definitions::declarations::DeclarationSelection<'_>>,
+     capture_inputs: bool,
++    allow_deferred_opaque_attributes: bool,
+     observation: &crate::definitions::ecore::ParserObservation<'_, '_>,
+     limits: crate::definitions::ecore::ParseLimits,
+ ) -> Result<(Schema, Option<CompletedLoweredInputs>), ImportError> {
+@@ -62,6 +63,11 @@
+             limits,
+             declarations,
+             capture_inputs,
++            if allow_deferred_opaque_attributes {
++                UnconvertedDatatypes::DeferredAttributes
++            } else {
++                UnconvertedDatatypes::Strict
++            },
+         )
+     } else {
+         materialization::materialize_structure_selection_with_limits(
+@@ -70,6 +76,7 @@
+             declarations,
+             observation,
+             limits,
++            allow_deferred_opaque_attributes,
+         )
+         .map(|schema| (schema, None))
+     }
+@@ -643,7 +650,7 @@
+         datatypes,
+         conversions,
+         SchemaLoweringPolicy {
+-            allow_unbound_package_datatypes: false,
++            unconverted_datatypes: UnconvertedDatatypes::Strict,
+             validate_projected_operations: true,
+             move_feature_declarations: false,
+             constructor_contracts: vec![],
+@@ -678,8 +685,15 @@
+         }
+     }
+ }
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum UnconvertedDatatypes {
++    Strict,
++    Package,
++    DeferredAttributes,
++}
++
+ struct SchemaLoweringPolicy {
+-    allow_unbound_package_datatypes: bool,
++    unconverted_datatypes: UnconvertedDatatypes,
+     validate_projected_operations: bool,
+     move_feature_declarations: bool,
+     constructor_contracts: Vec<crate::definitions::conversion::ConstructorContract>,
+@@ -739,7 +753,7 @@
+ // one field, or commits that class. Provider inventory and final reference-top
+ // checks remain explicit synchronous boundaries, not bounded-work claims.
+ struct SchemaOutputPreparation {
+-    allow_unbound_package_datatypes: bool,
++    unconverted_datatypes: UnconvertedDatatypes,
+     schema: Schema,
+     move_feature_declarations: bool,
+     attribute_domain_defaults:
+@@ -762,7 +776,7 @@
+         observation: &crate::definitions::ecore::ParserObservation<'_, '_>,
+     ) -> Result<Self, ImportError> {
+         let SchemaLoweringPolicy {
+-            allow_unbound_package_datatypes,
++            unconverted_datatypes,
+             validate_projected_operations: _,
+             move_feature_declarations,
+             mut constructor_contracts,
+@@ -778,8 +792,8 @@
+         // Package materialization retains operation type identity without
+         // demanding a converter for values the parser will never read.
+         let can_defer = |datatype: &crate::definitions::datatypes::Datatype| {
+-            can_retain_nonserializable_declaration(datatype, conversions)
+-                || (allow_unbound_package_datatypes
++            can_retain_opaque_declaration(datatype, conversions, unconverted_datatypes)
++                || (unconverted_datatypes != UnconvertedDatatypes::Strict
+                     && (datatype.application().is_some() || datatype.codec().is_err())
+                     && !conversions.is_some_and(|registry| registry.contains_datatype(datatype)))
+         };
+@@ -800,7 +814,9 @@
+                             .filter(|(_, datatype)| can_defer(datatype))
+                             .map(|(key, _)| key)
+                     };
+-                    if allow_unbound_package_datatypes && member.name == "eOperations" {
++                    if unconverted_datatypes != UnconvertedDatatypes::Strict
++                        && member.name == "eOperations"
++                    {
+                         if let Some(key) = deferred_type(member) {
+                             observation.reserve(32, &class.opening.source)?;
+                             operation_datatypes.insert(key.as_str());
+@@ -823,8 +839,13 @@
+                         && !stored_datatypes.contains(key)
+                         && datatypes.get(key).is_some_and(can_defer)
+                     {
+-                        if allow_unbound_package_datatypes
+-                            && can_default_unbound_transient(member, &datatypes[key], conversions)?
++                        if unconverted_datatypes != UnconvertedDatatypes::Strict
++                            && can_default_unbound_attribute(
++                                member,
++                                &datatypes[key],
++                                conversions,
++                                unconverted_datatypes,
++                            )?
+                         {
+                             let has_present_default = if attribute_domain_defaults.is_empty() {
+                                 false
+@@ -850,7 +871,7 @@
+         let mut applied_conversion_contracts = Vec::new();
+         for (key, datatype) in &datatypes {
+             observation.work(1, &root.opening.source)?;
+-            if (can_retain_nonserializable_declaration(datatype, conversions)
++            if (can_retain_opaque_declaration(datatype, conversions, unconverted_datatypes)
+                 || operation_datatypes.contains(key.as_str()))
+                 && !stored_datatypes.contains(key.as_str())
+             {
+@@ -1003,7 +1024,7 @@
+         };
+         Ok(Self {
+             schema,
+-            allow_unbound_package_datatypes,
++            unconverted_datatypes,
+             move_feature_declarations,
+             attribute_domain_defaults,
+             node_index: 0,
+@@ -1063,7 +1084,7 @@
+                     class,
+                     schema,
+                     conversions,
+-                    self.allow_unbound_package_datatypes,
++                    self.unconverted_datatypes,
+                     self.move_feature_declarations,
+                     &self.attribute_domain_defaults,
+                     observation,
+@@ -1187,7 +1208,7 @@
+     class: &mut Class,
+     schema: &Schema,
+     conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
+-    allow_unbound_package_datatypes: bool,
++    unconverted_datatypes: UnconvertedDatatypes,
+     move_feature_declarations: bool,
+     attribute_domain_defaults: &BTreeMap<
+         (String, crate::definitions::resources::DeclarationId),
+@@ -1224,14 +1245,14 @@
+     let mut domain_default = default_key
+         .as_ref()
+         .and_then(|key| attribute_domain_defaults.get(key));
+-    if allow_unbound_package_datatypes
++    if unconverted_datatypes != UnconvertedDatatypes::Strict
+         && domain_default.is_none()
+         && let Some(datatype) = field
+             .attrs
+             .get("eType")
+             .and_then(|ty| ty.strip_prefix("#//"))
+             .and_then(|key| schema.datatypes.get(key))
+-        && can_default_unbound_transient(field, datatype, conversions)?
++        && can_default_unbound_attribute(field, datatype, conversions, unconverted_datatypes)?
+     {
+         domain_default = Some(&Value::Null);
+     }
+@@ -2063,28 +2084,27 @@
+     Ok(semantics)
+ }
+ 
+-// Materialization can retain a transient scalar slot whose default is absence.
+-fn can_default_unbound_transient(
++// Explicit deferred preparation retains absent attributes of any multiplicity.
++// Ordinary package preparation only defers optional transient opaque slots.
++fn can_default_unbound_attribute(
+     field: &Xml,
+     datatype: &crate::definitions::datatypes::Datatype,
+     conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
++    mode: UnconvertedDatatypes,
+ ) -> Result<bool, ImportError> {
+-    Ok(
+-        can_retain_nonserializable_declaration(datatype, conversions)
+-            && field.attrs.get("xsi:type").map(String::as_str) == Some("ecore:EAttribute")
+-            && !field.attrs.contains_key("defaultValueLiteral")
+-            && boolean(field, "transient", false)?
+-            && feature_multiplicity(field)? == (0, 1),
+-    )
++    Ok(can_retain_opaque_declaration(datatype, conversions, mode)
++        && field.attrs.get("xsi:type").map(String::as_str) == Some("ecore:EAttribute")
++        && !field.attrs.contains_key("defaultValueLiteral")
++        && (mode == UnconvertedDatatypes::DeferredAttributes
++            || (boolean(field, "transient", false)? && feature_multiplicity(field)? == (0, 1))))
+ }
+ 
+-// Nonserializable declarations can still identify imported types. A
+-// registered provider is checked normally, and stored features require one.
+-fn can_retain_nonserializable_declaration(
++fn can_retain_opaque_declaration(
+     datatype: &crate::definitions::datatypes::Datatype,
+     conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
++    mode: UnconvertedDatatypes,
+ ) -> bool {
+-    !datatype.serializable()
++    (!datatype.serializable() || mode == UnconvertedDatatypes::DeferredAttributes)
+         && datatype.application().is_none()
+         && matches!(
+             datatype.binding(),
+@@ -2097,7 +2117,7 @@
+     datatype: &crate::definitions::datatypes::Datatype,
+     conversions: Option<&crate::definitions::conversion::ConversionRegistry<'_>>,
+ ) -> Result<(), String> {
+-    if can_retain_nonserializable_declaration(datatype, conversions) {
++    if can_retain_opaque_declaration(datatype, conversions, UnconvertedDatatypes::Strict) {
+         return Ok(());
+     }
+     match datatype.codec() {
+@@ -2314,7 +2334,7 @@
+             BTreeMap::new(),
+             None,
+             SchemaLoweringPolicy {
+-                allow_unbound_package_datatypes: false,
++                unconverted_datatypes: UnconvertedDatatypes::Strict,
+                 validate_projected_operations: true,
+                 move_feature_declarations: false,
+                 constructor_contracts: vec![],
+@@ -2420,7 +2440,7 @@
+         let document = Document::parse(source).unwrap();
+         let root = Xml::from_node(&document.root, &document.source.text).unwrap();
+         let policy = || SchemaLoweringPolicy {
+-            allow_unbound_package_datatypes: false,
++            unconverted_datatypes: UnconvertedDatatypes::Strict,
+             validate_projected_operations: true,
+             move_feature_declarations: false,
+             constructor_contracts: vec![],
+@@ -5770,7 +5790,7 @@
+             ]),
+             Some(&registry),
+             SchemaLoweringPolicy {
+-                allow_unbound_package_datatypes: false,
++                unconverted_datatypes: UnconvertedDatatypes::Strict,
+                 validate_projected_operations: true,
+                 move_feature_declarations: false,
+                 constructor_contracts: vec![],
+--- a/crates/intersect-model/src/definitions/compiler_validation.rs
++++ b/crates/intersect-model/src/definitions/compiler_validation.rs
+@@ -693,7 +693,7 @@
+             BTreeMap::new(),
+             None,
+             SchemaLoweringPolicy {
+-                allow_unbound_package_datatypes: false,
++                unconverted_datatypes: UnconvertedDatatypes::Strict,
+                 validate_projected_operations: false,
+                 move_feature_declarations: move_fields,
+                 constructor_contracts: vec![],
+@@ -914,7 +914,7 @@
+                     BTreeMap::new(),
+                     None,
+                     SchemaLoweringPolicy {
+-                        allow_unbound_package_datatypes: false,
++                        unconverted_datatypes: UnconvertedDatatypes::Strict,
+                         validate_projected_operations: false,
+                         move_feature_declarations: move_fields,
+                         constructor_contracts: vec![],
+--- a/crates/intersect-model/src/definitions/materialization.rs
++++ b/crates/intersect-model/src/definitions/materialization.rs
+@@ -1597,7 +1597,7 @@
+     source_inventory:
+         Option<Box<crate::definitions::generic_resolution::SourceInventoryPreparation<'a>>>,
+     reuse_compiler_type_inputs: bool,
+-    allow_unbound_package_datatypes: bool,
++    unconverted_datatypes: super::UnconvertedDatatypes,
+     pending_revision: Option<Box<PendingRevisionPublication<'a>>>,
+     progress: AssemblyProgress<'a>,
+     readonly_xml: std::cell::RefCell<BTreeMap<DeclarationId, std::rc::Rc<Xml>>>,
+@@ -2436,7 +2436,7 @@
+         parsed,
+         &mut OwnedAlternatives,
+         observation,
+-        false,
++        super::UnconvertedDatatypes::Strict,
+     )
+ }
+ fn materialize_context_with_storage_observed<P: AlternativeStorage>(
+@@ -2446,7 +2446,7 @@
+     parsed: Option<ResourceSet>,
+     storage: &mut P,
+     observation: &crate::definitions::ecore::ParserObservation<'_, '_>,
+-    allow_unbound_package_datatypes: bool,
++    unconverted_datatypes: super::UnconvertedDatatypes,
+ ) -> Result<crate::definitions::schema::SchemaRepresentation<P::Target>, ImportError> {
+     let InitializedMaterialization {
+         resolver,
+@@ -2454,7 +2454,7 @@
+         fallback,
+     } = initialize_materialization::<P>(bundle, requested, conversions, parsed, observation)?;
+     let mut state = new_materialization_context(bundle, &resolver, observation)?;
+-    state.allow_unbound_package_datatypes = allow_unbound_package_datatypes;
++    state.unconverted_datatypes = unconverted_datatypes;
+     materialize_prepared_context(
+         &mut state,
+         inventory,
+@@ -2553,7 +2553,7 @@
+     Ok(MaterializationContext {
+         source_inventory: None,
+         reuse_compiler_type_inputs: false,
+-        allow_unbound_package_datatypes: false,
++        unconverted_datatypes: super::UnconvertedDatatypes::Strict,
+         pending_revision: None,
+         progress: AssemblyProgress::Empty,
+         readonly_xml: Default::default(),
+@@ -2853,7 +2853,7 @@
+     let output_inputs = Some((
+         revision,
+         SchemaLoweringPolicy {
+-            allow_unbound_package_datatypes: context.state.allow_unbound_package_datatypes,
++            unconverted_datatypes: context.state.unconverted_datatypes,
+             validate_projected_operations: false,
+             move_feature_declarations: context.state.reuse_compiler_type_inputs,
+             constructor_contracts: resolver.consumed_constructor_contracts(),
+@@ -4604,6 +4604,7 @@
+     imports: Option<resource_compiler::DeclarationSelection<'_>>,
+     observation: &crate::definitions::ecore::ParserObservation<'_, '_>,
+     limits: crate::definitions::ecore::ParseLimits,
++    allow_deferred_opaque_attributes: bool,
+ ) -> Result<Schema, ImportError> {
+     let resources = resource_compiler::selected_context_with_cursor_policy(
+         selected.bundle,
+@@ -4613,7 +4614,7 @@
+         limits,
+         false,
+     )?;
+-    let selection = finish_materialization_input_selection(
++    let mut selection = finish_materialization_input_selection(
+         selected.bundle,
+         selected.entry,
+         resources,
+@@ -4621,6 +4622,7 @@
+         imports,
+         true,
+     )?;
++    selection.allow_deferred_opaque_attributes = allow_deferred_opaque_attributes;
+     materialize_selected_with_storage(
+         selected.bundle,
+         selected.entry,
+@@ -4914,7 +4916,11 @@
+         selection.resources,
+         storage,
+         observation,
+-        true,
++        if selection.allow_deferred_opaque_attributes {
++            super::UnconvertedDatatypes::DeferredAttributes
++        } else {
++            super::UnconvertedDatatypes::Package
++        },
+     )?;
+     finish_materialization_selection(
+         &mut schema,
+@@ -4926,6 +4932,7 @@
+     Ok(schema)
+ }
+ struct SelectedMaterialization {
++    allow_deferred_opaque_attributes: bool,
+     root: Xml,
+     resources: Option<ResourceSet>,
+     subset: Option<DefinitionBundle>,
+@@ -5029,6 +5036,7 @@
+     }
+     if complete_selection {
+         Ok(SelectedMaterialization {
++            allow_deferred_opaque_attributes: false,
+             root,
+             resources: Some(resources),
+             subset: None,
+@@ -5062,6 +5070,7 @@
+             resources.retain_selected_observed(&reachable, observation)?;
+         }
+         Ok(SelectedMaterialization {
++            allow_deferred_opaque_attributes: false,
+             root,
+             resources: reuse_subset.then_some(resources),
+             subset: Some(selected),
+@@ -5553,7 +5562,7 @@
+         MaterializationContext {
+             source_inventory: None,
+             reuse_compiler_type_inputs: false,
+-            allow_unbound_package_datatypes: false,
++            unconverted_datatypes: super::UnconvertedDatatypes::Strict,
+             pending_revision: None,
+             progress: AssemblyProgress::Empty,
+             readonly_xml: Default::default(),
+--- a/crates/intersect-model/src/definitions/materialization_candidate_tests.rs
++++ b/crates/intersect-model/src/definitions/materialization_candidate_tests.rs
+@@ -87,7 +87,7 @@
+     let mut state = MaterializationContext {
+         source_inventory: None,
+         reuse_compiler_type_inputs: false,
+-        allow_unbound_package_datatypes: false,
++        unconverted_datatypes: super::super::UnconvertedDatatypes::Strict,
+         pending_revision: None,
+         progress: AssemblyProgress::Empty,
+         readonly_xml: Default::default(),
+@@ -1035,7 +1035,7 @@
+                 crate::definitions::schema::SharedRuntimeSourceArrayTarget,
+             >::default(),
+             &ParserObservation::new(&operation),
+-            false,
++            super::super::UnconvertedDatatypes::Strict,
+         )
+         .unwrap();
+     assert!(
+--- a/crates/intersect-model/src/definitions/model_definition.rs
++++ b/crates/intersect-model/src/definitions/model_definition.rs
+@@ -206,6 +206,30 @@
+             declarations,
+             capture,
+             conversions,
++            false,
++            &ParserObservation::new(&context),
++            limits,
++        )
++    }
++
++    /// Prepare an imported structure while deferring opaque datatype conversion.
++    /// Authored defaults and non-null values still require the exact provider.
++    /// Model validation checks multiplicity independently of conversion.
++    pub fn prepare_with_deferred_opaque_attributes(
++        selection: StructureSelection<'a>,
++        declarations: DeclarationCollection,
++        capture: PhysicalInputCapture,
++        conversions: Option<&ConversionRegistry<'_>>,
++        limits: ParseLimits,
++    ) -> Result<Self, ImportError> {
++        compiler::require_canonical_sources(selection.bundle)?;
++        let context = InvocationContext::default();
++        Self::compile(
++            selection,
++            declarations,
++            capture,
++            conversions,
++            true,
+             &ParserObservation::new(&context),
+             limits,
+         )
+@@ -233,6 +257,7 @@
+             declarations,
+             capture,
+             conversions,
++            false,
+             &observation,
+             limits,
+         ))
+@@ -243,6 +268,7 @@
+         collection: DeclarationCollection,
+         capture: PhysicalInputCapture,
+         conversions: Option<&ConversionRegistry<'_>>,
++        allow_deferred_opaque_attributes: bool,
+         observation: &ParserObservation<'_, '_>,
+         limits: ParseLimits,
+     ) -> Result<Self, ImportError> {
+@@ -257,6 +283,7 @@
+             conversions,
+             selection_data,
+             capture == PhysicalInputCapture::Retain,
++            allow_deferred_opaque_attributes,
+             observation,
+             limits,
+         )?;
+--- a/crates/intersect-model/src/definitions/resource_compiler.rs
++++ b/crates/intersect-model/src/definitions/resource_compiler.rs
+@@ -309,6 +309,7 @@
+         limits,
+         package_imports,
+         false,
++        super::UnconvertedDatatypes::Strict,
+     )
+     .map(|(schema, _)| schema)
+ }
+@@ -323,6 +324,7 @@
+     limits: crate::definitions::ecore::ParseLimits,
+     package_imports: Option<DeclarationSelection<'_>>,
+     capture_inputs: bool,
++    unconverted_datatypes: super::UnconvertedDatatypes,
+ ) -> Result<(Schema, Option<super::CompletedLoweredInputs>), ImportError> {
+     let entry_span = observation.span(entry_source, 0, 0)?;
+     let error = |message| ImportError::new(ErrorKind::InvalidDefinition, &entry_span, message);
+@@ -476,8 +478,14 @@
+                     let mut node = node;
+                     node.attrs.remove("xmi:id");
+                     let datatype = lower_datatype_observed(&node, Some(observation))?;
+-                    super::require_datatype_binding(&datatype, conversions)
+-                        .map_err(|message| node.unsupported(message))?;
++                    if !super::can_retain_opaque_declaration(
++                        &datatype,
++                        conversions,
++                        unconverted_datatypes,
++                    ) {
++                        super::require_datatype_binding(&datatype, conversions)
++                            .map_err(|message| node.unsupported(message))?;
++                    }
+                     observation.work(key.len().div_ceil(256).max(1), source)?;
+                     observation.string(key.len(), source)?;
+                     observation.reserve(128, source)?;
+@@ -728,7 +736,7 @@
+         observation,
+     )?;
+     let policy = SchemaLoweringPolicy {
+-        allow_unbound_package_datatypes: false,
++        unconverted_datatypes,
+         validate_projected_operations: true,
+         move_feature_declarations: false,
+         constructor_contracts: vec![],
+--- a/crates/intersect-model/src/definitions/schema.rs
++++ b/crates/intersect-model/src/definitions/schema.rs
+@@ -1653,28 +1653,31 @@
+         while !pending.advance(self)? {}
+         pending.finish(self)
+     }
+-    // An optional transient opaque slot has no codec work until it has a value.
+-    pub(crate) fn allows_unbound_transient_absence(
++    /// An unset opaque attribute has no payload to qualify. Shape validation
++    /// checks its multiplicity and value validation checks any present payload.
++    pub(crate) fn allows_unconverted_attribute_absence(
+         &self,
+         field: &Feature,
+         observation: &crate::definitions::conversion::InvocationContext<'_>,
+     ) -> Result<bool, String> {
+-        if field.reference
+-            || !field.transient
+-            || field.lower != 0
+-            || field.upper != 1
+-            || !field.default.is_null()
+-        {
++        let empty_default = if field.upper == 1 {
++            field.default.is_null()
++        } else {
++            field.default.as_array().is_some_and(Vec::is_empty)
++        };
++        if field.reference || !empty_default {
+             return Ok(false);
+         }
+-        let Some(datatype) = self.datatypes.get(&field.target).filter(|datatype| {
+-            field.datatype.as_ref() == Some(datatype.declaration())
+-                && datatype.application().is_none()
+-                && !datatype.serializable()
+-                && datatype.codec().is_err()
+-        }) else {
++        let Some(datatype) = self
++            .datatypes
++            .get(&field.target)
++            .filter(|datatype| field.datatype.as_ref() == Some(datatype.declaration()))
++        else {
+             return Ok(false);
+         };
++        if datatype.application().is_some() || datatype.codec().is_ok() {
++            return Ok(false);
++        }
+         for contract in &self.conversion_contracts {
+             observation.work(1)?;
+             if &contract.datatype == datatype.declaration() {
+@@ -1682,6 +1685,24 @@
+             }
+         }
+         Ok(true)
++    }
++
++    /// A null list member has no payload to convert. This applies only to exact
++    /// serializable opaque fields already admitted without a conversion contract.
++    pub(crate) fn allows_deferred_opaque_null_member(
++        &self,
++        field: &Feature,
++        observation: &crate::definitions::conversion::InvocationContext<'_>,
++    ) -> Result<bool, String> {
++        if field.upper == 1
++            || !self
++                .datatypes
++                .get(&field.target)
++                .is_some_and(|datatype| datatype.serializable())
++        {
++            return Ok(false);
++        }
++        self.allows_unconverted_attribute_absence(field, observation)
+     }
+ 
+     /// Require a custom attribute's provider independently of current multiplicity.
+--- a/crates/intersect-model/src/definitions/schema_attribute_preparation.rs
++++ b/crates/intersect-model/src/definitions/schema_attribute_preparation.rs
+@@ -1055,6 +1055,14 @@
+         observation.work(1).map_err(PreparationError::Observation)?;
+         match self.stage {
+             AttributeValueStage::Codec => {
++                if value.is_null()
++                    && schema
++                        .allows_deferred_opaque_null_member(self.field.field(), observation)
++                        .map_err(PreparationError::Observation)?
++                {
++                    self.stage = AttributeValueStage::Done;
++                    return Ok(true);
++                }
+                 if self
+                     .codec
+                     .as_mut()
+--- a/crates/intersect-model/tests/model_definition.rs
++++ b/crates/intersect-model/tests/model_definition.rs
+@@ -376,6 +376,73 @@
+         wire.restore_model(&other.prepared_definition(), &[], &[], limits, &observation)
+             .is_err()
+     );
++    Ok(())
++}
++
++#[test]
++fn explicit_opaque_deferral_keeps_defaults_and_value_checks_separate()
++-> Result<(), Box<dyn std::error::Error>> {
++    use intersect_model::core::api::{BasicModel, ModelEdit};
++    use serde_json::{Value, json};
++
++    let prepare = |published_default: &str| {
++        let source = DefinitionSource::new(
++            "memory:/opaque-policy.rcore",
++            SourceKind::Rcore,
++            format!(
++                r#"rcore 1; package opaque version "1";
++                metamodel "urn:opaque-policy" prefix o {{
++                    datatype Token instanceClass "example.Opaque" {{}}
++                    class Root {{
++                        attr one: Token [0,1] {published_default};
++                        attr many: Token [0,*];
++                    }}
++                }}"#
++            ),
++        );
++        let bundle = DefinitionBundle {
++            version: 1,
++            sources: vec![source],
++            namespaces: vec![],
++        };
++        let selection = StructureSelection {
++            bundle: &bundle,
++            entry: &bundle.sources[0].id,
++            namespace: "urn:opaque-policy",
++            materialized_types: &[],
++        };
++        assert!(
++            CompiledStructure::prepare(
++                selection,
++                DeclarationCollection::None,
++                PhysicalInputCapture::None,
++                None,
++                ParseLimits::default(),
++            )
++            .is_err()
++        );
++        CompiledStructure::prepare_with_deferred_opaque_attributes(
++            selection,
++            DeclarationCollection::None,
++            PhysicalInputCapture::None,
++            None,
++            ParseLimits::default(),
++        )
++        .map(CompiledStructure::into_schema)
++    };
++
++    let schema = prepare("")?;
++    let root = schema.language_class_key("Root")?.to_owned();
++    assert_eq!(schema.classes[&root].features["one"].default, Value::Null);
++    assert_eq!(schema.classes[&root].features["many"].default, json!([]));
++    assert!(schema.conversion_contracts.is_empty());
++    let mut model = BasicModel::new(schema)?;
++    model.create("root", &root, "memory:/instance")?;
++    model.validate()?;
++    assert!(model.set("root", "one", json!("payload")).is_err());
++    assert!(model.set("root", "many", json!(["payload"])).is_err());
++    model.validate()?;
++    assert!(prepare(r#"default "authored""#).is_err());
+     Ok(())
+ }
+ 

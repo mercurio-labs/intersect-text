@@ -1,22 +1,24 @@
-//! EString inference and shared admission for nonnullable, acyclic scalar rules.
+//! EString inference and scalar rule admission.
 use super::{Datatype, Expr, Grammar, Kind};
 use intersect_model::definitions::schema::Schema;
 
 pub(super) fn check(expr: &Expr, schema: &Schema, grammar: &Grammar) -> Result<(), String> {
     match &expr.kind {
         Kind::SyntacticPredicate(value) => check(value, schema, grammar),
-        Kind::Literal(_) => super::check_expr(expr, "", schema, grammar, false),
-        Kind::Call(name)
-            if ["ID", "STRING", "INT"].contains(&name.as_str())
-                || grammar.terminals.contains_key(name) =>
-        {
-            Ok(())
+        Kind::Literal(_) | Kind::UnitLiteral(_) => {
+            super::check_expr(expr, "", schema, grammar, false)
         }
+        Kind::Call(name) if grammar.is_terminal_call(name) => Ok(()),
         Kind::Call(name)
-            if grammar
-                .rules
-                .get(name)
-                .is_some_and(|rule| rule.datatype == Some(Datatype::EString)) =>
+            if grammar.rules.get(name).is_some_and(|rule| {
+                rule.datatype == Some(Datatype::EString)
+                    || rule.is_authored_datatype_fragment(grammar.profile, name)
+                    || (grammar.profile == super::Profile::NativeV82
+                        && matches!(
+                            rule.datatype,
+                            Some(Datatype::Builtin(_) | Datatype::EBoolean | Datatype::EDouble)
+                        ))
+            }) =>
         {
             Ok(())
         }
@@ -24,15 +26,33 @@ pub(super) fn check(expr: &Expr, schema: &Schema, grammar: &Grammar) -> Result<(
             if grammar.profile.has_durable_documents()
                 && grammar.rules.get(name).is_some_and(|rule| {
                     rule.datatype == Some(Datatype::Nominal)
-                        && schema.datatypes.get(&rule.class).is_some_and(|datatype| {
-                            datatype.parameters().is_empty()
-                                && datatype.application().is_none()
-                                && datatype.serializable()
+                        && ((grammar.profile == super::Profile::NativeV82
+                            && rule.uses_destination_datatype()
+                            && schema.datatypes.values().any(|datatype| {
+                                datatype.application().is_some()
+                                    && rule.nominal_return.as_ref() == Some(datatype.declaration())
+                            }))
+                            || schema.datatypes.get(&rule.class).is_some_and(|datatype| {
+                                (grammar.profile == super::Profile::NativeV82
+                                || (datatype.parameters().is_empty()
+                                    && datatype.application().is_none()))
+                                // The enclosing rule converts the composed text.
+                                && (datatype.serializable()
+                                    || grammar.profile == super::Profile::NativeV82)
                                 && rule.nominal_return.as_ref() == Some(datatype.declaration())
-                        })
+                            }))
                 }) =>
         {
             Ok(())
+        }
+        Kind::Call(name)
+            if grammar.profile == super::Profile::NativeV82
+                && grammar
+                    .rules
+                    .get(name)
+                    .is_some_and(|rule| rule.is_enum_declaration()) =>
+        {
+            Err("Datatype parser bodies cannot call enum declarations".into())
         }
         Kind::Call(name)
             if matches!(
@@ -95,8 +115,8 @@ pub(super) fn check(expr: &Expr, schema: &Schema, grammar: &Grammar) -> Result<(
 
 /// Classify the complete effective graph before existing admission/execution.
 /// Greatest fixed point excludes model operations; syntax reachability then
-/// distinguishes scalar cycles from call-only cycles. Execution still rejects
-/// recursive/nullable datatypes through the existing shared checks.
+/// distinguishes scalar cycles from call-only cycles. The grammar's shared
+/// progress and prediction checks validate the classified rules.
 pub(super) fn infer(grammar: &mut Grammar, schema: &Schema) -> Result<(), super::AnalysisError> {
     use std::collections::BTreeSet;
     if !grammar.profile.has_return_inference() {
@@ -105,7 +125,11 @@ pub(super) fn infer(grammar: &mut Grammar, schema: &Schema) -> Result<(), super:
     let mut candidates: BTreeSet<String> = grammar
         .rules
         .iter()
-        .filter(|(_, rule)| rule.inferred_return || rule.datatype == Some(Datatype::EString))
+        .filter(|(_, rule)| {
+            rule.inferred_return
+                || rule.datatype == Some(Datatype::EString)
+                || (grammar.profile == super::Profile::NativeV82 && rule.datatype.is_some())
+        })
         .map(|(name, _)| name.clone())
         .collect();
     loop {
@@ -142,15 +166,30 @@ pub(super) fn infer(grammar: &mut Grammar, schema: &Schema) -> Result<(), super:
             continue;
         }
         if concrete.contains(name) {
-            if ["ID", "STRING", "INT"].contains(&name.as_str()) {
+            if grammar.profile != super::Profile::NativeV82
+                && ["ID", "STRING", "INT"].contains(&name.as_str())
+            {
                 return Err(super::AnalysisError {
+                    related: None,
                     declaration: Some(name.clone()),
                     producer_declaration: None,
+                    range: None,
                     message: "Datatype rules shadowing common terminals are unsupported".into(),
                 });
             }
             rule.datatype = Some(Datatype::EString);
             rule.class.clear();
+        } else if grammar.profile == super::Profile::NativeV82 && rule.fragment {
+            if !schema.classes.contains_key(&rule.class) {
+                return Err(super::AnalysisError {
+                    related: None,
+                    declaration: Some(name.clone()),
+                    producer_declaration: None,
+                    range: None,
+                    message: "Implicit object fragment requires one unaliased imported classifier"
+                        .into(),
+                });
+            }
         } else {
             rule.datatype = None;
             let declaration_name = if grammar.profile.has_explicit_parser_calls() {
@@ -162,17 +201,16 @@ pub(super) fn infer(grammar: &mut Grammar, schema: &Schema) -> Result<(), super:
             };
             rule.class = super::type_names::rule_class_key(schema, &schema.uri, declaration_name)
                 .map_err(|message| super::AnalysisError {
+                    related: None,
                     declaration: Some(name.clone()),
                     producer_declaration: None,
+                    range: None,
                     message,
                 })?
                 .to_owned();
         }
     }
     Ok(())
-}
-fn terminal(name: &str, grammar: &Grammar) -> bool {
-    ["ID", "STRING", "INT"].contains(&name) || grammar.terminals.contains_key(name)
 }
 fn scalar_shape(
     expr: &Expr,
@@ -181,8 +219,8 @@ fn scalar_shape(
 ) -> bool {
     match &expr.kind {
         Kind::SyntacticPredicate(value) => scalar_shape(value, candidates, grammar),
-        Kind::Literal(_) => true,
-        Kind::Call(name) => terminal(name, grammar) || candidates.contains(name),
+        Kind::Literal(_) | Kind::UnitLiteral(_) => true,
+        Kind::Call(name) => grammar.is_terminal_call(name) || candidates.contains(name),
         Kind::Sequence(items) | Kind::Alternative(items) => {
             items.iter().all(|e| scalar_shape(e, candidates, grammar))
         }
@@ -196,8 +234,8 @@ fn has_syntax(
 ) -> bool {
     match &expr.kind {
         Kind::SyntacticPredicate(value) => has_syntax(value, concrete, grammar),
-        Kind::Literal(_) => true,
-        Kind::Call(name) => terminal(name, grammar) || concrete.contains(name),
+        Kind::Literal(_) | Kind::UnitLiteral(_) => true,
+        Kind::Call(name) => grammar.is_terminal_call(name) || concrete.contains(name),
         Kind::Sequence(items) | Kind::Alternative(items) => {
             items.iter().any(|e| has_syntax(e, concrete, grammar))
         }

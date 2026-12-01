@@ -1,0 +1,900 @@
+[
+  {
+    "grammar": "audit.ImplicitParameterizedParserSpelling.xtext",
+    "source": "grammar audit.ImplicitParameterizedParserSpelling hidden(WS)\ngenerate gen \"urn:probe:ImplicitParameterizedParserSpelling\"\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel: 'doc' nodes+=Node*;\nNode: 'node' name=ID<true> ('link' target=[Node])? ';';\nID<Flag> returns e::EString: <Flag> TOKEN | <!Flag> '^' TOKEN;\nterminal WS: ' '+;\nterminal TOKEN: '^'? ('a'..'z')+;\n",
+    "metamodel": "palette.ecore",
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "cases": [],
+    "generation_error": "Missing argument for parameter Flag",
+    "generation_error_span": [
+      286,
+      287
+    ]
+  },
+  {
+    "grammar": "audit.ImplicitParameterizedFragmentSpelling.xtext",
+    "source": "grammar audit.ImplicitParameterizedFragmentSpelling hidden(WS)\ngenerate gen \"urn:probe:ImplicitParameterizedFragmentSpelling\"\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel: 'doc' nodes+=Node*;\nNode: 'node' name=TOKEN ('link' target=[Node])? ';';\nfragment ID<Flag>: <Flag> TOKEN | <!Flag> '^' TOKEN;\nterminal WS: ' '+;\nterminal TOKEN: '^'? ('a'..'z')+;\n",
+    "metamodel": "palette.ecore",
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "cases": [],
+    "generation_error": "Missing argument for parameter Flag",
+    "generation_error_span": [
+      287,
+      288
+    ]
+  },
+  {
+    "grammar": "audit.ExplicitNonStringFragmentSpelling.xtext",
+    "source": "grammar audit.ExplicitNonStringFragmentSpelling with org.eclipse.xtext.common.Terminals\ngenerate gen \"urn:probe:ExplicitNonStringFragmentSpelling\"\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel: 'doc' nodes+=Node*;\nNode: 'node' name=ID ('link' target=[Node|Part])? ';';\nfragment Part returns e::EInt: INT;\n",
+    "metamodel": "palette.ecore",
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "cases": [],
+    "generation_error": "The rule 'Part' is not valid for a cross reference since it does not return an EString. You'll have to wrap it in a data type rule.",
+    "generation_error_span": [
+      311,
+      315
+    ]
+  },
+  {
+    "grammar": "audit.ExplicitObjectFragmentSpelling.xtext",
+    "source": "grammar audit.ExplicitObjectFragmentSpelling with org.eclipse.xtext.common.Terminals\ngenerate gen \"urn:probe:ExplicitObjectFragmentSpelling\"\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel: 'doc' nodes+=Node*;\nNode: 'node' name=ID ('link' target=[Node|Part])? ';';\nfragment Part returns p::Doc: name=ID;\n",
+    "metamodel": "palette.ecore",
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "cases": [],
+    "generation_error": "The rule 'Part' is not valid for a cross reference since it does not return an EString. You'll have to wrap it in a data type rule.",
+    "generation_error_span": [
+      305,
+      309
+    ]
+  },
+  {
+    "grammar": "audit.WildcardFragmentSpelling.xtext",
+    "source": "grammar audit.WildcardFragmentSpelling with org.eclipse.xtext.common.Terminals\ngenerate gen \"urn:probe:WildcardFragmentSpelling\"\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel: 'doc' nodes+=Node*;\nNode: 'node' name=ID ('link' target=[Node|Part])? ';';\nfragment Part *: name=ID;\n",
+    "metamodel": "palette.ecore",
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "cases": [],
+    "generator_failure": "crossrefEbnf is not supported for ParserRule that is not a datatype rule"
+  },
+  {
+    "grammar": "audit.ParameterizedFragmentSpelling.xtext",
+    "source": "grammar audit.ParameterizedFragmentSpelling with org.eclipse.xtext.common.Terminals\ngenerate gen \"urn:probe:ParameterizedFragmentSpelling\"\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel: 'doc' nodes+=Node*;\nNode: 'node' name=ID ('link' target=[Node|Part<true>])? ';';\nfragment Part<Flag>: <Flag> ID | <!Flag> '^' ID;\n",
+    "metamodel": "palette.ecore",
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "cases": [
+      {
+        "text": "doc node leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ParameterizedFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ParameterizedFragmentSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ParameterizedFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": {
+                "object": 1,
+                "class": "urn:probe:ParameterizedFragmentSpelling#//Node"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link ^leaf;",
+        "link_diagnostics": [
+          {
+            "utf16_start": 32,
+            "utf16_end": 37
+          }
+        ],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ParameterizedFragmentSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ParameterizedFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:probe:ParameterizedFragmentSpelling#//Node"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link 1;",
+        "link_diagnostics": [
+          {
+            "utf16_start": 32,
+            "utf16_end": 33
+          }
+        ],
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ParameterizedFragmentSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ParameterizedFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:probe:ParameterizedFragmentSpelling#//Node"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '1' expecting RULE_ID",
+            "utf16_start": 32,
+            "utf16_end": 33
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ParameterizedFragmentSecondSpelling.xtext",
+    "source": "grammar audit.ParameterizedFragmentSecondSpelling with org.eclipse.xtext.common.Terminals\ngenerate gen \"urn:probe:ParameterizedFragmentSecondSpelling\"\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel: 'doc' nodes+=Node*;\nNode: 'node' name=ID ('link' target=[Node|Part<false>])? ';';\nfragment Part<Flag>: <Flag> ID | <!Flag> '^' ID;\n",
+    "metamodel": "palette.ecore",
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "cases": [
+      {
+        "text": "doc node leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link leaf;",
+        "link_diagnostics": [],
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": {
+                "object": 1,
+                "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing '^' at 'leaf'",
+            "utf16_start": 32,
+            "utf16_end": 36
+          }
+        ]
+      },
+      {
+        "text": "doc node leaf; node branch link ^leaf;",
+        "link_diagnostics": [
+          {
+            "utf16_start": 32,
+            "utf16_end": 37
+          }
+        ],
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing '^' at '^leaf'",
+            "utf16_start": 32,
+            "utf16_end": 37
+          }
+        ]
+      },
+      {
+        "text": "doc node leaf; node branch link 1;",
+        "link_diagnostics": [
+          {
+            "utf16_start": 32,
+            "utf16_end": 33
+          }
+        ],
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": {
+                "external": "memory:/model.lexicaltest#|0",
+                "class": "urn:probe:ParameterizedFragmentSecondSpelling#//Node"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '1' expecting '^'",
+            "utf16_start": 32,
+            "utf16_end": 33
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ImplicitLocalFragmentSpelling.xtext",
+    "source": "grammar audit.ImplicitLocalFragmentSpelling hidden(WS)\ngenerate gen \"urn:probe:ImplicitLocalFragmentSpelling\"\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel: 'doc' nodes+=Node*;\nNode: 'node' name=TOKEN ('link' target=[Node])? ';';\nfragment ID: TOKEN;\nterminal WS: ' '+;\nterminal TOKEN: '^'? ('a'..'z')+;\n",
+    "metamodel": "palette.ecore",
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "cases": [
+      {
+        "text": "doc node leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": {
+                "object": 1,
+                "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link ^leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": {
+                "object": 1,
+                "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link 1;",
+        "link_diagnostics": [],
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ImplicitLocalFragmentSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '1'",
+            "utf16_start": 32,
+            "utf16_end": 33
+          },
+          {
+            "message": "missing RULE_TOKEN at ';'",
+            "utf16_start": 33,
+            "utf16_end": 34
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.BooleanFragmentReferenceSpelling.xtext",
+    "source": "grammar audit.BooleanFragmentReferenceSpelling with org.eclipse.xtext.common.Terminals\ngenerate gen \"urn:probe:BooleanFragmentReferenceSpelling\"\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel: 'doc' nodes+=Node*;\nNode: 'node' name=ID ('link' target?=[Node|Part])? ';';\nfragment Part: ID;\n",
+    "metamodel": "palette.ecore",
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "cases": [
+      {
+        "text": "doc node leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": false
+            }
+          },
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link ^leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": false
+            }
+          },
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link 1;",
+        "link_diagnostics": [],
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": false
+            }
+          },
+          {
+            "class": "urn:probe:BooleanFragmentReferenceSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": false
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '1' expecting RULE_ID",
+            "utf16_start": 32,
+            "utf16_end": 33
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  },
+  {
+    "grammar": "audit.ExplicitSpecializedIdFragmentSpelling.xtext",
+    "source": "grammar audit.ExplicitSpecializedIdFragmentSpelling hidden(WS)\ngenerate gen \"urn:probe:ExplicitSpecializedIdFragmentSpelling\"\nimport \"urn:intersect:palette-oracle\" as p\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as e\nModel: 'doc' nodes+=Node*;\nNode: 'node' name=TOKEN ('link' target=[Node|ID<true>])? ';';\nfragment ID<Flag>: <Flag> TOKEN | <!Flag> TOKEN;\nterminal WS: ' '+;\nterminal TOKEN: '^'? ('a'..'z')+;\n",
+    "metamodel": "palette.ecore",
+    "inference": true,
+    "namespace": "urn:intersect:palette-oracle",
+    "cases": [
+      {
+        "text": "doc node leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": {
+                "object": 1,
+                "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link ^leaf;",
+        "link_diagnostics": [],
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": {
+                "object": 1,
+                "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "doc node leaf; node branch link 1;",
+        "link_diagnostics": [],
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Model",
+            "values": {
+              "nodes": [
+                {
+                  "object": 1,
+                  "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node",
+            "values": {
+              "name": "leaf",
+              "target": null
+            }
+          },
+          {
+            "class": "urn:probe:ExplicitSpecializedIdFragmentSpelling#//Node",
+            "values": {
+              "name": "branch",
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at character '1'",
+            "utf16_start": 32,
+            "utf16_end": 33
+          },
+          {
+            "message": "missing RULE_TOKEN at ';'",
+            "utf16_start": 33,
+            "utf16_end": 34
+          }
+        ]
+      }
+    ],
+    "replay_retained_sources": true
+  }
+]

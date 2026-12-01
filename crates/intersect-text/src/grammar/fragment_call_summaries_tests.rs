@@ -14,8 +14,12 @@ fn rule(class: &str, body: Expr, fragment: bool) -> Rule {
     Rule {
         hidden: None,
         enum_literals: BTreeMap::new(),
+        enum_unit_literals: Vec::new(),
+        specialized_entry: false,
+        specialized_converter: None,
         nominal_return: None,
         inferred_return: false,
+        exported: false,
         override_declared: false,
         datatype: None,
         fragment,
@@ -41,6 +45,10 @@ fn grammar(profile: Profile, rules: BTreeMap<String, Rule>) -> Grammar {
         parser_prediction: None,
         declaration_sources: BTreeMap::new(),
         terminal_order: vec![],
+        keyword_aliases: Default::default(),
+        case_insensitive_keywords: false,
+        parser_backtracking: false,
+        parser_lookahead: None,
         shadowed_declarations: BTreeMap::new(),
     }
 }

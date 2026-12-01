@@ -1,0 +1,505 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -12,6 +12,13 @@
+ # Source checkout builds share one runtime with the registry-compatible adapters.
+ # Downstream workspaces and staged packages select their own released pair.
+ [patch.crates-io]
+-intersect-model = { git = "https://github.com/mercurio-labs/intersect-model.git", rev = "c3a346e62e0c875feba135035387010cc7f09383" }
+-intersect-build-support = { git = "https://github.com/mercurio-labs/intersect-model.git", rev = "c3a346e62e0c875feba135035387010cc7f09383" }
++intersect-model = { path = "../model/crates/intersect-model" }
++intersect-build-support = { path = "../model/crates/intersect-build-support" }
+ intersect-text = { path = "crates/intersect-text" }
++
++[patch."https://github.com/mercurio-labs/intersect-model.git"]
++intersect-build-support = { path = "../model/crates/intersect-build-support" }
++intersect-model = { path = "../model/crates/intersect-model" }
++intersect-model-example-support = { path = "../model/crates/intersect-model-example-support" }
++intersect-model-test-support = { path = "../model/tests/support" }
++intersect-rust-bindings-tests = { path = "../model/tests/rust-bindings" }
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -197,7 +197,6 @@
+ [[package]]
+ name = "intersect-build-support"
+ version = "0.1.0-alpha.2"
+-source = "git+https://github.com/mercurio-labs/intersect-model.git?rev=c3a346e62e0c875feba135035387010cc7f09383#c3a346e62e0c875feba135035387010cc7f09383"
+ dependencies = [
+  "serde_json",
+  "sha2",
+@@ -227,7 +226,6 @@
+ [[package]]
+ name = "intersect-model"
+ version = "0.1.0-alpha.2"
+-source = "git+https://github.com/mercurio-labs/intersect-model.git?rev=c3a346e62e0c875feba135035387010cc7f09383#c3a346e62e0c875feba135035387010cc7f09383"
+ dependencies = [
+  "intersect-build-support",
+  "iri-string",
+@@ -247,7 +245,6 @@
+ [[package]]
+ name = "intersect-model-example-support"
+ version = "0.1.0-alpha.2"
+-source = "git+https://github.com/mercurio-labs/intersect-model.git?rev=c3a346e62e0c875feba135035387010cc7f09383#c3a346e62e0c875feba135035387010cc7f09383"
+ dependencies = [
+  "intersect-model",
+  "serde_json",
+@@ -256,7 +253,6 @@
+ [[package]]
+ name = "intersect-model-test-support"
+ version = "0.1.0-alpha.2"
+-source = "git+https://github.com/mercurio-labs/intersect-model.git?rev=c3a346e62e0c875feba135035387010cc7f09383#c3a346e62e0c875feba135035387010cc7f09383"
+ dependencies = [
+  "intersect-model",
+  "serde_json",
+@@ -284,7 +280,6 @@
+ [[package]]
+ name = "intersect-rust-bindings-tests"
+ version = "0.1.0-alpha.2"
+-source = "git+https://github.com/mercurio-labs/intersect-model.git?rev=c3a346e62e0c875feba135035387010cc7f09383#c3a346e62e0c875feba135035387010cc7f09383"
+ dependencies = [
+  "intersect-model",
+  "serde_json",
+--- a/crates/intersect-text/src/grammar.rs
++++ b/crates/intersect-text/src/grammar.rs
+@@ -8258,7 +8258,36 @@
+         _ => return Err("Unsupported dispatch shape".into()),
+     }
+     Ok(())
++}
++pub(crate) fn containment_class_view<'a>(
++    schema: &'a Schema,
++    profile: Profile,
++    actual: &str,
++    expected: &str,
++) -> Option<&'a str> {
++    use intersect_model::definitions::generic_types::Type;
++    if profile != Profile::NativeV82 || schema.conforms(actual, expected) {
++        return None;
++    }
++    let declaration = schema.declarations.get(expected)?;
++    if !matches!(schema.instantiations.get(expected).map(|ty| ty.expression()),
++        Some(Type::Classifier { arguments, raw: false, .. }) if !arguments.is_empty())
++    {
++        return None;
++    }
++    type_names::raw_class_key(schema, &declaration.namespace, &declaration.name)
++        .filter(|raw| schema.conforms(actual, raw))
+ }
++
++fn containment_assignment_conforms(
++    schema: &Schema,
++    profile: Profile,
++    actual: &str,
++    expected: &str,
++) -> bool {
++    schema.conforms(actual, expected)
++        || containment_class_view(schema, profile, actual, expected).is_some()
++}
+ // Every branch produces exactly one object value. Prediction and runtime value
+ // propagation remain shared with direct calls and single-child grouping.
+ fn check_object_assignment_rhs(
+@@ -8277,7 +8306,7 @@
+                 .get(name)
+                 .filter(|rule| !rule.fragment && rule.datatype.is_none())
+                 .ok_or("Grouped object assignment requires object parser rules")?;
+-            if !schema.conforms(&rule.class, target) {
++            if !containment_assignment_conforms(schema, grammar.profile, &rule.class, target) {
+                 return Err("Grouped object assignment containment type mismatch".into());
+             }
+         }
+@@ -8981,7 +9010,10 @@
+         }
+         Kind::Call(n) if grammar.rules.contains_key(n) => {
+             let target = &grammar.rules[n].class;
+-            if !field.reference || !field.containment || !schema.conforms(target, &field.target) {
++            if !field.reference
++                || !field.containment
++                || !containment_assignment_conforms(schema, grammar.profile, target, &field.target)
++            {
+                 return Err(format!("Containment type mismatch for {class}.{feature}"));
+             }
+         }
+--- a/crates/intersect-text/src/lib.rs
++++ b/crates/intersect-text/src/lib.rs
+@@ -271,10 +271,13 @@
+     }
+ }
+ // ModelStore savepoints own model rollback; this journal only restores parser-local references.
+-struct Undo<'a> {
+-    owner: usize,
+-    field: &'a str,
+-    unresolved: Option<usize>,
++enum Undo<'a> {
++    Scalar {
++        owner: usize,
++        field: &'a str,
++        unresolved: Option<usize>,
++    },
++    ContainmentView,
+ }
+ // Origin travels with the actual current-object slot, including rollback.
+ // An assigned child value uses a separate slot and cannot replace caller origin.
+@@ -498,6 +501,7 @@
+     pending_names: PendingNames,
+     // The undo index ties each scalar write to its parser transaction.
+     assignment_ranges: Vec<(usize, AuthoredAssignmentRange)>,
++    containment_views: Vec<ContainmentWrite>,
+     follow_calls: Option<Vec<&'source str>>,
+     compact_diagnostic_calls: Option<Vec<&'source str>>,
+     compact_repairs: Option<Vec<CompactRepair>>,
+@@ -509,6 +513,15 @@
+     /// Recently spelled element identities, by element index.
+     identities: std::cell::RefCell<[RecentIdentity; 8]>,
+ }
++struct ContainmentWrite {
++    undo: usize,
++    owner: String,
++    feature: String,
++    index: usize,
++    target: String,
++    raw: String,
++}
++
+ struct CompactRepair {
+     token: usize,
+     diagnostic: Diagnostic,
+@@ -1356,7 +1369,14 @@
+                 .undo
+                 .pop()
+                 .ok_or_else(|| ParseError::Storage("Missing parser undo entry".into()))?;
+-            self.set_scalar_pending(undo.owner, undo.field, undo.unresolved)?;
++            if let Undo::Scalar {
++                owner,
++                field,
++                unresolved,
++            } = undo
++            {
++                self.set_scalar_pending(owner, field, unresolved)?;
++            }
+         }
+         if let (Some(document), RecoveryMark::Document(mark)) =
+             (self.document.as_mut(), checkpoint.recovery)
+@@ -1370,6 +1390,8 @@
+         self.datatype_span = checkpoint.datatype_span;
+         self.pending.truncate(checkpoint.pending);
+         self.rollback_assignment_ranges(checkpoint.undo);
++        let views = &mut self.nested_decisions.reuse.containment_views;
++        views.truncate(views.partition_point(|write| write.undo <= checkpoint.undo));
+         self.depth = checkpoint.depth;
+         Ok(())
+     }
+@@ -1880,7 +1902,58 @@
+         self.store
+             .matches(id, Query::Value(feature, value))
+             .map_err(ParseError::Storage)
++    }
++    fn record_containment_view(
++        &mut self,
++        owner: &str,
++        feature: &str,
++        index: usize,
++        value: &Value,
++    ) -> Result<(), ParseError> {
++        let schema = self.package.schema();
++        if schema.instantiations.is_empty() {
++            return Ok(());
++        }
++        let Some(owner_class) = self.store.class(owner).map_err(ParseError::Storage)? else {
++            return Ok(());
++        };
++        let field = schema
++            .effective_feature(&owner_class, feature)
++            .map_err(ParseError::Storage)?
++            .feature;
++        if !field.containment || !schema.instantiations.contains_key(&field.target) {
++            return Ok(());
++        }
++        let Some(target) = value.as_str() else {
++            return Ok(());
++        };
++        let Some(actual) = self.store.class(target).map_err(ParseError::Storage)? else {
++            return Ok(());
++        };
++        if let Some(raw) = grammar::containment_class_view(
++            schema,
++            grammar::Profile::NativeV82,
++            &actual,
++            &field.target,
++        ) {
++            let raw = raw.to_owned();
++            self.step()?;
++            self.undo.push(Undo::ContainmentView);
++            self.nested_decisions
++                .reuse
++                .containment_views
++                .push(ContainmentWrite {
++                    undo: self.undo.len(),
++                    owner: owner.into(),
++                    feature: feature.into(),
++                    index,
++                    target: target.into(),
++                    raw,
++                });
++        }
++        Ok(())
+     }
++
+     fn write_parsed_value(
+         &mut self,
+         id: &str,
+@@ -2171,7 +2244,7 @@
+         self.steps = self.steps.saturating_add(budget.reads);
+         result.map_err(ParseError::Storage)?;
+         if !many && let Some(&previous) = self.scalar_pending.get(&(owner, feature)) {
+-            self.undo.push(Undo {
++            self.undo.push(Undo::Scalar {
+                 owner,
+                 field: feature,
+                 unresolved: Some(previous),
+@@ -6418,15 +6491,30 @@
+         };
+         if let Some((key, target)) = target {
+             if let Some(source) = source_codec
+-                && let Some(binding) = self.package.grammar().and_then(|grammar| grammar.assignment_conversions.get(key))
++                && let Some(binding) = self
++                    .package
++                    .grammar()
++                    .and_then(|grammar| grammar.assignment_conversions.get(key))
+                 && binding.sources.contains(&source)
+             {
+-                let registry = self.conversions.ok_or_else(|| ParseError::Storage("Typed assignment requires the selected conversion registry".into()))?;
+-                if !registry.contains_contract(&binding.contract).map_err(ParseError::Storage)? {
+-                    return Err(ParseError::Storage("Typed assignment conversion differs from the admitted contract".into()));
++                let registry = self.conversions.ok_or_else(|| {
++                    ParseError::Storage(
++                        "Typed assignment requires the selected conversion registry".into(),
++                    )
++                })?;
++                if !registry
++                    .contains_contract(&binding.contract)
++                    .map_err(ParseError::Storage)?
++                {
++                    return Err(ParseError::Storage(
++                        "Typed assignment conversion differs from the admitted contract".into(),
++                    ));
+                 }
+-                let value = registry.convert_scalar(target, source, &payload).map_err(ParseError::Storage)?;
+-                return serde_json::to_value(value).map_err(|error| ParseError::Storage(error.to_string()));
++                let value = registry
++                    .convert_scalar(target, source, &payload)
++                    .map_err(ParseError::Storage)?;
++                return serde_json::to_value(value)
++                    .map_err(|error| ParseError::Storage(error.to_string()));
+             }
+             let bound = target.bind_value(payload).map_err(ParseError::Storage)?;
+             serde_json::to_value(bound).map_err(|error| ParseError::Storage(error.to_string()))
+@@ -6474,7 +6562,10 @@
+         if let Some(target) = target.and_then(|target| target.datatype.as_ref())
+             && let Some(grammar) = self.package.grammar()
+             && let Some(source) = grammar.assignment_source_codec(schema, terminal)
+-            && grammar.assignment_conversions.get(target).is_some_and(|binding| binding.sources.contains(&source))
++            && grammar
++                .assignment_conversions
++                .get(target)
++                .is_some_and(|binding| binding.sources.contains(&source))
+         {
+             // A typed conversion consumes the declared terminal value.
+             return None;
+@@ -6920,6 +7011,8 @@
+         self.pending.truncate(checkpoint.pending);
+         self.undo.truncate(checkpoint.undo);
+         self.rollback_assignment_ranges(checkpoint.undo);
++        let views = &mut self.nested_decisions.reuse.containment_views;
++        views.truncate(views.partition_point(|write| write.undo <= checkpoint.undo));
+         self.depth = checkpoint.depth;
+         self.datatype_span = checkpoint.datatype_span;
+         self.scalar_pending
+@@ -7496,7 +7589,7 @@
+                     self.validate_generic_assignment(owner, feature, *many, None)?;
+                     let index = if computed.is_some() {
+                         if !many {
+-                            self.undo.push(Undo {
++                            self.undo.push(Undo::Scalar {
+                                 owner,
+                                 field: feature,
+                                 unresolved: self
+@@ -7679,8 +7772,11 @@
+                 {
+                     return Ok(field_value);
+                 }
+-                self.assignment_undo(owner, feature, *many)?;
++                let index = self.assignment_undo(owner, feature, *many)?.unwrap_or(0);
+                 self.write_parsed_value(&owner_id, feature, *many, field_value.clone())?;
++                if self.uses_native_v82() && matches!(value.kind, Kind::Call(_)) {
++                    self.record_containment_view(&owner_id, feature, index, &field_value)?;
++                }
+                 if let Some(before) = range_start {
+                     self.record_assignment_range(&owner_id, feature, value, before)?;
+                 }
+@@ -8745,7 +8841,7 @@
+             return Ok(Some(length));
+         }
+         let unresolved = self.scalar_pending.get(&(owner, field)).copied();
+-        self.undo.push(Undo {
++        self.undo.push(Undo::Scalar {
+             owner,
+             field,
+             unresolved,
+@@ -9388,7 +9484,7 @@
+         accounting,
+     )?;
+     let syntax_clean = output.diagnostics.is_empty();
+-    let occurrences = linking::link_pending(
++    let mut occurrences = linking::link_pending(
+         package.schema,
+         parsed.pending,
+         store,
+@@ -9404,6 +9500,15 @@
+             budgets: parsed.setting_budgets,
+         }),
+     )?;
++    for write in parsed.containment_views {
++        occurrences.record_containment_view(
++            write.owner,
++            write.feature,
++            write.index,
++            write.target,
++            write.raw,
++        );
++    }
+     let link_failed = syntax_clean && !output.diagnostics.is_empty();
+     reconcile_stored_opposites(store, package.schema, grammar.profile, &mut output)?;
+     if output.diagnostics.is_empty() {
+@@ -9593,6 +9698,7 @@
+ #[derive(Default)]
+ struct ParsedResources<'a> {
+     assignment_ranges: Vec<AuthoredAssignmentRange>,
++    containment_views: Vec<ContainmentWrite>,
+     pending: Vec<Pending>,
+     resources: BTreeSet<&'a str>,
+     setting_budgets: BTreeMap<&'a str, query::QueryBudget>,
+@@ -10116,7 +10222,7 @@
+                     });
+                     rejected = Some(Diagnostic::new(&source.uri, start, end, message));
+                     if document_mode {
+-                        Ok((machine.pending, Value::Null, Vec::new()))
++                        Ok((machine.pending, Value::Null, Vec::new(), Vec::new()))
+                     } else {
+                         Err("Resource parse rejected".into())
+                     }
+@@ -10127,11 +10233,13 @@
+                         machine.pending,
+                         result.map_err(ParseError::message)?,
+                         ranges,
++                        std::mem::take(&mut machine.nested_decisions.reuse.containment_views),
+                     ))
+                 }
+             });
+             match parsed {
+-                Ok((references, value, assignment_ranges)) => {
++                Ok((references, value, assignment_ranges, containment_views)) => {
++                    parsed_resources.containment_views.extend(containment_views);
+                     parsed_resources
+                         .assignment_ranges
+                         .extend(assignment_ranges.into_iter().map(|(_, range)| range));
+--- a/crates/intersect-text/tests/general_text.rs
++++ b/crates/intersect-text/tests/general_text.rs
+@@ -11990,7 +11990,12 @@
+         }
+         let inherited = matches!(
+             observations["metamodel"].as_str(),
+-            Some("inherited-applied.ecore" | "closed-parents.ecore")
++            Some(
++                "inherited-applied.ecore"
++                    | "closed-parents.ecore"
++                    | "crossed-scalar.ecore"
++                    | "crossed-scalar-opposites.ecore"
++            )
+         );
+         if inherited {
+             let schema = &document.package().schema;
+@@ -12107,6 +12112,34 @@
+                 case["accepted"] == true && linking.is_none_or(Vec::is_empty),
+                 "{text}"
+             );
++            if (observations["grammar"] == "audit.CrossedGenericParents.xtext"
++                || (observations["family"] == "crossed-scalar"
++                    && observations["grammar"] != "audit.ClosedScalarOpposites.xtext"))
++                && case["model"].as_array().unwrap().len() > 1
++            {
++                let model = &analysis.valid_model.as_ref().unwrap().model;
++                let store = intersect_model::core::storage::ModelView::new(model).unwrap();
++                let detached = intersect_model::core::storage::validate_with_conversions(
++                    &store,
++                    &document.package().schema,
++                    &registry,
++                );
++                assert!(
++                    detached
++                        .unwrap_err()
++                        .starts_with("Reference type mismatch ")
++                );
++            }
++            if observations["grammar"] == "audit.ClosedScalarOpposites.xtext" {
++                let model = &analysis.valid_model.as_ref().unwrap().model;
++                let store = intersect_model::core::storage::ModelView::new(model).unwrap();
++                intersect_model::core::storage::validate_with_conversions(
++                    &store,
++                    &document.package().schema,
++                    &registry,
++                )
++                .unwrap();
++            }
+             if let Some(result) = &analysis.valid_model
+                 && expected_model[0]["values"]["label"]
+                     .as_array()
+@@ -12336,6 +12369,28 @@
+     .unwrap();
+     assert_eq!(closed["cases"].as_array().unwrap().len(), 3);
+     rows.push(closed);
++    let [crossed]: [Value; 1] = serde_json::from_str(include_str!(
++        "../../../fixtures/xtext/opaque-datatype-text/crossed-parent-observations.json"
++    ))
++    .unwrap();
++    rows.push(crossed);
++    let [scalar]: [Value; 1] = serde_json::from_str(include_str!(
++        "../../../fixtures/xtext/opaque-datatype-text/crossed-scalar-observations.json"
++    ))
++    .unwrap();
++    assert_eq!(scalar["cases"].as_array().unwrap().len(), 5);
++    rows.push(scalar);
++    for fixture in [
++        include_str!(
++            "../../../fixtures/xtext/opaque-datatype-text/closed-scalar-opposite-observations.json"
++        ),
++        include_str!(
++            "../../../fixtures/xtext/opaque-datatype-text/crossed-scalar-opposite-observations.json"
++        ),
++    ] {
++        let [row]: [Value; 1] = serde_json::from_str(fixture).unwrap();
++        rows.push(row);
++    }
+ 
+     if applied_null_members {
+         let [fragment]: [Value; 1] = serde_json::from_str(include_str!(
+@@ -12365,6 +12420,8 @@
+                 | "nested-applied-list.ecore"
+                 | "inherited-applied.ecore"
+                 | "closed-parents.ecore"
++                | "crossed-scalar.ecore"
++                | "crossed-scalar-opposites.ecore"
+         );
+         let model = DefinitionSource::new(
+             "memory:rule-scoped-opaque.ecore",
+@@ -12382,6 +12439,12 @@
+                 "nested-applied-list.ecore" => include_str!(
+                     "../../../fixtures/xtext/opaque-datatype-text/nested-applied-list.ecore"
+                 ),
++                "crossed-scalar.ecore" => include_str!(
++                    "../../../fixtures/xtext/opaque-datatype-text/crossed-scalar.ecore"
++                ),
++                "crossed-scalar-opposites.ecore" => include_str!(
++                    "../../../fixtures/xtext/opaque-datatype-text/crossed-scalar-opposites.ecore"
++                ),
+                 "closed-parents.ecore" => include_str!(
+                     "../../../fixtures/xtext/opaque-datatype-text/closed-parents.ecore"
+                 ),

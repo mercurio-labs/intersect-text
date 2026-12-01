@@ -1,0 +1,573 @@
+[
+  {
+    "grammar": "audit.LocalId.xtext",
+    "source": "grammar audit.LocalId\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'id' ':' name=ID;\nID returns ecore::EString: 'own';\n",
+    "cases": [
+      {
+        "text": "id:own",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "own",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "id:other",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character 't' expecting 'w'",
+            "utf16_start": 3,
+            "utf16_end": 5
+          },
+          {
+            "message": "no viable alternative at character 'h'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          },
+          {
+            "message": "no viable alternative at character 'e'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          },
+          {
+            "message": "no viable alternative at character 'r'",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.LocalScalars.xtext",
+    "source": "grammar audit.LocalScalars\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: ('id' ':' name=ID | 'quoted' ':' name=STRING | 'number' ':' name=INT);\nID returns ecore::EString: 'own';\nSTRING returns ecore::EString: QUOTED;\nterminal QUOTED: '\"' ('a'..'z')+ '\"';\nINT returns ecore::EString: '23';\n",
+    "cases": [
+      {
+        "text": "id:own",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "own",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "quoted:\"text\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "text",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "number:23",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')",
+            "utf16_start": 7,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "id:other",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character 't' expecting 'w'",
+            "utf16_start": 3,
+            "utf16_end": 5
+          },
+          {
+            "message": "no viable alternative at character 'h'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          },
+          {
+            "message": "no viable alternative at character 'e'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          },
+          {
+            "message": "no viable alternative at character 'r'",
+            "utf16_start": 7,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "quoted:\"hello\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "hello",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  },
+  {
+    "grammar": "audit.LocalObjectEntryId.xtext",
+    "source": "grammar audit.LocalObjectEntryId\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'model' ':' members+=ID;\nID returns k::Type: 'entity' ':' name='own';\n",
+    "cases": [
+      {
+        "text": "model:entity:own",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "own",
+              "isAbstract": false
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "model:entity:other",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character 't' expecting 'w'",
+            "utf16_start": 13,
+            "utf16_end": 15
+          },
+          {
+            "message": "no viable alternative at character 'h'",
+            "utf16_start": 15,
+            "utf16_end": 16
+          },
+          {
+            "message": "mismatched character 'r' expecting 'n'",
+            "utf16_start": 16,
+            "utf16_end": 18
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.LocalReferenceId.xtext",
+    "source": "grammar audit.LocalReferenceId\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: (members+=Type | members+=Feature)+;\nType returns k::Type: 'type' ':' name=ID;\nFeature returns k::Feature: 'ref' ':' target=[k::Type];\nID returns ecore::EString: 'own';\n",
+    "cases": [
+      {
+        "text": "type:ownref:own",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "own",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": {
+                "object": 1,
+                "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "type:ownref:other",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": [
+                {
+                  "object": 1,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type"
+                },
+                {
+                  "object": 2,
+                  "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature"
+                }
+              ]
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Type",
+            "values": {
+              "name": "own",
+              "isAbstract": false
+            }
+          },
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Feature",
+            "values": {
+              "name": null,
+              "target": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character 't' expecting 'w'",
+            "utf16_start": 12,
+            "utf16_end": 14
+          },
+          {
+            "message": "no viable alternative at character 'h'",
+            "utf16_start": 14,
+            "utf16_end": 15
+          },
+          {
+            "message": "no viable alternative at character 'e'",
+            "utf16_start": 15,
+            "utf16_end": 16
+          },
+          {
+            "message": "mismatched character '<EOF>' expecting 'e'",
+            "utf16_start": 16,
+            "utf16_end": 17
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.LocalInt.xtext",
+    "source": "grammar audit.LocalInt\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'number' ':' number=INT;\nINT returns ecore::EInt: '-'? DIGITS;\nterminal DIGITS: ('0'..'9')+;\n",
+    "cases": [
+      {
+        "text": "number:23",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "number": 23
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "number:-23",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "number": -23
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "number:2147483648",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "number": 0
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"2147483648\"",
+            "utf16_start": 7,
+            "utf16_end": 17
+          }
+        ]
+      }
+    ],
+    "metamodel": "local-int.ecore"
+  },
+  {
+    "grammar": "audit.GroupedLocalScalars.xtext",
+    "source": "grammar audit.GroupedLocalScalars\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: 'value' ':' name=(ID | STRING | INT);\nID returns ecore::EString: 'own';\nSTRING returns ecore::EString: QUOTED;\nterminal QUOTED: '\"' ('a'..'z')+ '\"';\nINT returns ecore::EString: '23';\n",
+    "cases": [
+      {
+        "text": "value:own",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "own",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "value:\"text\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "text",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "value:23",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": null,
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "class java.lang.Integer cannot be cast to class java.lang.String (java.lang.Integer and java.lang.String are in module java.base of loader 'bootstrap')",
+            "utf16_start": 6,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "value:other",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character 't' expecting 'w'",
+            "utf16_start": 6,
+            "utf16_end": 8
+          },
+          {
+            "message": "no viable alternative at character 'h'",
+            "utf16_start": 8,
+            "utf16_end": 9
+          },
+          {
+            "message": "no viable alternative at character 'e'",
+            "utf16_start": 9,
+            "utf16_end": 10
+          },
+          {
+            "message": "no viable alternative at character 'r'",
+            "utf16_start": 10,
+            "utf16_end": 11
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "grammar": "audit.GroupedMixedScalars.xtext",
+    "source": "grammar audit.GroupedMixedScalars with org.eclipse.xtext.common.Terminals\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: ('value' ':' | 'owned' ':' name='seed' ',') name=('raw' | ID | STRING | Tagged);\nTagged returns ecore::EString: '#' 'bare';\n",
+    "cases": [
+      {
+        "text": "value:raw",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "raw",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "value:^class",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "class",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "value:\"a\\n\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "a\n",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "value:#bare",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#bare",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "value:!",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '!'",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "owned:seed,!",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "seed",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '!'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "owned:seed,#",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "name": "#",
+              "members": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting 'bare'",
+            "utf16_start": 11,
+            "utf16_end": 12
+          }
+        ]
+      }
+    ]
+  }
+]

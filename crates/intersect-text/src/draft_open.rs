@@ -17,10 +17,21 @@ use intersect_model::core::storage::{
     DraftClassContract, DraftDisposition, DraftMemberDisposition,
 };
 
-/// A language's conversions of EString datatype rule spellings (Xtext value
-/// converters, such as KerML's `Name`, which unquotes `'=='`). `None` keeps the
-/// spelling as written.
+/// A language's conversions of datatype rule spellings. String conversion
+/// returns the original spelling when the provider yields `None`.
 pub trait StringRuleConversion {
+    /// Use lowercase UTF-16 lookahead for the selected document grammar.
+    /// Tokens and conversions continue to receive the original spelling.
+    fn lowercase_lexer_input(&self, _grammar: &grammar::Grammar) -> bool {
+        false
+    }
+
+    /// Whether this provider handles the selected declaration. Ordinary
+    /// document parsing keeps default conversion for unselected rules.
+    fn supports(&self, _grammar: &grammar::Grammar, _rule: &str) -> bool {
+        true
+    }
+
     fn convert(
         &self,
         grammar: &grammar::Grammar,
@@ -28,9 +39,58 @@ pub trait StringRuleConversion {
         spelling: &str,
         budget: &mut QueryBudget,
     ) -> StorageResult<Option<String>>;
+
+    /// Opt in to conversion of the selected enum datatype rule.
+    fn supports_enum_literal(&self, _grammar: &grammar::Grammar, _rule: &str) -> bool {
+        false
+    }
+
+    /// Select an exact imported enum literal by its name for a datatype parser
+    /// rule. Return `None` to use the enumeration's default lexical conversion.
+    fn enum_literal(
+        &self,
+        _grammar: &grammar::Grammar,
+        _rule: &str,
+        _spelling: &str,
+        _budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        Ok(None)
+    }
+
     /// The value of a terminal token (an Xtext terminal value converter).
     fn convert_terminal(&self, _terminal: &str, _text: &str) -> StorageResult<Option<String>> {
         Ok(None)
+    }
+
+    /// Preprocess a committed opaque datatype rule or terminal's spelling for
+    /// its exact datatype provider. The grammar retains the selected symbol's
+    /// source declaration. Return `None` to keep the spelling. Charge provider
+    /// work to the supplied budget. Storage validation belongs to the registry.
+    /// An explicitly assigned parser rule that matches no input receives an
+    /// empty spelling. Returning `None` keeps the normal empty-rule behavior,
+    /// and an error is reported at the zero-width call site.
+    fn nominal_rule_spelling(
+        &self,
+        _grammar: &grammar::Grammar,
+        _rule: &str,
+        _datatype: &DeclarationId,
+        _spelling: &str,
+        _budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        Ok(None)
+    }
+
+    /// The runtime-type variant also exposes the exact closed application of
+    /// a generic datatype. Its default uses declaration-scoped conversion.
+    fn nominal_spelling_for_type(
+        &self,
+        grammar: &grammar::Grammar,
+        rule: &str,
+        datatype: &ModelDatatype,
+        spelling: &str,
+        budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        self.nominal_rule_spelling(grammar, rule, datatype.declaration(), spelling, budget)
     }
 }
 
@@ -148,6 +208,11 @@ impl<C: DraftCapability> DraftCapability for OpenDraftCapability<'_, C> {
     const HAS_BOOLEAN_RULE_CONVERSIONS: bool = C::HAS_BOOLEAN_RULE_CONVERSIONS;
     // Spellings no converter claims keep their text (`Ok(None)`).
     const HAS_STRING_RULE_CONVERSIONS: bool = true;
+    fn has_string_rule_converter(&self, grammar: &grammar::Grammar, rule: &str) -> bool {
+        self.strings
+            .is_some_and(|strings| strings.supports(grammar, rule))
+            || self.inner.has_string_rule_converter(grammar, rule)
+    }
     fn has_delegated_assignments(&self) -> bool {
         self.inner.has_delegated_assignments()
     }
@@ -190,6 +255,7 @@ impl<C: DraftCapability> DraftCapability for OpenDraftCapability<'_, C> {
         budget: &mut QueryBudget,
     ) -> StorageResult<Option<String>> {
         if let Some(strings) = self.strings
+            && strings.supports(grammar, rule)
             && let Some(converted) = strings.convert(grammar, rule, spelling, budget)?
         {
             return Ok(Some(converted));
@@ -205,6 +271,40 @@ impl<C: DraftCapability> DraftCapability for OpenDraftCapability<'_, C> {
         match self.strings {
             Some(strings) => strings.convert_terminal(terminal, text),
             None => self.inner.convert_terminal(terminal, text),
+        }
+    }
+    fn nominal_rule_spelling(
+        &self,
+        grammar: &grammar::Grammar,
+        rule: &str,
+        datatype: &DeclarationId,
+        spelling: &str,
+        budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        match self.strings {
+            Some(strings) => {
+                strings.nominal_rule_spelling(grammar, rule, datatype, spelling, budget)
+            }
+            None => self
+                .inner
+                .nominal_rule_spelling(grammar, rule, datatype, spelling, budget),
+        }
+    }
+    fn nominal_spelling_for_type(
+        &self,
+        grammar: &grammar::Grammar,
+        rule: &str,
+        datatype: &ModelDatatype,
+        spelling: &str,
+        budget: &mut QueryBudget,
+    ) -> StorageResult<Option<String>> {
+        match self.strings {
+            Some(strings) => {
+                strings.nominal_spelling_for_type(grammar, rule, datatype, spelling, budget)
+            }
+            None => self
+                .inner
+                .nominal_spelling_for_type(grammar, rule, datatype, spelling, budget),
         }
     }
     fn original_sources(&self) -> &[SourceId] {

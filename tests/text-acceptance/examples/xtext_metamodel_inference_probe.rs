@@ -135,6 +135,13 @@ mod imported_parameters;
 fn frozen_ordinary_parameter_default_resources() {
     imported_parameters::default_resources();
 }
+#[cfg(test)]
+#[test]
+fn native_v82_ordinary_parameter_default_resources() {
+    imported_parameters::default_resources_with_profile(
+        intersect_text::grammar::Profile::NativeV82,
+    );
+}
 #[cfg_attr(not(test), unsafe(no_mangle))]
 pub extern "C" fn verify_xtext_imported_parameter_defaults() -> u32 {
     imported_parameters::default_resources();
@@ -154,6 +161,25 @@ mod named_entries;
 #[test]
 fn original_named_entry_contexts() {
     named_entries::original_named_matrix();
+}
+#[cfg(test)]
+#[test]
+fn native_v82_original_named_entry_contexts() {
+    named_entries::original_named_matrix_with_profile(intersect_text::grammar::Profile::NativeV82);
+}
+#[cfg(test)]
+#[test]
+fn native_v82_entries_outside_the_default_call_graph() {
+    named_entries::entries_outside_the_default_call_graph();
+}
+#[cfg_attr(not(test), unsafe(no_mangle))]
+pub extern "C" fn verify_xtext_native_v82_parameter_entries() -> u32 {
+    imported_parameters::default_resources_with_profile(
+        intersect_text::grammar::Profile::NativeV82,
+    );
+    named_entries::original_named_matrix_with_profile(intersect_text::grammar::Profile::NativeV82);
+    named_entries::entries_outside_the_default_call_graph();
+    3
 }
 #[cfg(test)]
 #[test]

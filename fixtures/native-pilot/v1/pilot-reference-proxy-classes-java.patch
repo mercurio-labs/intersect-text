@@ -1,0 +1,25 @@
+--- a/tools/pilot-oracle/PilotReferenceOracle.java
++++ b/tools/pilot-oracle/PilotReferenceOracle.java
+@@ -257,6 +257,22 @@
+                 observation.add("syntax", gson.toJsonTree(syntax));
+                 if (validate) observation.add("validationIssues", gson.toJsonTree(validationIssues));
+                 if (addresses != null) observation.add("referenceTargets", gson.toJsonTree(addresses.values));
++                var declaredReferences = new ArrayList<Map<String, Object>>();
++                for (EObject owner : ordered) {
++                    String ownerClass = owner.eClass().getName();
++                    for (String key : List.of("type", "subsettedFeature")) {
++                        if (!(owner.eClass().getEStructuralFeature(key) instanceof org.eclipse.emf.ecore.EReference ref)
++                            || ref.isMany() || ref.isDerived() || ref.isContainment()) continue;
++                        if (owner.eGet(ref, false) instanceof EObject target) {
++                            declaredReferences.add(Map.of(
++                                "ownerClass", ownerClass, "feature", key,
++                                "declaredTarget", ref.getEReferenceType().getName(),
++                                "observedClass", target.eClass().getName(), "proxy", target.eIsProxy(),
++                                "hasContainer", target.eContainer() != null));
++                        }
++                    }
++                }
++                observation.add("declaredReferences", gson.toJsonTree(declaredReferences));
+                 if (includeConstruction) {
+                     observation.add("construction", gson.toJsonTree(construction));
+                     var rawPaths = new IdentityHashMap<EObject, String>();

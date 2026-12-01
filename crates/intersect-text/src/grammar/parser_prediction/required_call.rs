@@ -1,5 +1,8 @@
 //! Transient qualification of one actual required object-call occurrence.
-use super::{CompletionGuard, Edge, ParserPrediction, analysis_charge};
+use super::{
+    CompletionGuard, CompletionVerification, ContinuationGuard, Edge, ParserPrediction,
+    analysis_charge,
+};
 
 impl ParserPrediction {
     pub(super) fn required_object_call_binding(
@@ -78,6 +81,36 @@ impl ParserPrediction {
         self.verify_required_full_exit(&scope, remaining)
     }
 
+    pub(in crate::grammar) fn verify_required_guarded_object_call(
+        &self,
+        path: &str,
+        callee: &str,
+        remaining: &mut usize,
+    ) -> Result<(), String> {
+        let (start, end) = self.required_object_call_binding(path, callee, remaining)?;
+        // The compiler has already bound the callee's greedy optional
+        // decisions to their source expressions. The call's own completion
+        // scope must still follow its actual return edge.
+        let verification = if self.ordered_guard_choices {
+            CompletionVerification::GuardedKeywordAlternatives
+        } else {
+            CompletionVerification::Legacy
+        };
+        let scope =
+            self.verify_completion_scope_with_verification(start, end, remaining, verification)?;
+        for bound in scope.decisions.values() {
+            analysis_charge(remaining)?;
+            if bound.decision.exit.is_some()
+                && let Some(entry) = bound.decision.entries.first()
+                && matches!(scope.guards.get(entry), Some(CompletionGuard::First(_)))
+                && self.states[*entry].continuation_guard == Some(ContinuationGuard::Leading)
+            {
+                return Ok(());
+            }
+        }
+        Err("Required nullable object call has no bound greedy optional decision".into())
+    }
+
     pub(super) fn verify_required_full_exit(
         &self,
         scope: &super::CompletionScope<'_>,
@@ -112,7 +145,11 @@ mod tests {
         }];
         states[1].edges = vec![Edge::Token(PredictionSymbol::Keyword("after".into()), 8)];
         states[2].edges = vec![Edge::Epsilon(3), Edge::Epsilon(4)];
-        states[3].edges = vec![Edge::Full { target: 5, stop: 6 }];
+        states[3].edges = vec![Edge::Full {
+            target: 5,
+            stop: 6,
+            scope: None,
+        }];
         states[4].edges = vec![Edge::Action(7)];
         states[5].edges = vec![Edge::Token(PredictionSymbol::Keyword("g".into()), 6)];
         states[6].edges = vec![Edge::Token(PredictionSymbol::Keyword(".".into()), 4)];
@@ -122,6 +159,7 @@ mod tests {
         ParserPrediction {
             call_depth: crate::grammar::DEFAULT_CALL_DEPTH as u16,
             allow_empty_choices: true,
+            ordered_guard_choices: false,
             states,
             rules: [("Target".into(), (2, 7)), ("Root".into(), (0, 8))].into(),
             decisions: [

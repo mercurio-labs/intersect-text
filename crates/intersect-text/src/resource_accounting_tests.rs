@@ -115,7 +115,7 @@ fn run<C: draft::ParseContext<FrozenStore>>(
     let result = storage::atomic(&mut store, |store| {
         storage::bind_schema(store, context.schema())?;
         store.configure_schema(context.schema())?;
-        let (pending, resources) = match shared {
+        let resources_result = match shared {
             Some(budget) => parse_resources_accounted(
                 context,
                 input,
@@ -144,7 +144,8 @@ fn run<C: draft::ParseContext<FrozenStore>>(
                 Some(&mut work),
             ),
         }?;
-        references = pending
+        references = resources_result
+            .pending
             .into_iter()
             .map(|p| {
                 json!({"owner":p.owner,"field":p.field,"spelling":p.spelling,
@@ -152,7 +153,11 @@ fn run<C: draft::ParseContext<FrozenStore>>(
                 "index":p.index,"active":p.active})
             })
             .collect();
-        parsed = resources.into_iter().map(str::to_owned).collect();
+        parsed = resources_result
+            .resources
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
         if !output.diagnostics.is_empty() {
             return Err("Authored control rejects parse diagnostics".into());
         }

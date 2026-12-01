@@ -1,0 +1,378 @@
+[
+  {
+    "grammar": "audit.EnumConversionRecovery.xtext",
+    "source": "grammar audit.EnumConversionRecovery with org.eclipse.xtext.common.Terminals\nimport \"urn:probe:unit-enum\" as p\nModel returns p::Model: {p::Model} ('first' first=ShadeValue | 'optional' first=EmptyValue) 'second' second=ShadeValue;\nShadeValue returns p::Shade: 'wire' | 'low' | ID | 'extra' 'mark';\nEmptyValue returns p::Shade: 'wire'?;\n",
+    "namespace": "urn:probe:unit-enum",
+    "metamodel": "alias-enum.ecore",
+    "cases": [
+      {
+        "text": "first wire second wire",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "first nope second wire",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'nope' is not a valid enumerator of 'Shade'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "first wire second nope",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'nope' is not a valid enumerator of 'Shade'",
+            "utf16_start": 18,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "first nope second another",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'nope' is not a valid enumerator of 'Shade'",
+            "utf16_start": 6,
+            "utf16_end": 10
+          },
+          {
+            "message": "The value 'another' is not a valid enumerator of 'Shade'",
+            "utf16_start": 18,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "first low second wire",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'low' is not a valid enumerator of 'Shade'",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "first extra /* gap */ mark second nope",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'extra mark' is not a valid enumerator of 'Shade'",
+            "utf16_start": 6,
+            "utf16_end": 26
+          },
+          {
+            "message": "The value 'nope' is not a valid enumerator of 'Shade'",
+            "utf16_start": 34,
+            "utf16_end": 38
+          }
+        ]
+      },
+      {
+        "text": "first ^missing second wire",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value '^missing' is not a valid enumerator of 'Shade'",
+            "utf16_start": 6,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "first no second extra mark",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'no' is not a valid enumerator of 'Shade'",
+            "utf16_start": 6,
+            "utf16_end": 8
+          },
+          {
+            "message": "The value 'extra mark' is not a valid enumerator of 'Shade'",
+            "utf16_start": 16,
+            "utf16_end": 26
+          }
+        ]
+      },
+      {
+        "text": "optional second wire",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'null' is not a valid enumerator of 'Shade'",
+            "utf16_start": 8,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "optional wire second wire",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "optional second nope",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'null' is not a valid enumerator of 'Shade'",
+            "utf16_start": 8,
+            "utf16_end": 8
+          },
+          {
+            "message": "The value 'nope' is not a valid enumerator of 'Shade'",
+            "utf16_start": 16,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "first LOW second wire",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "LOW",
+                "literal": "LOW",
+                "value": 1
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "first wire second ",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:probe:unit-enum#//Model",
+            "values": {
+              "first": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              },
+              "second": {
+                "name": "HIGH",
+                "literal": "wire",
+                "value": 0
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "The value 'null' is not a valid enumerator of 'Shade'",
+            "utf16_start": 17,
+            "utf16_end": 17
+          }
+        ]
+      }
+    ],
+    "compare_syntax_messages": true,
+    "replay_retained_sources": true
+  }
+]

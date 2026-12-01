@@ -1,0 +1,1486 @@
+[
+  {
+    "grammar": "audit.ExactScalarForms.xtext",
+    "metamodel": "exact-scalars.ecore",
+    "exact_scalar_projection": true,
+    "source": "grammar audit.ExactScalarForms\nimport \"urn:intersect:xtext:mini-kerml:terminal-spellings:1\" as k\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\nModel returns k::Model: {k::Model} ('integer|' integer=BigInteger | 'decimal|' decimal=BigDecimal | 'bytes|' bytes=Bytes | 'date|' date=Date);\nBigInteger returns ecore::EBigInteger: SPELLING;\nBigDecimal returns ecore::EBigDecimal: SPELLING;\nBytes returns ecore::EByteArray: SPELLING;\nDate returns ecore::EDate: SPELLING;\nterminal SPELLING: !('|')+;\n",
+    "cases": [
+      {
+        "text": "integer|123456789012345678901234567890",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": {
+                "kind": "bigint",
+                "value": "123456789012345678901234567890"
+              },
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "integer|-٠١٢٣",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": {
+                "kind": "bigint",
+                "value": "-123"
+              },
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "integer|+0000",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": {
+                "kind": "bigint",
+                "value": "0"
+              },
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "integer| 7",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \" 7\"",
+            "utf16_start": 8,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "integer|6_0",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"6_0\"",
+            "utf16_start": 8,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "integer|𝟕",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"𝟕\"",
+            "utf16_start": 8,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "integer|１２３",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": {
+                "kind": "bigint",
+                "value": "123"
+              },
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "integer|0x10",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "For input string: \"x10\"",
+            "utf16_start": 8,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "decimal|0.00",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "0",
+                "scale": 2
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|-٠١.٢٠e+٢",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "-120",
+                "scale": 0
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|1.2300E+7",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "12300",
+                "scale": -3
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|+123.",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "123",
+                "scale": 0
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|.5",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "5",
+                "scale": 1
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|123e-2147483648",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Exponent overflow.",
+            "utf16_start": 8,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "decimal|123e+2147483648",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "123",
+                "scale": -2147483648
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|1.0e2147483647",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "10",
+                "scale": -2147483646
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|1.0e-2147483647",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Exponent overflow.",
+            "utf16_start": 8,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "decimal| 1.2",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Character   is neither a decimal digit number, decimal point, nor \"e\" notation exponential mark.",
+            "utf16_start": 8,
+            "utf16_end": 12
+          }
+        ]
+      },
+      {
+        "text": "decimal|1e００３",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "1",
+                "scale": -3
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|1.2.3",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Character array contains more than one decimal point.",
+            "utf16_start": 8,
+            "utf16_end": 13
+          }
+        ]
+      },
+      {
+        "text": "decimal|1e",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Error converting string to value",
+            "utf16_start": 8,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "decimal|123e+2147483649",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Exponent overflow.",
+            "utf16_start": 8,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "decimal|1.0e2147483648",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "10",
+                "scale": -2147483647
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|1.0e2147483649",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "10",
+                "scale": -2147483648
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|1.0e2147483650",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Exponent overflow.",
+            "utf16_start": 8,
+            "utf16_end": 22
+          }
+        ]
+      },
+      {
+        "text": "decimal|123e0000000000002147483648",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "123",
+                "scale": -2147483648
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|123e-2147483647",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "123",
+                "scale": 2147483647
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|123456789012345678901e+2147483648",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": {
+                "kind": "decimal",
+                "coefficient": "123456789012345678901",
+                "scale": -2147483648
+              },
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "decimal|123e+9223372036854775807",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Too many nonzero exponent digits.",
+            "utf16_start": 8,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "bytes|ab",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": {
+                "kind": "bytes",
+                "hex": "AB"
+              },
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "bytes|ABCDE",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": {
+                "kind": "bytes",
+                "hex": "ABCD0E"
+              },
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "bytes|f",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": {
+                "kind": "bytes",
+                "hex": "0F"
+              },
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "bytes|1aB",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": {
+                "kind": "bytes",
+                "hex": "1A0B"
+              },
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "bytes| 0A",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 6,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "bytes|AA BB",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 6,
+            "utf16_end": 11
+          }
+        ]
+      },
+      {
+        "text": "bytes|0xAB",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 6,
+            "utf16_end": 10
+          }
+        ]
+      },
+      {
+        "text": "bytes|１２",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 6,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "bytes|Ｆｆ",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 6,
+            "utf16_end": 8
+          }
+        ]
+      },
+      {
+        "text": "bytes|0000",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": {
+                "kind": "bytes",
+                "hex": "0000"
+              },
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "bytes|G",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 6,
+            "utf16_end": 7
+          }
+        ]
+      },
+      {
+        "text": "date|1970-01-01",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "0"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.000+0000",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "0"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-1-1T00:00:00.123+0130",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "-5399877"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123GMT+01:30",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "-5399877"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123Z",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123+01:30",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-02junk",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "86400000"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|2024-02-30T12:03",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "1709294580000"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1582-10-10",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "-12218860800000"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.٧٥٠+0000",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "750"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|what",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "java.text.ParseException: Unparseable date: \"what\"",
+            "utf16_start": 5,
+            "utf16_end": 9
+          }
+        ]
+      },
+      {
+        "text": "date|2000-01-01T00:00:00.123GMT",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "946684800123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123UTC",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123CET",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "-3599877"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123+0000tail",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00+0100",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "0"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123 +0100",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "-3599877"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123\t-0130",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "5400123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123 \t+0530",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "-19799877"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123  +0000",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123\t+0100tail",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "-3599877"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123\n+0100",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123\r+0100",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123 +0100",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123 +0100",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123 GMT+01:30",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123\tGMT-01:30",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123GMT +01:30",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123GMT\t+01:30",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123 +01:30",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123 +2400",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123 +010",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123 + 0100",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "date|1970-01-01T00:00:00.123 +01 00",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:intersect:xtext:mini-kerml:terminal-spellings:1#//Model",
+            "values": {
+              "integer": null,
+              "decimal": null,
+              "bytes": null,
+              "date": {
+                "kind": "date",
+                "milliseconds": "123"
+              }
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ]
+  }
+]

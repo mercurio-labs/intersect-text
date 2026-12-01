@@ -1,0 +1,11 @@
+grammar audit.MemberSuffix with org.eclipse.xtext.common.Terminals
+generate members "urn:member-suffix"
+
+Root: values+=Expression+;
+Expression: Member;
+Member returns Expression:
+    Name
+    (=>({Assignment.receiver=current} ('.'|static?='::') name=ID '=') value=Expression
+    | =>({Invocation.receiver=current} ('.'|safe?='?.'|static?='::')) name=ID (called?='(' ')')?
+    )*;
+Name returns Expression: {Name} name=ID;

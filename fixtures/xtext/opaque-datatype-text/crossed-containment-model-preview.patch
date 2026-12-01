@@ -1,0 +1,244 @@
+--- a/crates/intersect-model/src/core/storage/construction_shapes.rs
++++ b/crates/intersect-model/src/core/storage/construction_shapes.rs
+@@ -9,6 +9,12 @@
+     fn repeated_reference(&self, _: &str, _: &str, _: usize, _: &str) -> bool {
+         false
+     }
++    fn has_containment_views(&self) -> bool {
++        false
++    }
++    fn containment_view(&self, _: &str, _: &str, _: usize, _: &str) -> Option<&str> {
++        None
++    }
+     fn absent(
+         &mut self,
+         element: ObjectView<'_>,
+@@ -23,6 +29,7 @@
+ #[derive(Default)]
+ pub struct ResolvedReferenceOccurrences {
+     slots: BTreeMap<String, BTreeMap<String, BTreeMap<usize, String>>>,
++    containment_views: BTreeMap<(String, String, usize), (String, String)>,
+ }
+ 
+ impl ResolvedReferenceOccurrences {
+@@ -36,9 +43,23 @@
+     }
+ 
+     pub fn is_empty(&self) -> bool {
+-        self.slots.is_empty()
++        self.slots.is_empty() && self.containment_views.is_empty()
+     }
+ 
++    /// Record the class projection used for one source-authored containment write.
++    /// Validation independently checks that both views share a declaration.
++    pub fn record_containment_view(
++        &mut self,
++        owner: String,
++        feature: String,
++        index: usize,
++        target: String,
++        raw: String,
++    ) {
++        self.containment_views
++            .insert((owner, feature, index), (target, raw));
++    }
++
+     pub(crate) fn matches(&self, owner: &str, feature: &str, index: usize, target: &str) -> bool {
+         self.slots
+             .get(owner)
+@@ -55,6 +76,22 @@
+         self.matches(owner, feature, index, target)
+     }
+ 
++    fn has_containment_views(&self) -> bool {
++        !self.containment_views.is_empty()
++    }
++    fn containment_view(
++        &self,
++        owner: &str,
++        name: &str,
++        index: usize,
++        target: &str,
++    ) -> Option<&str> {
++        self.containment_views
++            .get(&(owner.into(), name.into(), index))
++            .filter(|(recorded, _)| recorded == target)
++            .map(|(_, raw)| raw.as_str())
++    }
++
+     fn absent(
+         &mut self,
+         _: ObjectView<'_>,
+--- a/crates/intersect-model/src/core/storage/structural_preparation.rs
++++ b/crates/intersect-model/src/core/storage/structural_preparation.rs
+@@ -525,19 +525,21 @@
+             && self.references == DraftReferencePolicy::Resolved
+             && matches!(self.stage, Stage::Start)
+             && self.features.is_empty()
++            && !shapes.has_containment_views()
+             && store.may_accept_structure()
+             && Self::accepted(store, schema)
+         {
+             return Ok(self.owners);
+         }
+         let mut completed = CompletedReferences::default();
++        let reuse_references = self.synchronous && !shapes.has_containment_views();
+         while !self.advance_cached(
+             store,
+             schema,
+             conversions,
+             scoped,
+             shapes,
+-            self.synchronous.then_some(&mut completed),
++            reuse_references.then_some(&mut completed),
+         )? {}
+         self.finish()
+     }
+@@ -1532,14 +1534,35 @@
+                             preparation = Some(reused);
+                             return Ok(());
+                         }
+-                        let source = if self.synchronous {
++                        let raw_view = field.containment.then(|| {
++                            shapes.containment_view(element.id(), name, self.atom, id)
++                        }).flatten();
++                        let source = if self.synchronous || raw_view.is_some() {
+                             prepared_fields.selected_reference(element.class(), name, field, schema, observation)?
+                         } else {
+                             None
+                         };
++                        let mut projected = None;
++                        if let Some(raw) = raw_view {
++                            use intersect_model::definitions::generic_types::Type;
++                            let source = source.as_ref().ok_or("Missing containment source declaration")?;
++                            let original = schema.instantiations.get(&source.declared.target).map(|ty| ty.expression());
++                            let alternate = schema.instantiations.get(raw).map(|ty| ty.expression());
++                            match (original, alternate) {
++                                (
++                                    Some(Type::Classifier { declaration, arguments, raw: false }),
++                                    Some(Type::Classifier { declaration: erased, raw: true, .. }),
++                                ) if declaration == erased && !arguments.is_empty() && schema.classes.contains_key(raw) => {
++                                    let mut field = source.declared.clone();
++                                    field.target = raw.into();
++                                    projected = Some(field);
++                                }
++                                _ => return Err("Containment class view does not match the declared reference".into()),
++                            }
++                        }
+                         preparation = Some(match source {
+                             Some(source) => intersect_model::definitions::schema::ReferenceConformancePreparation::from_selected_source_observed(
+-                                element.class(), name, target_class, source.owner, source.declared, observation,
++                                element.class(), name, target_class, source.owner, projected.as_ref().unwrap_or(source.declared), observation,
+                             ),
+                             None => intersect_model::definitions::schema::ReferenceConformancePreparation::new_observed(
+                                 element.class(), name, target_class, observation,
+--- a/crates/intersect-model/src/definitions/compiler_validation.rs
++++ b/crates/intersect-model/src/definitions/compiler_validation.rs
+@@ -130,6 +130,20 @@
+         Ok(self.holder.into_owner())
+     }
+ }
++/// Both specialized owners expose a projection of one authored member.
++fn same_opposite_declaration(schema: &Schema, left: &str, right: &str, name: &str) -> bool {
++    use crate::definitions::generic_types::Type;
++    let application = |key: &str| match schema.instantiations.get(key)?.expression() {
++        Type::Classifier { declaration, .. } => Some(declaration),
++        _ => None,
++    };
++    let member = |key: &str| schema.classes.get(key)?.feature_declarations.get(name);
++    application(left)
++        .zip(application(right))
++        .is_some_and(|(a, b)| a == b)
++        && member(left).zip(member(right)).is_some_and(|(a, b)| a == b)
++}
++
+ impl<'schema> LoweredSchemaValidation<'schema> {
+     pub(super) fn new_with_completed_inputs(
+         root: &Xml,
+@@ -599,14 +613,26 @@
+                     .map_err(|message| node.error(message))?
+                     .owner(self.field)
+                     .ok_or_else(|| node.error("Missing effective feature owner"))?;
+-                if !other.reference
+-                    || other.opposite.as_deref()
+-                        != Some(
+-                            observation
+-                                .formatted(&format_args!("{declaration}/{}", feature.name), source)?
+-                                .as_str(),
+-                        )
+-                {
++                let expected = observation
++                    .formatted(&format_args!("{declaration}/{}", feature.name), source)?;
++                let reciprocal = other.opposite.as_deref();
++                let same_member = if reciprocal == Some(expected.as_str()) {
++                    true
++                } else {
++                    observation.work(1, source)?;
++                    reciprocal
++                        .and_then(|value| value.split_once('/'))
++                        .is_some_and(|(back_owner, back_name)| {
++                            back_name == feature.name
++                                && same_opposite_declaration(
++                                    schema,
++                                    declaration,
++                                    back_owner,
++                                    back_name,
++                                )
++                        })
++                };
++                if !other.reference || !same_member {
+                     return Err(node.error(self.inconsistent()));
+                 }
+                 self.conformance = Some(observation.preparation(source, |context| {
+@@ -633,13 +659,13 @@
+                     .as_ref()
+                     .and_then(|fields| fields.get(other))
+                     .ok_or_else(|| node.error("Unknown opposite"))?;
+-                let declaration = self
+-                    .fields()
+-                    .map_err(|message| node.error(message))?
+-                    .owner(self.field)
+-                    .ok_or_else(|| node.error("Missing effective feature owner"))?;
++                let (back_owner, _) = other
++                    .opposite
++                    .as_deref()
++                    .and_then(|value| value.split_once('/'))
++                    .ok_or_else(|| node.error("Missing reciprocal declaration"))?;
+                 self.conformance = Some(observation.preparation(source, |context| {
+-                    ConformancePreparation::new_observed(declaration, &other.target, context)
++                    ConformancePreparation::new_observed(back_owner, &other.target, context)
+                 })?);
+                 self.stage = Stage::OwnerConformance;
+             }
+--- a/crates/intersect-model/src/definitions/materialization.rs
++++ b/crates/intersect-model/src/definitions/materialization.rs
+@@ -3061,10 +3061,11 @@
+                     self.validated = true;
+                 }
+             } else {
+-                let schema = self
++                let mut schema = self
+                     .lowered
+                     .take()
+                     .ok_or_else(|| self.root.error("Missing lowered schema"))?;
++                schema.instantiations = std::mem::take(&mut self.instantiations);
+                 self.validation = Some(Box::new(FrozenLoweredSchema::begin(
+                     schema,
+                     &self.root,
+@@ -3094,7 +3095,7 @@
+         root,
+         inventory,
+         selections,
+-        instantiations,
++        instantiations: _,
+         raw_reference_bounds,
+         runtime_warnings,
+         operation_templates,
+@@ -3151,7 +3152,6 @@
+         .map_err(|e| root.error(e.message))?;
+     }
+     schema.declarations = std::mem::take(&mut state.declarations);
+-    schema.instantiations = instantiations;
+     schema.raw_reference_bounds = raw_reference_bounds;
+     schema.runtime_feature_domains = runtime_feature_domains;
+     schema.runtime_warnings = runtime_warnings;

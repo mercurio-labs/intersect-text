@@ -1,0 +1,2196 @@
+[
+  {
+    "grammar": "org.openhab.core.model.thing.Thing.xtext",
+    "first_parser_rule": true,
+    "inference": true,
+    "namespace": "https://openhab.org/model/Thing",
+    "decimal_projection": true,
+    "java_object_projection": true,
+    "source": "grammar org.openhab.core.model.thing.Thing \n\n// disabled due to conflicts between the custom ID rule and the common INT rule\n// with org.eclipse.xtext.common.Terminals\n\nhidden(WS, ML_COMMENT, SL_COMMENT)\n\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\ngenerate thing \"https://openhab.org/model/Thing\"\n\nThingModel:\n\tthings+=(ModelThing|ModelBridge)*;\n\n// we add this rule in order to have a common superclass for types having properties\nModelPropertyContainer:\n\tModelThing | ModelBridge | ModelChannel\n;\n\nModelBridge returns ModelThing: \n\t{ModelBridge}\n\tbridge?='Bridge' (id=UID | thingTypeId=UID_SEGMENT thingId=UID_SEGMENT)\n    (label=STRING)?\n    ('@' location=STRING)?\n\t('['\n\t\tproperties+=ModelProperty? (',' properties+=ModelProperty)*\n\t']')?\n\t('{'\n\t\t('Things:')?\n\t\tthings+=(ModelThing|ModelBridge)*\n\t\t('Channels:')?\t\t\t\n\t\tchannels+=ModelChannel*   \n\t\t\n\t'}')?\n;\n\nModelThing:\n\t('Thing')? (id=UID | thingTypeId=UID_SEGMENT thingId=UID_SEGMENT)\n\t(label=STRING)?\n\t('(' bridgeUID = UID ')')?\n\t('@' location=STRING)?\n\t('['\n\t\tproperties+=ModelProperty? (',' properties+=ModelProperty)*\n\t']')?\n\t('{'\n\t\t('Channels:')?\n\t\tchannels+=ModelChannel*\n\t'}')?\n;\n\nModelChannel:\n\t(((channelKind= ('State' | 'Trigger'))? type=ModelItemType) | 'Type' channelType=UID_SEGMENT) ':' id=CHANNEL_ID\n    (label=STRING)?\n\t('['\n\t\tproperties+=ModelProperty? (',' properties+=ModelProperty)*\n\t']')?\n;\n\nModelItemType :\n\tBaseModelItemType | 'Number:' ID\n;\n\nBaseModelItemType :\n\t'Switch' | 'Rollershutter' | 'Number' | 'String' | 'Dimmer' | 'Contact' | 'DateTime' | 'Color' | 'Player' | 'Location' | 'Call' | 'Image'\n;\n\nModelProperty:\n\tkey=ID '=' value+=ValueType (',' value+=ValueType)*\n;\n\nCHANNEL_ID:\n    UID_SEGMENT ('#' UID_SEGMENT)?\n;\n\nUID:\n\tUID_SEGMENT ':' UID_SEGMENT ':' UID_SEGMENT (=> ':' UID_SEGMENT)*\n;\n\nUID_SEGMENT :\n\tID\n;\n\n\nValueType returns ecore::EJavaObject:\n\tSTRING | NUMBER | BOOLEAN\n;\n\nBOOLEAN returns ecore::EBoolean: \n\t'true' | 'false'\n;\n\nNUMBER returns ecore::EBigDecimal:\n\t('-')? ID ('.' ID )?\n;\n\nterminal ID: '^'?('a'..'z'|'A'..'Z'|'_'|'0'..'9') ('a'..'z'|'A'..'Z'|'_'|'-'|'0'..'9')*;\n\n// INT is disabled due to conflicts with the custom ID rule\n// terminal INT: '0'..'9';\n\nterminal STRING\t: \n\t\t\t'\"' ( '\\\\' ('b'|'t'|'n'|'f'|'r'|'u'|'\"'|\"'\"|'\\\\') | !('\\\\'|'\"') )* '\"' |\n\t\t\t\"'\" ( '\\\\' ('b'|'t'|'n'|'f'|'r'|'u'|'\"'|\"'\"|'\\\\') | !('\\\\'|\"'\") )* \"'\"\n\t\t; \nterminal ML_COMMENT\t: '/*' -> '*/';\nterminal SL_COMMENT \t: '//' !('\\n'|'\\r')* ('\\r'? '\\n')?;\n\nterminal WS\t\t\t: (' '|'\\t'|'\\r'|'\\n')+;\n\nterminal ANY_OTHER: .;",
+    "cases": [
+      {
+        "text": "",
+        "accepted": false,
+        "model": null,
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:device:one",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "demo:device:one \"Office\" @ \"Floor 2\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": "Office",
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": "Floor 2",
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:device:one (demo:bridge:floor) \"Device\"",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": "demo:bridge:floor",
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input '\"Device\"' expecting EOF",
+            "utf16_start": 42,
+            "utf16_end": 50
+          }
+        ]
+      },
+      {
+        "text": "Bridge demo:bridge:floor \"Bridge\" { Things: Thing sensor kitchen \"Kitchen\" Channels: State Switch: power \"Power\" }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelBridge"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelBridge",
+            "values": {
+              "id": "demo:bridge:floor",
+              "label": "Bridge",
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelChannel"
+                }
+              ],
+              "bridge": true,
+              "things": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelChannel",
+            "values": {
+              "id": "power",
+              "label": "Power",
+              "properties": [],
+              "channelKind": "State",
+              "type": "Switch",
+              "channelType": null
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": null,
+              "label": "Kitchen",
+              "properties": [],
+              "thingTypeId": "sensor",
+              "thingId": "kitchen",
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:device:one { Channels: Trigger String: event#motion }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelChannel"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelChannel",
+            "values": {
+              "id": "event#motion",
+              "label": null,
+              "properties": [],
+              "channelKind": "Trigger",
+              "type": "String",
+              "channelType": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:device:one [ name=\"Kitchen\", enabled=true, threshold=-12.50 ]",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelProperty"
+                },
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Thing#//ModelProperty"
+                },
+                {
+                  "object": 4,
+                  "class": "https://openhab.org/model/Thing#//ModelProperty"
+                }
+              ],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelProperty",
+            "values": {
+              "key": "name",
+              "value": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelProperty",
+            "values": {
+              "key": "enabled",
+              "value": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelProperty",
+            "values": {
+              "key": "threshold",
+              "value": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 29,
+            "utf16_end": 38
+          },
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 48,
+            "utf16_end": 52
+          },
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 64,
+            "utf16_end": 70
+          }
+        ]
+      },
+      {
+        "text": "Thing demo:device:one [ samples=1, 2, 3 ]",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelProperty"
+                }
+              ],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelProperty",
+            "values": {
+              "key": "samples",
+              "value": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "java.io.EOFException",
+            "utf16_start": 32,
+            "utf16_end": 33
+          },
+          {
+            "message": "java.io.EOFException",
+            "utf16_start": 35,
+            "utf16_end": 36
+          },
+          {
+            "message": "java.io.EOFException",
+            "utf16_start": 38,
+            "utf16_end": 39
+          }
+        ]
+      },
+      {
+        "text": "Thing demo:device:one [ property=ACED000574000178 ]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelProperty"
+                }
+              ],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelProperty",
+            "values": {
+              "key": "property",
+              "value": [
+                {
+                  "value": "x",
+                  "instance_class": "java.lang.String",
+                  "lexical": "ACED000574000178"
+                }
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:device:one [ name=\"unterminated ]",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelProperty"
+                }
+              ],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelProperty",
+            "values": {
+              "key": "name",
+              "value": [
+                null
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting '\"'",
+            "utf16_start": 29,
+            "utf16_end": 44
+          }
+        ]
+      },
+      {
+        "text": "Thing demo:device:one { Type switch: power }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelChannel"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelChannel",
+            "values": {
+              "id": "power",
+              "label": null,
+              "properties": [],
+              "channelKind": null,
+              "type": null,
+              "channelType": "switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:one",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:one",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting ':'",
+            "utf16_start": 11,
+            "utf16_end": 14
+          }
+        ]
+      },
+      {
+        "text": "Thing demo:device:one:sub:unit \"Extended UID\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one:sub:unit",
+              "label": "Extended UID",
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:device:one : sub",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one : sub",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:device:one /* gap */ : /* second gap */ tail",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one : tail",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:device:one: Channel label",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one: Channel",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'label'",
+            "utf16_start": 31,
+            "utf16_end": 36
+          }
+        ]
+      },
+      {
+        "text": "Thing demo:device:one :",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one :",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 22,
+            "utf16_end": 23
+          }
+        ]
+      },
+      {
+        "text": "Thing demo:device:one : { Channels: State Switch: power }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one :",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelChannel"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelChannel",
+            "values": {
+              "id": "power",
+              "label": null,
+              "properties": [],
+              "channelKind": "State",
+              "type": "Switch",
+              "channelType": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at '{'",
+            "utf16_start": 24,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "Thing demo:device:one { Channels: Type dimmer: level#main }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelChannel"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelChannel",
+            "values": {
+              "id": "level#main",
+              "label": null,
+              "properties": [],
+              "channelKind": null,
+              "type": null,
+              "channelType": "dimmer"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:device:one { Channels: Type dimmer: level# }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelChannel"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelChannel",
+            "values": {
+              "id": "level#",
+              "label": null,
+              "properties": [],
+              "channelKind": null,
+              "type": null,
+              "channelType": "dimmer"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at '}'",
+            "utf16_start": 54,
+            "utf16_end": 55
+          }
+        ]
+      },
+      {
+        "text": "Thing demo:device:one { Channels: Number:Temperature: heat }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelChannel"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelChannel",
+            "values": {
+              "id": "heat",
+              "label": null,
+              "properties": [],
+              "channelKind": null,
+              "type": "Number:Temperature",
+              "channelType": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Bridge demo:bridge:floor { Channels: State Switch: switch Another device }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelBridge"
+                },
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelBridge",
+            "values": {
+              "id": "demo:bridge:floor",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelChannel"
+                }
+              ],
+              "bridge": true,
+              "things": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelChannel",
+            "values": {
+              "id": "switch",
+              "label": null,
+              "properties": [],
+              "channelKind": "State",
+              "type": "Switch",
+              "channelType": null
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": null,
+              "label": null,
+              "properties": [],
+              "thingTypeId": "Another",
+              "thingId": "device",
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing '}' at 'Another'",
+            "utf16_start": 58,
+            "utf16_end": 65
+          },
+          {
+            "message": "extraneous input '}' expecting EOF",
+            "utf16_start": 73,
+            "utf16_end": 74
+          }
+        ]
+      },
+      {
+        "text": "Bridge demo:bridge:floor { Things: Thing sensor kitchen Channels: Trigger String: motion }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelBridge"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelBridge",
+            "values": {
+              "id": "demo:bridge:floor",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": null,
+              "channels": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Thing#//ModelChannel"
+                }
+              ],
+              "bridge": true,
+              "things": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelChannel",
+            "values": {
+              "id": "motion",
+              "label": null,
+              "properties": [],
+              "channelKind": "Trigger",
+              "type": "String",
+              "channelType": null
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": null,
+              "label": null,
+              "properties": [],
+              "thingTypeId": "sensor",
+              "thingId": "kitchen",
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing ^Thing ^Bridge",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": null,
+              "label": null,
+              "properties": [],
+              "thingTypeId": "^Thing",
+              "thingId": "^Bridge",
+              "bridgeUID": null,
+              "location": null,
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Thing demo:device:one @ \"ends with comment\" /* EOF */",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Thing#//ThingModel",
+            "values": {
+              "things": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Thing#//ModelThing"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Thing#//ModelThing",
+            "values": {
+              "id": "demo:device:one",
+              "label": null,
+              "properties": [],
+              "thingTypeId": null,
+              "thingId": null,
+              "bridgeUID": null,
+              "location": "ends with comment",
+              "channels": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "grammar_validation_clean": true
+  },
+  {
+    "grammar": "org.openhab.core.model.Items.xtext",
+    "first_parser_rule": true,
+    "inference": true,
+    "namespace": "https://openhab.org/model/Items",
+    "decimal_projection": true,
+    "java_object_projection": true,
+    "source": "grammar org.openhab.core.model.Items\n\n// disabled due to conflicts between the custom ID rule and the common INT rule\n// with org.eclipse.xtext.common.Terminals\n\nhidden(WS, ML_COMMENT, SL_COMMENT)\n\nimport \"http://www.eclipse.org/emf/2002/Ecore\" as ecore\n\ngenerate items \"https://openhab.org/model/Items\"\n\nItemModel:\n\t{ItemModel} (items+=ModelItem)*\n;\n\nModelItem:\n\t(ModelNormalItem | ModelGroupItem) name=ID\n\t(label=STRING)?\n\t('<' icon=Icon '>')?\n\t('(' groups+=ID (',' groups+=ID)* ')')? \n\t('[' tags+=(ID|STRING) (',' tags+=(ID|STRING))* ']')?\n\t('{' bindings+=ModelBinding (',' bindings+=ModelBinding)* '}')? \n;\n\nModelGroupItem:\n\t{ModelGroupItem} 'Group' (':' type=ModelItemType ( ':' function=ModelGroupFunction ('(' args+=(ID|STRING) (',' args+=(ID|STRING))* ')')?)?)?\n;\n\nenum ModelGroupFunction:\n\tEQUALITY='EQUALITY' | AND='AND' | OR='OR' | NAND='NAND' | NOR='NOR' | XOR='XOR' | AVG='AVG' | MEDIAN='MEDIAN' | SUM='SUM' | MAX='MAX' | MIN='MIN' | COUNT='COUNT' | LATEST='LATEST' | EARLIEST='EARLIEST'\n;\n\nModelNormalItem:\n\ttype=ModelItemType\n;\n\nModelItemType:\n\tBaseModelItemType | ('Number' (':' ID)?)\n;\nBaseModelItemType:\n\t'Switch' | 'Rollershutter' | 'String' | 'Dimmer' | 'Contact' | 'DateTime' | 'Color' | 'Player' | 'Location' | 'Call' | 'Image'\n;\n\nModelBinding:\n    type=ID '=' configuration=STRING\n    ('['\n        properties+=ModelProperty? (',' properties+=ModelProperty)*\n    ']')?\n;\n\nModelProperty:\n    key=ID '=' value+=ValueType (',' value+=ValueType)*\n;\n\nValueType returns ecore::EJavaObject:\n    STRING | NUMBER | BOOLEAN\n;\n\nBOOLEAN returns ecore::EBoolean: \n    'true' | 'false'\n;\n\nNUMBER returns ecore::EBigDecimal:\n    ('-')? ID ('.' ID )?\n;\n\nIcon:\n\t(ID ':' (ID ':')?)? ID\n;\n\nterminal ID: '^'?('a'..'z'|'A'..'Z'|'_'|'0'..'9') ('a'..'z'|'A'..'Z'|'_'|'-'|'0'..'9')*;\n\nterminal STRING:\n\t\t\t'\"' ( '\\\\' ('b'|'t'|'n'|'f'|'r'|'u'|'\"'|\"'\"|'\\\\') | !('\\\\'|'\"') )* '\"' |\n\t\t\t\"'\" ( '\\\\' ('b'|'t'|'n'|'f'|'r'|'u'|'\"'|\"'\"|'\\\\') | !('\\\\'|\"'\") )* \"'\"\n;\n\nterminal ML_COMMENT: '/*' -> '*/';\n\nterminal SL_COMMENT: '//' !('\\n'|'\\r')* ('\\r'? '\\n')?;\n\nterminal WS: (' '|'\\t'|'\\r'|'\\n')+;\n\nterminal ANY_OTHER: .;\n",
+    "cases": [
+      {
+        "text": "",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Switch Lamp",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Lamp",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Number:Temperature Heat \"Room [%.1f °C]\" <temperature> (Room) [\"Measurement\", Temperature]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Heat",
+              "label": "Room [%.1f °C]",
+              "icon": "temperature",
+              "groups": [
+                "Room"
+              ],
+              "tags": [
+                "Measurement",
+                "Temperature"
+              ],
+              "bindings": [],
+              "type": "Number:Temperature"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Group:Switch:OR(ON, OFF) Lights \"Lights\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelGroupItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelGroupItem",
+            "values": {
+              "name": "Lights",
+              "label": "Lights",
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch",
+              "function": {
+                "name": "OR",
+                "literal": "OR",
+                "value": 2
+              },
+              "args": [
+                "ON",
+                "OFF"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "String 2Office \"Office\" <oh:office>",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "2Office",
+              "label": "Office",
+              "icon": "oh:office",
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "String"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Switch Pump { channel=\"demo:device:one:switch\" }",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Pump",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Items#//ModelBinding"
+                }
+              ],
+              "type": "Switch"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelBinding",
+            "values": {
+              "type": "channel",
+              "configuration": "demo:device:one:switch",
+              "properties": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Switch Pump { channel=\"demo:device:one:switch\" [ profile=\"demo\", priority=12, enabled=true ] }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Pump",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Items#//ModelBinding"
+                }
+              ],
+              "type": "Switch"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelBinding",
+            "values": {
+              "type": "channel",
+              "configuration": "demo:device:one:switch",
+              "properties": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Items#//ModelProperty"
+                },
+                {
+                  "object": 4,
+                  "class": "https://openhab.org/model/Items#//ModelProperty"
+                },
+                {
+                  "object": 5,
+                  "class": "https://openhab.org/model/Items#//ModelProperty"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelProperty",
+            "values": {
+              "key": "profile",
+              "value": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelProperty",
+            "values": {
+              "key": "priority",
+              "value": []
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelProperty",
+            "values": {
+              "key": "enabled",
+              "value": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 57,
+            "utf16_end": 63
+          },
+          {
+            "message": "java.io.EOFException",
+            "utf16_start": 74,
+            "utf16_end": 76
+          },
+          {
+            "message": "Invalid hexadecimal",
+            "utf16_start": 86,
+            "utf16_end": 90
+          }
+        ]
+      },
+      {
+        "text": "Switch Pump { binding=\"id\" [ limits=1, 2, 3 ] }",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Pump",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Items#//ModelBinding"
+                }
+              ],
+              "type": "Switch"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelBinding",
+            "values": {
+              "type": "binding",
+              "configuration": "id",
+              "properties": [
+                {
+                  "object": 3,
+                  "class": "https://openhab.org/model/Items#//ModelProperty"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelProperty",
+            "values": {
+              "key": "limits",
+              "value": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "java.io.EOFException",
+            "utf16_start": 36,
+            "utf16_end": 37
+          },
+          {
+            "message": "java.io.EOFException",
+            "utf16_start": 39,
+            "utf16_end": 40
+          },
+          {
+            "message": "java.io.EOFException",
+            "utf16_start": 42,
+            "utf16_end": 43
+          }
+        ]
+      },
+      {
+        "text": "Switch Lamp (Group1, Group2) [Tag1, \"Tag 2\"]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Lamp",
+              "label": null,
+              "icon": null,
+              "groups": [
+                "Group1",
+                "Group2"
+              ],
+              "tags": [
+                "Tag1",
+                "Tag 2"
+              ],
+              "bindings": [],
+              "type": "Switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Switch Lamp (Group1,)",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Lamp",
+              "label": null,
+              "icon": null,
+              "groups": [
+                "Group1"
+              ],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at ')'",
+            "utf16_start": 20,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "Group:Switch:Unknown Broken",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelGroupItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelGroupItem",
+            "values": {
+              "name": "Unknown",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch",
+              "function": {
+                "name": "EQUALITY",
+                "literal": "EQUALITY",
+                "value": 0
+              },
+              "args": []
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'Unknown'",
+            "utf16_start": 13,
+            "utf16_end": 20
+          },
+          {
+            "message": "extraneous input 'Broken' expecting EOF",
+            "utf16_start": 21,
+            "utf16_end": 27
+          }
+        ]
+      },
+      {
+        "text": "Switch",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": null,
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input '<EOF>' expecting RULE_ID",
+            "utf16_start": 0,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "// comment\nDimmer Light",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Light",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Dimmer"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Switch Lamp <oh:devices:lamp>",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Lamp",
+              "label": null,
+              "icon": "oh:devices:lamp",
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Switch Lamp <oh:devices:>",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Lamp",
+              "label": null,
+              "icon": "oh:devices:",
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing RULE_ID at '>'",
+            "utf16_start": 24,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "Switch Lamp <oh /* gap */ : lamp>",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Lamp",
+              "label": null,
+              "icon": "oh : lamp",
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Switch Lamp <oh:devices:lamp:extra>",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Lamp",
+              "label": null,
+              "icon": "oh:devices:lamp",
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input ':' expecting '>'",
+            "utf16_start": 28,
+            "utf16_end": 29
+          }
+        ]
+      },
+      {
+        "text": "Number Heat\nNumber:Temperature Water",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Heat",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Number"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Water",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Number:Temperature"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Number: Room\nSwitch Fallback",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Fallback",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Number: Room"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'Switch' expecting RULE_ID",
+            "utf16_start": 13,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "Switch ^Group [^Number, \"🌿\", Tag]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Group",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [
+                "Number",
+                "🌿",
+                "Tag"
+              ],
+              "bindings": [],
+              "type": "Switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Group:Number:Temperature:AVG Temp \"Temperature\"",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelGroupItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelGroupItem",
+            "values": {
+              "name": "Temp",
+              "label": "Temperature",
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Number:Temperature",
+              "function": {
+                "name": "AVG",
+                "literal": "AVG",
+                "value": 6
+              },
+              "args": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Group:Number:AVG Temp",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelGroupItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelGroupItem",
+            "values": {
+              "name": "Temp",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Number",
+              "function": {
+                "name": "AVG",
+                "literal": "AVG",
+                "value": 6
+              },
+              "args": []
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Group:Switch:OR(ON, \"OFF\") Lights (Floor) [^Group]",
+        "accepted": true,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelGroupItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelGroupItem",
+            "values": {
+              "name": "Lights",
+              "label": null,
+              "icon": null,
+              "groups": [
+                "Floor"
+              ],
+              "tags": [
+                "Group"
+              ],
+              "bindings": [],
+              "type": "Switch",
+              "function": {
+                "name": "OR",
+                "literal": "OR",
+                "value": 2
+              },
+              "args": [
+                "ON",
+                "OFF"
+              ]
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "Group:Switch:OR(ON,) Lights\nDimmer Fallback",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelGroupItem"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelGroupItem",
+            "values": {
+              "name": "Lights",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch",
+              "function": {
+                "name": "OR",
+                "literal": "OR",
+                "value": 2
+              },
+              "args": [
+                "ON"
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Fallback",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Dimmer"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ')'",
+            "utf16_start": 19,
+            "utf16_end": 20
+          }
+        ]
+      },
+      {
+        "text": "Switch Lamp [Tag, ]\nDimmer Fallback",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                },
+                {
+                  "object": 2,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Lamp",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [
+                "Tag"
+              ],
+              "bindings": [],
+              "type": "Switch"
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Fallback",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Dimmer"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input ']'",
+            "utf16_start": 18,
+            "utf16_end": 19
+          }
+        ]
+      },
+      {
+        "text": "Switch Lamp /* open",
+        "accepted": false,
+        "model": [
+          {
+            "class": "https://openhab.org/model/Items#//ItemModel",
+            "values": {
+              "items": [
+                {
+                  "object": 1,
+                  "class": "https://openhab.org/model/Items#//ModelNormalItem"
+                }
+              ]
+            }
+          },
+          {
+            "class": "https://openhab.org/model/Items#//ModelNormalItem",
+            "values": {
+              "name": "Lamp",
+              "label": null,
+              "icon": null,
+              "groups": [],
+              "tags": [],
+              "bindings": [],
+              "type": "Switch"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched character '<EOF>' expecting '*'",
+            "utf16_start": 12,
+            "utf16_end": 19
+          }
+        ]
+      }
+    ],
+    "grammar_validation_clean": true
+  }
+]

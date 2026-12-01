@@ -1,0 +1,1728 @@
+[
+  {
+    "grammar": "audit.BacktrackingGuardedChoiceSuffix.xtext",
+    "source": "grammar audit.BacktrackingGuardedChoiceSuffix with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.BacktrackingGuardedChoiceSuffix\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') =>('seal' ('tight' 'locked' | 'wide' 'open')?) | =>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') =>('seal' ('tight' 'locked' | 'wide' 'open')?)) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal loose end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'loose' expecting 'end'",
+            "utf16_start": 12,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "send left x via ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 18,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send left x via ; seal tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] via ; tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'tight'",
+            "utf16_start": 22,
+            "utf16_end": 27
+          },
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 28,
+            "utf16_end": 31
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] via ; seal /* before tail */ tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 51,
+            "utf16_end": 54
+          }
+        ]
+      },
+      {
+        "text": "send ; seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] via ; seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal tight wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'tight' expecting 'end'",
+            "utf16_start": 34,
+            "utf16_end": 39
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal /* optional */ tight /* between */ locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal wide open end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal wide end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked tight locked end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'tight' expecting 'end'",
+            "utf16_start": 34,
+            "utf16_end": 39
+          }
+        ]
+      }
+    ],
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.BacktrackingGuardedRepeatSuffix.xtext",
+    "source": "grammar audit.BacktrackingGuardedRepeatSuffix with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.BacktrackingGuardedRepeatSuffix\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') =>('seal' ('tight' 'locked')*) | =>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') =>('seal' ('tight' 'locked')*)) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal loose end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'loose' expecting 'end'",
+            "utf16_start": 12,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "send left x via ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 18,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send left x via ; seal tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] via ; tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'tight'",
+            "utf16_start": 22,
+            "utf16_end": 27
+          },
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 28,
+            "utf16_end": 31
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] via ; seal /* before tail */ tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 51,
+            "utf16_end": 54
+          }
+        ]
+      },
+      {
+        "text": "send ; seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] via ; seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal tight wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input '['",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal /* optional */ tight /* between */ locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal wide open end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'wide' expecting 'end'",
+            "utf16_start": 21,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal wide end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'wide' expecting 'end'",
+            "utf16_start": 21,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffix#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "parser_backtracking": true
+  },
+  {
+    "grammar": "audit.BacktrackingGuardedChoiceSuffixK4.xtext",
+    "source": "grammar audit.BacktrackingGuardedChoiceSuffixK4 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.BacktrackingGuardedChoiceSuffixK4\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') =>('seal' ('tight' 'locked' | 'wide' 'open')?) | =>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') =>('seal' ('tight' 'locked' | 'wide' 'open')?)) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal loose end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'loose' expecting 'end'",
+            "utf16_start": 12,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "send left x via ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 18,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send left x via ; seal tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] via ; tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'tight'",
+            "utf16_start": 22,
+            "utf16_end": 27
+          },
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 28,
+            "utf16_end": 31
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] via ; seal /* before tail */ tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 51,
+            "utf16_end": 54
+          }
+        ]
+      },
+      {
+        "text": "send ; seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] via ; seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'seal'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal tight wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'seal'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'tight' expecting 'end'",
+            "utf16_start": 34,
+            "utf16_end": 39
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal /* optional */ tight /* between */ locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal wide open end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal wide end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'seal'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked tight locked end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedChoiceSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'tight' expecting 'end'",
+            "utf16_start": 34,
+            "utf16_end": 39
+          }
+        ]
+      }
+    ],
+    "parser_backtracking": true,
+    "parser_lookahead": 4
+  },
+  {
+    "grammar": "audit.BacktrackingGuardedRepeatSuffixK4.xtext",
+    "source": "grammar audit.BacktrackingGuardedRepeatSuffixK4 with org.eclipse.xtext.common.Terminals\ngenerate model \"urn:audit.BacktrackingGuardedRepeatSuffixK4\"\nModel: {Model} 'send' (('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') =>('seal' ('tight' 'locked')*) | =>(first=First 'via') ('{' 'body' values+=First* '}' | '[' values+=First* ']' | ';') =>('seal' ('tight' 'locked')*)) 'end';\nFirst hidden(WS): {First} ('{' 'first' children+=First* '}' | '[' children+=First* ']' | 'left' atom=ID);\n",
+    "inference": true,
+    "replay_retained_sources": true,
+    "compare_syntax_messages": true,
+    "cases": [
+      {
+        "text": "send ; seal loose end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'loose' expecting 'end'",
+            "utf16_start": 12,
+            "utf16_end": 17
+          }
+        ]
+      },
+      {
+        "text": "send left x via ; end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'end'",
+            "utf16_start": 18,
+            "utf16_end": 21
+          }
+        ]
+      },
+      {
+        "text": "send left x via ; seal tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 29,
+            "utf16_end": 32
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] via ; tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'seal' at 'tight'",
+            "utf16_start": 22,
+            "utf16_end": 27
+          },
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 28,
+            "utf16_end": 31
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] via ; seal /* before tail */ tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "missing 'locked' at 'end'",
+            "utf16_start": 51,
+            "utf16_end": 54
+          }
+        ]
+      },
+      {
+        "text": "send ; seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] via ; seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": {
+                "object": 1,
+                "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+              }
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [
+                {
+                  "object": 2,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+                }
+              ],
+              "atom": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'seal'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal tight wrong end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'seal'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked tight end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [],
+              "first": null
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "no viable alternative at input 'seal'",
+            "utf16_start": 5,
+            "utf16_end": 6
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal /* optional */ tight /* between */ locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      },
+      {
+        "text": "send [ left x ] seal wide open end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "mismatched input 'wide' expecting 'end'",
+            "utf16_start": 21,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal wide end",
+        "accepted": false,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": [
+          {
+            "message": "extraneous input 'wide' expecting 'end'",
+            "utf16_start": 21,
+            "utf16_end": 25
+          }
+        ]
+      },
+      {
+        "text": "send [ left x ] seal tight locked tight locked end",
+        "accepted": true,
+        "model": [
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//Model",
+            "values": {
+              "values": [
+                {
+                  "object": 1,
+                  "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First"
+                }
+              ],
+              "first": null
+            }
+          },
+          {
+            "class": "urn:audit.BacktrackingGuardedRepeatSuffixK4#//First",
+            "values": {
+              "children": [],
+              "atom": "x"
+            }
+          }
+        ],
+        "syntax_diagnostics": []
+      }
+    ],
+    "parser_backtracking": true,
+    "parser_lookahead": 4
+  }
+]
