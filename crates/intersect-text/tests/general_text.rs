@@ -12119,6 +12119,75 @@ const NEGATED_TERMINAL_DOMAIN_OBSERVATIONS: &str = include_str!(
 );
 
 #[cfg_attr(not(target_arch = "wasm32"), test)]
+pub fn inferred_keyword_assignment_uses_the_supplied_scalar_converter() {
+    use intersect_model::definitions::{
+        bundle::NamespaceBinding,
+        compiler::{standard_datatype, standard_datatype_source},
+        conversion::ConversionContract,
+    };
+    let mut inputs = compilation(
+        r#"rcore 1; package sample version "1";
+        metamodel "urn:general-text" prefix m {
+          class Model { attr data: external "http://www.eclipse.org/emf/2002/Ecore#//EJavaObject" [0,1]; }
+        }"#,
+        r#"grammar sample.Keywords with org.eclipse.xtext.common.Terminals
+        import "urn:general-text" as m
+        Model returns m::Model: {m::Model} data='green';"#,
+    );
+    inputs.bundle.namespaces.push(NamespaceBinding {
+        namespace: inputs.namespace,
+        source: inputs.ecore,
+    });
+    let request = intersect_text::inference::InferenceRequest {
+        version: 1,
+        bundle: inputs.bundle,
+        grammar: inputs.xtext.unwrap(),
+    };
+    let registry = intersect_model::conversion::build_catalog_policies(
+        &DefinitionBundle {
+            version: 1,
+            sources: vec![standard_datatype_source()],
+            namespaces: vec![],
+        },
+        &[ConversionContract {
+            datatype: standard_datatype("EJavaObject")
+                .unwrap()
+                .declaration()
+                .clone(),
+            provider: ProviderId {
+                name: "ecore.java-object-scalar".into(),
+                version: "1".into(),
+            },
+            serializable: true,
+            declarations: vec![],
+            members: vec![],
+        }],
+        &[],
+        &[],
+    )
+    .unwrap();
+    let compile = |registry| {
+        request.compile_with_selected_profile(
+            Default::default(),
+            Some(Profile::NativeV82),
+            &[],
+            registry,
+            None,
+        )
+    };
+    assert!(compile(None).is_err());
+    let package = compile(Some(&registry)).unwrap().into_package();
+    DocumentLanguage::prepare_with_context(
+        &package,
+        &[],
+        Some(&registry),
+        Default::default(),
+        AnalysisLimits::workbench(),
+    )
+    .unwrap();
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), test)]
 pub fn native_v82_object_scalar_assignment_provider_gap() {
     check_generated_models(
         include_str!("../../../fixtures/xtext/object-scalar-assignment/observations.json"),

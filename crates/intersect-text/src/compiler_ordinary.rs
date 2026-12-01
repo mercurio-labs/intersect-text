@@ -1325,6 +1325,7 @@ fn compile_bundle_parts_prediction_policy<'inputs>(
                 grammar::SourceProgramContext {
                     program,
                     validate_authored,
+                    conversions,
                     authored_source_limits,
                     options,
                     work_budget,

@@ -4908,6 +4908,7 @@ pub fn compile_source_program(
             program,
             validate_authored: None,
             authored_source_limits: limits,
+            conversions: None,
             options: GeneratorOptions::default(),
             work_budget: GrammarAnalysisWorkBudget::default(),
         },
@@ -4941,6 +4942,7 @@ pub struct AuthoredSourceProgramAdapter<'a, 'b> {
 pub(crate) struct SourceProgramContext<'a, 'b> {
     pub program: &'a SourceProgram<'b>,
     pub validate_authored: Option<&'a AuthoredSourceValidator<'a>>,
+    pub conversions: Option<&'a intersect_model::definitions::conversion::ConversionRegistry<'a>>,
     pub authored_source_limits: SourceLimits,
     pub options: GeneratorOptions,
     pub work_budget: GrammarAnalysisWorkBudget,
@@ -4997,6 +4999,7 @@ pub(crate) fn compile_source_program_with_admitted_authored_limits(
             program: adapter.program,
             validate_authored: Some(&adapter.validate_authored),
             authored_source_limits,
+            conversions: None,
             options: GeneratorOptions::default(),
             work_budget: GrammarAnalysisWorkBudget::default(),
         },
@@ -5025,6 +5028,7 @@ pub fn compile_source_program_with_borrowed_authored_limits(
             program: adapter.program,
             validate_authored: Some(adapter.validate_authored),
             authored_source_limits,
+            conversions: None,
             options: GeneratorOptions::default(),
             work_budget: GrammarAnalysisWorkBudget::default(),
         },
@@ -5076,6 +5080,7 @@ pub(crate) fn compile_source_program_context(
     let mut imports: PackageImports<'_> =
         generated_package_imports(bundle, schema.schema(), limits, &sources, producers)?;
     imports.validate_authored = context.validate_authored;
+    imports.scalar_conversions = context.conversions;
     imports.authored_source_limits = Some(context.authored_source_limits);
     imports.case_insensitive_keywords = context.options.case_insensitive_keywords;
     imports.parser_backtracking = context.options.parser_backtracking;

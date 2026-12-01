@@ -4324,6 +4324,7 @@ impl InferenceRequest {
             grammar::SourceProgramContext {
                 program: &source_program,
                 validate_authored,
+                conversions,
                 authored_source_limits: limits,
                 options,
                 work_budget: grammar::GrammarAnalysisWorkBudget::default(),
