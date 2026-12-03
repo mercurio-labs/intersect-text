@@ -144,12 +144,21 @@ fn exact_frozen_linker_receives_the_authored_key_and_location() {
             assert_eq!((issue.start, issue.end), (Some(4), Some(8)));
             assert_eq!(issue.code.as_deref(), Some("Unresolved"));
             assert_eq!(issue.feature.as_deref(), Some("target"));
+            // What the problem is about is in fields, not only in the message.
+            assert_eq!(issue.name.as_deref(), Some("😀"));
+            assert_eq!(
+                issue.candidates,
+                (!matches!(policy, Failure)).then_some(0),
+                "a lookup that failed has no count"
+            );
             if matches!(policy, Cycle) {
                 assert_eq!(output.diagnostics.len(), 2);
                 assert_eq!(
                     output.diagnostics[1].code.as_deref(),
                     Some("ReferenceCycle")
                 );
+                assert_eq!(output.diagnostics[1].name.as_deref(), Some("😀"));
+                assert_eq!(output.diagnostics[1].feature.as_deref(), Some("target"));
             } else {
                 assert_eq!(output.diagnostics.len(), 1);
             }
@@ -228,4 +237,19 @@ fn frozen_loading_requires_a_linker_for_computed_and_exact_occurrences() {
         Some(format!("Frozen loading requires {linker} for memory:computed#0.computed at memory:computed:0..1").as_str())
     );
     }
+}
+
+#[test]
+fn the_parser_s_own_problems_have_codes() {
+    use intersect_load::parse_code;
+    assert_eq!(
+        parse_code("No viable predicted alternative"),
+        Some("Syntax")
+    );
+    assert_eq!(
+        parse_code("Unexpected trailing input"),
+        Some("TrailingInput")
+    );
+    assert_eq!(parse_code("No viable lexical alternative"), Some("Lexical"));
+    assert_eq!(parse_code("Invalid integer literal"), None);
 }

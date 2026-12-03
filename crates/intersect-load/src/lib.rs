@@ -37,6 +37,15 @@ pub enum LoadPhase {
 /// (`Multiplicity`, `TargetType`, `Unresolved`, ...).
 /// `rule` identifies the rule where several share a code. `feature` names
 /// the feature identified by a rule or failed reference.
+///
+/// A name that did not resolve to one element says so in fields, so that no
+/// reader has to take the message apart: `code` is `Unresolved`, `name` is
+/// the name as written and `candidates` is how many elements it could mean
+/// (none, or more than one). `candidates` is absent when the lookup itself
+/// failed, which is what happens while a name it depends on is unresolved.
+/// A parse problem's `code` is `Syntax` where the text cannot be read on,
+/// `TrailingInput` where text follows the end of the model and `Lexical`
+/// where a character cannot be read.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct LoadDiagnostic {
     pub phase: LoadPhase,
@@ -47,6 +56,10 @@ pub struct LoadDiagnostic {
     pub rule: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub feature: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub candidates: Option<usize>,
     pub message: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resource: Option<String>,
@@ -68,6 +81,8 @@ impl LoadDiagnostic {
             code: None,
             rule: None,
             feature: None,
+            name: None,
+            candidates: None,
             message,
             resource: None,
             object: None,
@@ -246,6 +261,7 @@ fn load(
                     }
                 }
                 diagnostics.extend(evaluation.diagnostics.into_iter().map(|d| LoadDiagnostic {
+                    code: parse_code(&d.message).map(str::to_owned),
                     resource: Some(source.uri.clone()),
                     start: Some(d.start),
                     end: Some(d.end),
@@ -266,9 +282,14 @@ fn load(
     let violations = |phase: LoadPhase, found: &[Violation]| -> Vec<LoadDiagnostic> {
         found
             .iter()
-            .map(|violation| LoadDiagnostic {
-                code: Some(violation_code(violation).to_owned()),
-                ..unlocated(phase, violation_object(violation), violation.to_string())
+            .map(|violation| {
+                let (feature, name) = violation_reference(violation);
+                LoadDiagnostic {
+                    code: Some(violation_code(violation).to_owned()),
+                    feature: feature.map(str::to_owned),
+                    name: name.map(str::to_owned),
+                    ..unlocated(phase, violation_object(violation), violation.to_string())
+                }
             })
             .collect()
     };
@@ -354,6 +375,8 @@ fn load(
             }
             diagnostic.code = Some("Unresolved".to_owned());
             diagnostic.feature = Some(feature.to_owned());
+            diagnostic.name = Some(spelling.to_owned());
+            diagnostic.candidates = found.as_ref().ok().map(Vec::len);
             let key = (
                 owner_identity.to_owned(),
                 feature.to_owned(),
@@ -493,6 +516,8 @@ fn issue_diagnostics(
                 code: Some(found.issue.code.clone()),
                 rule: found.issue.rule.clone(),
                 feature: found.issue.feature.clone(),
+                name: None,
+                candidates: None,
                 message: found.issue.message.clone(),
                 resource: object.map(|object| object.resource().to_owned()),
                 object: object.map(|object| object.identity().to_owned()),
@@ -501,6 +526,16 @@ fn issue_diagnostics(
             }
         })
         .collect()
+}
+
+/// The code of a parse problem, for the three the parser words itself.
+pub fn parse_code(message: &str) -> Option<&'static str> {
+    match message {
+        "No viable predicted alternative" => Some("Syntax"),
+        "Unexpected trailing input" => Some("TrailingInput"),
+        "No viable lexical alternative" => Some("Lexical"),
+        _ => None,
+    }
 }
 
 /// The stable code of a structural violation: its variant name.
@@ -519,6 +554,20 @@ pub fn violation_code(violation: &Violation) -> &'static str {
         Violation::ReferenceCycle { .. } => "ReferenceCycle",
         Violation::Opposite { .. } => "Opposite",
         Violation::Resolver(_) => "Resolver",
+    }
+}
+
+/// The feature and the written name of the reference a violation concerns,
+/// for the violations that are about one.
+pub fn violation_reference(violation: &Violation) -> (Option<&str>, Option<&str>) {
+    match violation {
+        Violation::Unresolved {
+            feature, spelling, ..
+        }
+        | Violation::ReferenceCycle {
+            feature, spelling, ..
+        } => (Some(feature), Some(spelling)),
+        _ => (None, None),
     }
 }
 
