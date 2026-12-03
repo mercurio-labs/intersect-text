@@ -21,6 +21,16 @@ The only appended production declaration is the new crate's `SOURCE_IDENTITY`.
 Views can provide compatibility reexports; headless KerML imports this crate
 directly and no longer requires the view host for loading.
 
+A diagnostic says what it is about in fields, so that no host or client has to
+take its message apart. A name that did not resolve to one element has the code
+`Unresolved`, the name as written in `name`, the feature in `feature`, and in
+`candidates` how many elements the name could mean: none, or more than one.
+`candidates` is absent when the lookup itself failed, as it does while a name
+it depends on is unresolved. A structural `Unresolved` or `ReferenceCycle`
+violation carries the same `name` and `feature` (`violation_reference`). The
+parser's own three problems have the codes `Syntax`, `TrailingInput` and
+`Lexical` (`parse_code`). The messages are unchanged.
+
 The loader opts into Model's checked scoped compiler identity. Its actual
 normal/build dependency context and source bytes contribute to language-program
 compatibility. Builds use `python -B tools/compiler_build.py -- <cargo command>`;
